@@ -5,6 +5,9 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ../.lib/utils.sh
 popd >/dev/null || exit
 
+# Generate readable Markdown files from Claude chat conversation logs. Each input file is the JSON of one claude.ai conversation, holding `uuid`, `name`, `created_at`, `summary` and `chat_messages`.
+
+# Print the YAML front matter. Reads `$id7`, `$name` and `$created_at`, which `claude_conv_gen` sets.
 gen_markdown_frontmatter() { cat <<EOF
 ---
 id: "$id7"
@@ -16,11 +19,17 @@ created_at: "$created_at"
 EOF
 }
 
+# Print the body for `$file`: a link back to the conversation on claude.ai, the summary if any, and each message under a `# Human` or `# Assistant` heading.
 gen_markdown() {
   echo "From: [$name - Claude](https://claude.ai/chat/$id)"
   jq -r '.summary // empty | select(. != "") | "\n" + .' <"$file"
-  # With `tree=true`, `chat_messages` also holds branches left by edits and retries, so follow the parent links from `current_leaf_message_uuid` to get only the branch shown on screen. Only `text` blocks are output; thinking and tool blocks are skipped.
+  # With `tree=true`, `chat_messages` also holds branches left by edits and retries, so follow the parent links from `current_leaf_message_uuid` to get only the branch shown on screen. `text` blocks are output as they are. Results of a browser tool's `get_page_text` are output as a link to the page read, taken from the `Title:` and `URL:` lines at the top of the result, so a conversation started in Claude in Chrome shows the page it started from. Its name prefix depends on how the browser is connected, such as `mcp__claude-device__chrome_` or `mcp__claude-in-chrome__`, so only the end of the name is matched. Thinking and other tool blocks are skipped.
   jq -r '
+    def page_link:
+      [.content[]? | select(.type == "text") | .text | split("\n")[]] as $lines
+      | ($lines | map(select(startswith("Title: ")))[0] // "" | .[7:]) as $title
+      | ($lines | map(select(startswith("URL: ")))[0] // "" | .[5:]) as $url
+      | "Page: [\($title)](\($url))";
     (.chat_messages | map({key: .uuid, value: .}) | from_entries) as $by_uuid
     | if .current_leaf_message_uuid then
         [.current_leaf_message_uuid | recurse($by_uuid[.].parent_message_uuid; $by_uuid[.] != null) | $by_uuid[.]] | reverse
@@ -31,10 +40,16 @@ gen_markdown() {
     | "",
       (if .sender == "human" then "# Human" else "# Assistant" end),
       "",
-      ([.content[] | select(.type == "text") | .text] | join("\n\n"))
+      ([.content[]
+        | if .type == "text" then .text
+          elif .type == "tool_result" and (.name // "" | endswith("get_page_text")) then page_link
+          else empty
+          end
+      ] | join("\n\n"))
   ' <"$file"
 }
 
+# Convert each given conversation JSON file into `~/doc/<year>/<MMDD>-<id7>.md`, dated by the conversation's creation time in the local time zone. An existing file is overwritten.
 claude_conv_gen() {
   local doc_dir="$HOME/doc"
   if test $# -eq 0
@@ -64,6 +79,7 @@ claude_conv_gen() {
     local out="$doc_dir/$year/$month$day-$id7.md"
     local base
     base="$(basename "$out")"
+    # Print a list item linking to the output file, to paste into an index page. The link text is left empty for `+SYNC_TITLE` to fill in with the file's title.
     echo "* [](./$base)<!-- +SYNC_TITLE -->" >&2
     name="$(jq -r .name "$file")"
     # Remove “archived” marker.
