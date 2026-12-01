@@ -8,11 +8,12 @@ set -- _BIN_ED_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ../.lib "$OLDPWD" "$@" # shpp:sources
 . ../.lib/utils.sh
 appdir_5d34c62="$PWD"
+script_16eb3ba="$PWD"/ed.py
 cd "$3" || exit; shift 3 # /shpp:sources
 
 ed() {
   cd "$appdir_5d34c62" || return 1
-  mise exec -- python ./_chdir.py "$OLDPWD" "$appdir_5d34c62"/ed.py "$@"
+  mise exec -- python ./_chdir.py "$OLDPWD" "$script_16eb3ba" "$@"
   cd "$OLDPWD" || return 1
 }
 
