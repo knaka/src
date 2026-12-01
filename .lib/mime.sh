@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-set -- _e514dd6 "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
+set -- __LIB_MIME_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 # Print the filename extension, including the dot, for the MIME type of the file content, or nothing if unknown. A table is used because `file --extension` prints `???` for most text formats.
 mime_extension() {
