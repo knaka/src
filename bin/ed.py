@@ -242,6 +242,10 @@ def main() -> None:
   parser.add_argument("--raw", "-r", action="store_true")
   parser.add_argument("paths", nargs="*")
   ns = parser.parse_args()
+  # SIGTERM and SIGHUP (sent when the terminal is closed) terminate the process without running `finally` by default, so turn them into `SystemExit` to run the cleanup in `edit` and exit with 128 + the signal number. Windows has no SIGHUP.
+  for name in ("SIGTERM", "SIGHUP"):
+    if hasattr(signal, name):
+      signal.signal(getattr(signal, name), lambda signum, _frame: sys.exit(128 + signum))
   # Ctrl-C while waiting for the editor raises `KeyboardInterrupt`; exit quietly with 128 + SIGINT, the conventional status for being interrupted, instead of printing a stack trace. The `finally` in `edit` still runs first.
   try:
     edit(**vars(ns))
