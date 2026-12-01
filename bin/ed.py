@@ -5,6 +5,7 @@ from typing import Final
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -241,7 +242,11 @@ def main() -> None:
   parser.add_argument("--raw", "-r", action="store_true")
   parser.add_argument("paths", nargs="*")
   ns = parser.parse_args()
-  edit(**vars(ns))
+  # Ctrl-C while waiting for the editor raises `KeyboardInterrupt`; exit quietly with 128 + SIGINT, the conventional status for being interrupted, instead of printing a stack trace. The `finally` in `edit` still runs first.
+  try:
+    edit(**vars(ns))
+  except KeyboardInterrupt:
+    sys.exit(128 + signal.SIGINT)
 
 if __name__ == "__main__":
   main()
