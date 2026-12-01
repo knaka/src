@@ -23,7 +23,7 @@ vw() {
     # Stdin can be read only once, so save it first, then name it with an extension guessed from its content so that the editor picks a language mode.
     local stdin="$TEMP_DIR"/stdin
     cat >"$stdin"
-    file_path="$TEMP_DIR"/"(stdin)$(mime_extension "$stdin")"
+    file_path="$TEMP_DIR"/"(stdin) $(mime_extension "$stdin")"
     mv "$stdin" "$file_path"
   fi
   chmod 444 "$file_path"
