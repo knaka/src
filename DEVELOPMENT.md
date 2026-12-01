@@ -88,8 +88,8 @@ Tests are implemented following these conventions:
 * `.lib/*.{sh,bash}` are scripts that implement functionality, but placing a `test_baz` function inside one makes the test `baz` available.
 <!-- +END -->
 
-<!-- +INCLUDE: ./.claude/skills/shell-script-grammar/SKILL.md -->
-# Shell Script Grammar
+<!-- +INCLUDE: ./.claude/skills/shell-script-conventions/SKILL.md -->
+# Shell Script Conventions
 
 Shell script files with the `.bash` extension must be implemented using only features available up through Bash version 3, since they need to run under Bash version 3 on macOS.
 
