@@ -5,7 +5,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ../.lib/utils.sh
 popd >/dev/null || exit
 
-mime_extension() {
+list_mime_extensions() {
   local file
   for file in \
     /usr/share/mime/packages/freedesktop.org.xml \
@@ -31,5 +31,5 @@ mime_extension() {
 if test "$0" = "${BASH_SOURCE[0]}"
 then
   set -o nounset -o errexit -o pipefail
-  TAIL_DEPTH=1 mime_extension "$@"
+  TAIL_DEPTH=1 list_mime_extensions "$@"
 fi
