@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
-set -- __LIB_MIME_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
+set -- __LIB_EXTENSION_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-# Print the filename extension, including the dot, for the MIME type of the file content, or nothing if unknown. A table is used because `file --extension` prints `???` for most text formats.
-mime_extension() {
+# Print a filename extension, including the dot, guessed from the content of the file, or nothing if unknown. It is looked up by the MIME type that file(1) reports, because `file --extension` prints `???` for most text formats.
+guess_extension() {
   has_external_command file || return 0
-  case "$(file -b --mime-type "$1")" in
+  case "$(file --brief --mime-type "${1--}")" in
     # The `case` branches below are generated with the following command:
     #   $ ../bin/list-mime-extensions.bash | while read mime ext _; do echo "    ($mime) echo .$ext;;"; done | LC_ALL=C sort
     (application/acrobat) echo .pdf;;
