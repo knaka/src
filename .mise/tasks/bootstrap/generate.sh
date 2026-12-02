@@ -3,7 +3,6 @@ set -- __MISE_TASKS_BOOTSTRAP_GENERATE_SH "$@"; eval "shift; \${$1-false} || ! $
 
 #MISE description="Generate Mise bootstrap scripts."
 
-# file://./.assets/_mise
 #EMBED: ./.assets/_mise
 cat_sh_e52f026() { cat <<'EOF'
 #!/usr/bin/env sh
