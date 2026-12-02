@@ -8,10 +8,6 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" >/dev/null 2>&1 || pushd . >/dev/null
 . ./ext2uti.bash
 popd >/dev/null || exit
 
-# file://./sleep-if-lid-stays-closed.direct.bash
-# file://./warn-awake-if-lid-stays-closed.direct.bash
-# file://./displaysleep-if-user-stays-idle.direct.bash
-# file://./sleep-if-user-stays-idle.direct.bash
 gen_crontab_2c8ab95() { cat <<EOF
 */1 * * * * bash $PWD/sleep-if-lid-stays-closed.direct.bash
 */5 * * * * bash $PWD/warn-awake-if-lid-stays-closed.direct.bash
