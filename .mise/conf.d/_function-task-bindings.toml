@@ -48,6 +48,30 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__archlinux__run "$@"
 '''
 
+[tasks."skills:mise_tools:gen"]
+description='''Generate the skill that lists the commands provided by the tools declared in this project.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks-skills.bash:task_skills__mise_tools__gen
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks-skills.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_skills__mise_tools__gen "$@"
+'''
+
+[tasks."skills:gen"]
+description='''Generate all the skills that are generated from the state of this project.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks-skills.bash:task_skills__gen
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks-skills.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_skills__gen "$@"
+'''
+
 [tasks."session:init"]
 description='''Clears the session environment.'''
 run='''
