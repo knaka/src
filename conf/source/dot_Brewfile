@@ -12,16 +12,16 @@ tap 'jmespath/jmespath' # for 'jp'
 # ==========================================================================
 #region fomulae 一覧・検索 https://formulae.brew.sh/formula/
 
-brew 'blueutil'
-brew 'dwdiff'
-brew 'git-delta'
 brew 'bash', link: false
+brew 'blueutil'
 # brew 'coreutils'
 # brew 'cpulimit' # https://github.com/opsengine/cpulimit
 brew 'duti' # moretension/duti: A command-line tool to select default applications for document types and URL schemes on Mac OS X https://github.com/moretension/duti/
+brew 'dwdiff'
 brew 'gawk'
 brew 'gh' # GitHub CLI について - GitHub Docs https://docs.github.com/ja/github-cli/github-cli/about-github-cli
 # brew 'ghcup' # VSCode が language server を探すのに要るかも？ いや、なまじ Brew や Mise で入れていると、自動セットアップが働かなくて、もろもろのバージョン不一致やパスが通っていなかったりで動かないことがある
+brew 'git-delta'
 brew 'git'
 brew 'go' # ~/go/ は $GOPATH であり、$GOROOT とは別であることが望ましいらしい？
 # brew 'jj'
@@ -33,6 +33,7 @@ brew 'mas' # Mac App Store command-line interface
 # brew 'mise' # だいぶ古いので、不本意だが curl ... で入れる https://mise.jdx.dev/getting-started.html
 brew 'mysql' # brew services list で一覧 | brew services start/stop mysql は、即時の開始終了と同時に永続的な register/unregister を行う
 # brew 'mysql' # brew services list で一覧 | brew services start/stop mysql は、即時の開始終了と同時に永続的な register/unregister を行う
+brew 'pinchtab/tap/pinchtab' # pinchtab/pinchtab: High-performance browser automation bridge and multi-instance orchestrator with advanced stealth injection and real-time dashboard. https://github.com/pinchtab/pinchtab
 # brew 'plantuml'
 # brew 'postgresql@15'
 brew 'postgresql@17' # brew services list で一覧 | brew services start/stop postgresql は、即時の開始終了と同時に永続的な register/unregister を行う | ログは /usr/local/var/log/postgresql@14.log
@@ -41,13 +42,13 @@ brew 'pstree'
 # brew 'python-yq' # https://formulae.brew.sh/formula/python-yq | yq コマンドはこれ — yq: Command-line YAML/XML/TOML processor - jq wrapper for YAML, XML, TOML documents — yq documentation https://kislyuk.github.io/yq/
 brew 'python' # なんでか Claude Code が、/usr/local/bin/python3 が無いとうるさい
 brew 'ripgrep'
+brew 'shared-mime-info' # [Homebrew Formulae: shared-mime-info](https://formulae.brew.sh/formula/shared-mime-info)
 brew 'shellcheck'
 # brew 'tmux'
 # brew 'volta' # nvm は、nvm use するまで切り替えてくれない。avn を入れろと言われたが、npm パッケージのルート導入はしたくない。volta はどうか。…周辺のサポートや IDE のサポートを考え、NVM に戻すか。…と思ったが、やはり Volta は出来が良いな
 # brew 'wget'
 brew 'yj'
 brew 'yq' # mikefarah の方の yq(1) — mikefarah/yq: yq is a portable command-line YAML, JSON, XML, CSV, TOML and properties processor https://github.com/mikefarah/yq
-brew 'pinchtab/tap/pinchtab' # pinchtab/pinchtab: High-performance browser automation bridge and multi-instance orchestrator with advanced stealth injection and real-time dashboard. https://github.com/pinchtab/pinchtab
 
 #endregion
  

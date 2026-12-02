@@ -85,7 +85,7 @@ profiles:
               conditions: *conditions_terminal
               from: {key_code: f, modifiers: {mandatory: [control, command, shift]}}
               # to: [{key_code: right_arrow, modifiers: [command, shift]}]
-              to: [{key_code: f14, modifiers: []}]
+              to: [{key_code: f18, modifiers: []}]
             # 行頭
             - type: basic
               conditions: *conditions_terminal
