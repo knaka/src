@@ -74,12 +74,7 @@ yaml2json() {
         echo "File not found: $json_file. Skikpping." >&2
         continue
       fi
-      if test -r "$json_file"
-      then
-        chmod +w "$json_file"
-      fi
       yq -o json "$file" >"$json_file"
-      chmod -w "$json_file"
     done
   else
     yq -o json "$@"
