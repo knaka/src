@@ -30,7 +30,7 @@ htmlq() { mise exec htmlq@latest -- htmlq "$@"; }
 jmespath() { mise exec jmespath@latest -- jp "$@"; }
 jq() { mise exec jq@latest -- jq "$@"; }
 lua() { mise exec lua@latest -- lua "$@"; }
-mdpp() { mise exec github:knaka/mdpp@latest -- mdpp "$@"; }
+mdpp() { local url='https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; mise exec "http:mdpp[url='$url']@0.9.17" -- mdpp "$@"; }
 mlr() { mise exec miller@latest -- mlr "$@"; }
 node() { mise exec node@latest -- node "$@"; }
 npm() { mise exec node@latest -- npm "$@"; }
@@ -38,7 +38,7 @@ npx() { mise exec node@latest -- npx "$@"; }
 peco() { mise exec go:github.com/knaka/peco/cmd/peco@latest@latest -- peco "$@"; }
 # perl() { mise exec perl@latest -- perl "$@"; } # Perl is available on all supposed environments.
 python() { mise exec python@latest -- python "$@"; }
-tblcalc() { mise exec github:knaka/tblcalc@latest -- tblcalc "$@"; }
+skills() { mise exec "npm:skills@latest" -- skills "$@"; }
+tblcalc() { local url='https://github.com/knaka/tblcalc/releases/download/v{{ version }}/tblcalc_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; mise exec "http:tblcalc[url='$url']@0.9.6" -- tblcalc "$@"; }
 yj() { mise exec yj@latest -- yj "$@"; } # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
 yq() { mise exec yq@latest -- yq "$@"; }
-skills() { mise exec "npm:skills@latest" -- skills "$@"; }
