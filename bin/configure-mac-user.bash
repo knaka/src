@@ -20,6 +20,25 @@ gen_crontab_2c8ab95() { cat <<EOF
 EOF
 }
 
+# Enable or disable a shortcut in "System Settings > Keyboard > Keyboard Shortcuts" by its ID, keeping its key combination. Find the IDs with `symbolic-hotkey-id.sh`. Run `activateSettings -u` afterwards to apply the changes without logging out.
+set_symbolic_hotkey_enabled() {
+  local id="$1"
+  # "true" or "false".
+  local enabled="$2"
+  local plist
+  plist="$(mktemp)"
+  # Edit an exported copy and import it rather than the plist file itself, which the preferences daemon caches and may overwrite.
+  defaults export com.apple.symbolichotkeys "$plist"
+  if ! /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:$id:enabled $enabled" "$plist"
+  then
+    echo "Shortcut $id has no entry yet. Change it once in System Settings first." >&2
+    rm -f "$plist"
+    return 1
+  fi
+  defaults import com.apple.symbolichotkeys "$plist"
+  rm -f "$plist"
+}
+
 configure_mac_user() {
   is_macos || return 1
   # スクリーンロックからの復帰には即パスワード要求
@@ -35,6 +54,13 @@ configure_mac_user() {
   then
     gen_crontab_2c8ab95 | crontab
   fi
+
+  # Disable shortcuts in "System Settings > Keyboard > Keyboard Shortcuts".
+  # 53: "Decrease display brightness", bound to F14, which would take F14 away from the other applications.
+  set_symbolic_hotkey_enabled 53 false
+  # 54: "Increase display brightness", bound to F15.
+  set_symbolic_hotkey_enabled 54 false
+  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 
   # Associate specific file extensions with the editor.
   local exts=(
