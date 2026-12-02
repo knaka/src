@@ -260,7 +260,14 @@ profiles:
               to: [{key_code: f13, modifiers: []}]
         - description: "ALL"
           manipulators:
-            # #できないみたい？
+            # - type: basic
+            #   # event viewer で出るコンシューマキーではなく、f1～ に map されているみたい
+            #   # from: { "consumer_key_code": "display_brightness_decrement" }
+            #   from: { key_code: "f1", modifiers: {mandatory: []} }
+            #   to: [{key_code: a}]
+            # - type: basic
+            #   from: { key_code: "f1", modifiers: {mandatory: [shift]} }
+            #   to: [{key_code: b}]
             # # Power (Touch ID) button
             # manipulators:
             #   - type: basic
