@@ -9,9 +9,12 @@ popd >/dev/null || exit
 
 # Update karabiner.json
 task_karabiner_json__update() {
-  updated karabiner.yaml --after karabiner.json || return 0
-  echo "Updating karabiner.json" >&2
-  yj -yj karabiner.yaml >karabiner.json
+  if updated karabiner.yaml --after karabiner.json
+  then
+    echo "Updating karabiner.json" >&2
+    yj -yj karabiner.yaml >karabiner.json
+  fi
+  chmod 644 karabiner.json
 }
 
 # Install karabiner.json to $HOME/.config/karabiner as hard link

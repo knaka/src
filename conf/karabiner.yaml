@@ -249,15 +249,16 @@ profiles:
               from: { "key_code": "tab", "modifiers": { "mandatory": ["control", "shift"] } }
               # to: [{ "key_code": "open_bracket", "modifiers": ["command", "shift"] }] # ？ Tahoe で？効かなくなった
               to: [{ "key_code": "left_arrow", "modifiers": ["option", "command"] }]
-        - description: "Chrome"
-          manipulators:
-            - type: basic
-              conditions: &conditions_chrome
-                - type: frontmost_application_if
-                  bundle_identifiers:
-                    - ^com\.google\.Chrome$
-              from: {key_code: l, modifiers: {mandatory: [shift, command]}}
-              to: [{key_code: f13, modifiers: []}]
+        # - description: "Chrome"
+        #   manipulators:
+        #     # なぜか Chrome 上でこのキーの組み合わせが取れない。いや、DeepL が取ってた
+        #     - type: basic
+        #       conditions: &conditions_chrome
+        #         - type: frontmost_application_if
+        #           bundle_identifiers:
+        #             - ^com\.google\.Chrome$
+        #       from: {key_code: l, modifiers: {mandatory: [shift, command]}}
+        #       to: [{key_code: f13, modifiers: []}]
         - description: "ALL"
           manipulators:
             # - type: basic
@@ -373,6 +374,7 @@ profiles:
               to:
                 # - shell_command: open -b com.apple.ScreenSaver.Engine
                 - shell_command: "$HOME/bin/sleepnow display"
+              # to: [{key_code: a}]
             # ダイヤモンドカーソル
             # 上
             - type: basic
