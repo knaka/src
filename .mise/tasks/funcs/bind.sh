@@ -88,6 +88,7 @@ is_mise_project_dir() {
   # Configuration | mise-en-place https://mise.jdx.dev/configuration.html
      test -r "$dir"/mise.local.toml \
   || test -r "$dir"/mise.toml \
+  || test -r "$dir"/.mise.toml \
   || test -r "$dir"/mise/config.toml \
   || test -d "$dir"/mise/conf.d \
   || test -r "$dir"/.mise/config.toml \
