@@ -251,7 +251,7 @@
                 },
                 "to": [
                   {
-                    "key_code": "f18",
+                    "key_code": "f14",
                     "modifiers": []
                   }
                 ]
@@ -333,7 +333,8 @@
                 },
                 "to": [
                   {
-                    "key_code": "f15"
+                    "key_code": "f15",
+                    "modifiers": []
                   }
                 ]
               },
@@ -358,7 +359,8 @@
                 },
                 "to": [
                   {
-                    "key_code": "f16"
+                    "key_code": "f16",
+                    "modifiers": []
                   }
                 ]
               },
@@ -383,7 +385,8 @@
                 },
                 "to": [
                   {
-                    "key_code": "f17"
+                    "key_code": "f17",
+                    "modifiers": []
                   }
                 ]
               },

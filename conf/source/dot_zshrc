@@ -407,7 +407,7 @@ for key              seq         widget (
     shift-alt-left   $'\e[1;4D'  backward-word
     shift-alt-right  $'\e[1;4C'  forward-word
     f13              $'\e[1;2P'  beginning-of-line
-    f18              $'\e[17;2~' end-of-line # GoldenGate で F14 なぜか使えなくなった
+    f14              $'\e[1;2Q'  end-of-line
 ) {
   functions[shift-$key]="shift-move $widget"
   zle -N shift-"$key"
