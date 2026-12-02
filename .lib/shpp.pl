@@ -161,6 +161,10 @@ sub shpp {
         puts "$main_guard$trailing";
       }
       default {
+        if ($pending_sources_line ne "") {
+          puts($pending_sources_line =~ s/_DIR_/./gr);
+          $pending_sources_line = "";
+        }
         puts "$_";
       }
     }
