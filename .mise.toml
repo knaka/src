@@ -18,6 +18,8 @@ LSV_EMBED_HEREDOC_TARGETS = """
 {{ config_root }}/.lib/shpp.sh
 """
 LSV_SHPP_TARGETS = """
+{{ config_root }}/*.sh
+{{ config_root }}/*.bash
 {{ config_root }}/bin/**/*.sh
 {{ config_root }}/bin/**/*.bash
 {{ config_root }}/.lib/**/*.sh
