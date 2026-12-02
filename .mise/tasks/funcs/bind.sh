@@ -2,6 +2,7 @@
 set -- __MISE_TASKS_FUNCS_BIND_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 #MISE description="Bind shell function tasks as TOML tasks, regenerating them from scratch."
+#MISE dir = "{{cwd}}"
 
 test "${_APPDIR+set}" = set || { cd "${0%[/\\]*}" 2>/dev/null || cd .; _APPDIR="$PWD"; cd "$OLDPWD" || exit; } 
 
@@ -97,9 +98,6 @@ is_mise_project_dir() {
 }
 
 bind_funcs() {
-  cd "${INIT_CWD-}" || :
-  cd "${MISE_ORIGINAL_CWD-}" || :
-  cd "${INITIAL_DIR-}" || :
   while :
   do
     if is_mise_project_dir "$PWD"
