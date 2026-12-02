@@ -6,9 +6,7 @@ set -- _BIN_VW_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ../.lib "$OLDPWD" "$@" # shpp:sources
 . ../.lib/extension.sh
-cd "$3" || exit; shift 3 # /shpp:sources
-
-if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
+shift 2; set -- _SCRDIR . "$@" # shpp:sources_chdir
 . ./ed.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
@@ -23,7 +21,7 @@ vw() {
     # Stdin can be read only once, so save it first, then name it with an extension guessed from its content so that the editor picks a language mode.
     local stdin="$TEMP_DIR"/stdin
     cat >"$stdin"
-    file_path="$TEMP_DIR"/"(stdin) $(guess_extension "$stdin")"
+    file_path="$TEMP_DIR"/"(stdin) -$(guess_extension "$stdin")"
     mv "$stdin" "$file_path"
   fi
   chmod 444 "$file_path"
