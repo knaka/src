@@ -58,6 +58,10 @@ my $begin_source_tmpl = (<<'EOF' =~ s/\R$//r);
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR _DIR_ "$OLDPWD" "$@"
 EOF
 
+my $chdir_source_tmpl = (<<'EOF' =~ s/\R$//r);
+shift 2; set -- _SCRDIR _DIR_ "$@"
+EOF
+
 my $end_source_tmpl = (<<'EOF' =~ s/\R$//r);
 cd "$3" || exit; shift 3
 EOF
@@ -88,7 +92,7 @@ sub shpp {
 
   my $rand = rand(0xFFFFFFF) + 1;
   my $rand7 = sprintf("%x", $rand);
-  my $finding_dir = "";
+  my $pending_sources_line = "";
 
   my ($tmp_fh, $tmp_filename);
   my $tmp_guard;
@@ -105,11 +109,12 @@ sub shpp {
   while (<>) {
     given ($_) {
       # Sourcing.
-      when (/^\. (.*)/) {
-        my $dir = ($1 =~ s@/[^/]+$@@r);
-        my $s = ($finding_dir =~ s/_DIR_/$dir/gr);
-        $finding_dir = "";
-        puts "$s";
+      when (/^\s*\. (\S+)/) {
+        if ($pending_sources_line ne "") {
+          my $dir = ($1 =~ s@/[^/]+$@@r);
+          puts($pending_sources_line =~ s/_DIR_/$dir/gr);
+          $pending_sources_line = "";
+        }
         continue;
       }
       # Empty.
@@ -138,7 +143,11 @@ sub shpp {
         my $trailing = $1;
         # my $begin_source = ($begin_source_tmpl =~ s/_DIR_/???/gr);
         # puts "$begin_source$trailing";
-        $finding_dir = "$begin_source_tmpl$trailing";
+        $pending_sources_line = "$begin_source_tmpl$trailing";
+      }
+      # Switches the directory of the sourced files in a sources block. It may be indented in a conditional block.
+      when (/^(\s*)[^\s].*( #\s*shpp:sources_chdir\b.*)/s) {
+        $pending_sources_line = "$1$chdir_source_tmpl$2";
       }
       when (m@^[^\s].*( #\s*/shpp:sources\b.*)@s) {
         my $trailing = $1;
