@@ -60,26 +60,13 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_release__delete "$@"
 '''
 
-[tasks."skills:mise_tools:gen"]
-description='''Generate the skill that lists the commands provided by the tools declared in this project.'''
-run='''
-#!/usr/bin/env bash
-# ./.mise-tasks-skills.bash:task_skills__mise_tools__gen
-pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
-. ./".mise-tasks-skills.bash"
-popd >/dev/null || exit 1
-set -o nounset -o errexit -o pipefail
-TAIL_DEPTH=1 task_skills__mise_tools__gen "$@"
-'''
-dir = "{{cwd}}"
-
 [tasks."skills:gen"]
 description='''Generate all the skills that are generated from the state of this project.'''
 run='''
 #!/usr/bin/env bash
-# ./.mise-tasks-skills.bash:task_skills__gen
+# ./.mise-tasks.bash:task_skills__gen
 pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
-. ./".mise-tasks-skills.bash"
+. ./".mise-tasks.bash"
 popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_skills__gen "$@"
@@ -334,3 +321,16 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__forget "$@"
 '''
+
+[tasks."skills:mise_tools:gen"]
+description='''Generate the skill that lists the commands provided by the tools declared in this project.'''
+run='''
+#!/usr/bin/env bash
+# .mise/tasks-skills.bash:task_skills__mise_tools__gen
+pushd "$MISE_PROJECT_ROOT"/".mise" >/dev/null || exit 1
+. ./"tasks-skills.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_skills__mise_tools__gen "$@"
+'''
+dir = "{{cwd}}"

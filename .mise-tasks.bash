@@ -78,3 +78,9 @@ task_release__delete() {
     gh release delete "$tag" "${opts[@]}"
   done
 }
+
+# Generate all the skills that are generated from the state of this project.
+#MISE dir = "{{cwd}}"
+task_skills__gen() {
+  "$MISE_BIN" run "skills:*:gen"
+}

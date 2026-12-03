@@ -2,7 +2,7 @@
 set -- __MISE_TASKS_SKILLS_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
-. ./.lib/utils.sh
+. ../.lib/utils.sh
 popd >/dev/null || exit
 
 # Generate the skill that lists the commands provided by the tools declared in this project.
@@ -80,10 +80,4 @@ EOF
       printf '| `%s` | `%s` | %s | `%s` |\n' "$cmd" "$tool" "$version" "$file"
     done
   } >"$skill_file"
-}
-
-# Generate all the skills that are generated from the state of this project.
-#MISE dir = "{{cwd}}"
-task_skills__gen() {
-  "$MISE_BIN" run "skills:*:gen"
 }
