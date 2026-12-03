@@ -6,7 +6,7 @@ name: Release
 #
 #   [task_config]
 #   includes = [
-#     "zip::https://github.com/<owner>/<repo>/releases/latest/download/tasks-session.zip",
+#     "zip::https://github.com/<owner>/<repo>/releases/download/<tag>/mise-tasks-session.zip",
 #   ]
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       # actions/checkout: Action for checking out a repo https://github.com/actions/checkout
       - uses: actions/checkout@v7
       - name: Export and zip the task files
-        # The task files to publish. Each one becomes dist/<basename without extension>.zip.
+        # The task files to publish. Each one becomes dist/mise-<basename without extension>.zip, e.g. .mise/tasks-docker.bash becomes dist/mise-tasks-docker.zip.
         run: bash ./.mise/tasks/funcs/zip.bash --output-dir=./dist ./.mise/tasks*.sh ./.mise/tasks*.bash
       - name: Create the release
         env:

@@ -3,7 +3,7 @@
 # shellcheck shell=bash
 set -- __MISE_TASKS_FUNCS_ZIP_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE description="[--output-dir=DIR] files... Export each shell function task file as standalone file tasks and zip them into DIR/<basename without extension>.zip, to be included with \"zip::<url>\" in [task_config] includes. DIR defaults to ./dist."
+#MISE description="[--output-dir=DIR] files... Export each shell function task file as standalone file tasks and zip them into DIR/mise-<basename without extension>.zip, to be included with \"zip::<url>\" in [task_config] includes. DIR defaults to ./dist."
 #MISE dir = "{{cwd}}"
 
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
