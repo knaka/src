@@ -10,6 +10,11 @@ BEGIN {
   reset_vars()
 }
 
+# Skip the shebang line, which is not a description.
+FNR == 1 && /^#!/ {
+  next
+}
+
 /^#TASK($| +)/ {
   is_task = 1
   if (/^.* name=/) {

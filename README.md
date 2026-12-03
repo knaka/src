@@ -13,6 +13,7 @@ experimental = true
 
 [task_config]
 includes = [
+  "./.mise/tasks/",
   "zip::https://github.com/knaka/src/releases/download/v0.9.1/mise-tasks-docker.zip",
   "zip::https://github.com/knaka/src/releases/download/v0.9.1/mise-tasks-session.zip",
   ...
@@ -20,3 +21,16 @@ includes = [
 ```
 
 Then run the tasks as usual, e.g. `mise run docker:status`. Replace `v0.9.1` with the tag of the [release](https://github.com/knaka/src/releases) to use. Specify a version rather than `latest`: mise caches the downloaded zip, so `latest` may keep using an old release. Change the tag to update.
+
+## Bind shell function tasks of your own.
+
+[`funcs:bind`](./.mise/tasks/funcs/bind.sh) turns the shell functions named `task_*` in a project's task files (`mise-tasks.sh`, `.mise/tasks-*.bash` and so on) into mise tasks: `task_docker__start` becomes `docker:start`, with the comment above the function as its description. It writes them as TOML tasks to `.mise/conf.d/_function-task-bindings.toml`.
+
+The script is self-contained, so another project can define the task from its URL in `mise.toml`. Its `#MISE` headers, such as the description, still apply:
+
+```toml
+[tasks."funcs:bind"]
+file = "https://raw.githubusercontent.com/knaka/src/v0.9.1/.mise/tasks/funcs/bind.sh"
+```
+
+Then run `mise run funcs:bind` again whenever you add, remove or rename a task function. As with the zips, pin the URL to a tag.
