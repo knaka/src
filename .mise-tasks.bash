@@ -33,3 +33,48 @@ task_docker__archlinux__run() {
   # Arch Linux officially supports only x86-64, so the official image is amd64 only and runs under emulation on arm64 hosts. "Currently we have official packages optimized for the x86-64 architecture." — Arch Linux https://archlinux.org/
   docker run --platform linux/amd64 --rm -it -v "$PWD:/work" "$(docker build  --platform linux/amd64 --quiet --file ./archlinux.Dockerfile .)" "$@"
 }
+
+# [--cleanup-tag] [tags...] Delete the GitHub releases of the tags, e.g. v0.9.1, after a confirmation. If no tag is given, choose the releases from a list. --cleanup-tag also deletes the tags on GitHub.
+task_release__delete() {
+  local cleanup_tag=false
+  OPTIND=1; while getopts _-: OPT
+  do
+    test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
+    case "$OPT" in
+      (cleanup-tag) cleanup_tag=true;;
+      (*) echo "Unexpected option: $OPT" >&2; return 1;;
+    esac
+  done
+  shift $((OPTIND-1))
+  if test $# -eq 0
+  then
+    local releases
+    releases="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
+    if test -z "$releases"
+    then
+      echo "No releases found." >&2
+      return 0
+    fi
+    local selected
+    selected="$(echo "$releases" | gum choose --no-limit --header "Releases to delete (multiple selectable):")" || return 1
+    if test -z "$selected"
+    then
+      echo "No releases are selected." >&2
+      return 0
+    fi
+    local IFS="$CH_LF"
+    # shellcheck disable=SC2086
+    set -- $selected
+    unset IFS
+  fi
+  local what="releases"
+  "$cleanup_tag" && what="releases and tags"
+  gum confirm --default=no "Delete the $what: $*?" || { echo "Cancelled." >&2; return 0; }
+  local opts=(--yes)
+  "$cleanup_tag" && opts+=(--cleanup-tag)
+  local tag
+  for tag in "$@"
+  do
+    gh release delete "$tag" "${opts[@]}"
+  done
+}

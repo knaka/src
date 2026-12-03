@@ -48,6 +48,18 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__archlinux__run "$@"
 '''
 
+[tasks."release:delete"]
+description='''[--cleanup-tag] [tags...] Delete the GitHub releases of the tags, e.g. v0.9.1, after a confirmation. If no tag is given, choose the releases from a list. --cleanup-tag also deletes the tags on GitHub.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_release__delete
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_release__delete "$@"
+'''
+
 [tasks."skills:mise_tools:gen"]
 description='''Generate the skill that lists the commands provided by the tools declared in this project.'''
 run='''
