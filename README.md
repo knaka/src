@@ -14,8 +14,8 @@ experimental = true
 [task_config]
 includes = [
   "./.mise/tasks/",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.1/mise-tasks-docker.zip",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.1/mise-tasks-session.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.0/mise-tasks-docker.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.0/mise-tasks-session.zip",
   ...
 ]
 ```
@@ -30,7 +30,7 @@ The script is self-contained, so another project can define the task from its UR
 
 ```toml
 [tasks."funcs:bind"]
-file = "https://raw.githubusercontent.com/knaka/src/v0.9.1/.mise/tasks/funcs/bind.sh"
+file = "https://raw.githubusercontent.com/knaka/src/v0.9.0/.mise/tasks/funcs/bind.sh"
 ```
 
 Then run `mise run funcs:bind` again whenever you add, remove or rename a task function. As with the zips, pin the URL to a tag.
