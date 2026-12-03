@@ -4,7 +4,7 @@
 # shellcheck disable=SC2016 # Expressions don't expand in single quotes: the generated code is written literally.
 set -- __MISE_TASKS_FUNCS_EXPORT_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE description="[--output-dir=DIR] Export shell function tasks as standalone file tasks, embedding every sourced file. DIR defaults to ./.mise/tasks."
+#MISE description="[--output-dir=DIR] [files...] Export shell function tasks as standalone file tasks, embedding every sourced file. DIR defaults to ./.mise/tasks. If no files are given, the task files at the conventional locations are processed."
 #MISE dir = "{{cwd}}"
 
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
@@ -217,9 +217,9 @@ write_file_tasks() {
   flush_pending
 }
 
-# Write the file tasks for the shell function task file "$3" into the directory "$2". "$1" is the project root.
+# Write the file tasks for the shell function task file "$1". Called back from export_funcs(), whose local variables $root and $output_dir it reads through the dynamic scoping.
 export_task_file() {
-  local root="$1" output_dir="$2" file="$3"
+  local file="$1"
   extract_task_info "$file" | write_file_tasks "$root" "$file" "$output_dir"
 }
 
@@ -251,7 +251,7 @@ export_funcs() {
   do
     test -n "$old" && rm -f "$old"
   done < <(grep -r -l -x -F "$export_marker_4c1e2a7" "$output_dir" 2>/dev/null)
-  for_each_task_file export_task_file "$root" "$output_dir"
+  for_each_task_file export_task_file "$@"
 }
 
 if test "$0" = "${BASH_SOURCE[0]}"
