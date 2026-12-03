@@ -10,9 +10,9 @@ list_mime_extensions() {
   for file in \
     /usr/share/mime/packages/freedesktop.org.xml \
     /opt/homebrew/Cellar/shared-mime-info/*/share/shared-mime-info/packages/freedesktop.org.xml \
-    SENTINEL
+    ""
   do
-    test "$file" = "SENTINEL" && echo "shared-mime-info not found." >&2 && return 1
+    test -z "$file" && echo "shared-mime-info not found." >&2 && return 1
     test -r "$file" || continue
     break
   done
