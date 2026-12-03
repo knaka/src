@@ -59,6 +59,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_skills__mise_tools__gen "$@"
 '''
+dir = "{{cwd}}"
 
 [tasks."skills:gen"]
 description='''Generate all the skills that are generated from the state of this project.'''
@@ -71,6 +72,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_skills__gen "$@"
 '''
+dir = "{{cwd}}"
 
 [tasks."session:init"]
 description='''Clears the session environment.'''

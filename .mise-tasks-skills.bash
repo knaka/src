@@ -7,6 +7,7 @@ popd >/dev/null || exit
 
 # Generate the skill that lists the commands provided by the tools declared in this project.
 # shellcheck disable=SC2016 # Expressions don't expand in single quotes, use double quotes for that.
+#MISE dir = "{{cwd}}"
 task_skills__mise_tools__gen() {
   local skill_file=./.claude/skills/mise-tools/SKILL.md
   # Tools declared in this project, excluding the global configuration, as lines of "tool<TAB>version<TAB>declaring file". MSYS2 has its own skill.
@@ -82,6 +83,7 @@ EOF
 }
 
 # Generate all the skills that are generated from the state of this project.
+#MISE dir = "{{cwd}}"
 task_skills__gen() {
-  task_skills__mise_tools__gen
+  "$MISE_BIN" run "skills:*:gen"
 }
