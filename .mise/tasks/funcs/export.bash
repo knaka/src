@@ -217,6 +217,12 @@ write_file_tasks() {
   flush_pending
 }
 
+# Write the file tasks for the shell function task file "$3" into the directory "$2". "$1" is the project root.
+export_task_file() {
+  local root="$1" output_dir="$2" file="$3"
+  extract_task_info "$file" | write_file_tasks "$root" "$file" "$output_dir"
+}
+
 export_funcs() {
   local output_dir=""
   OPTIND=1; while getopts _-: OPT
@@ -233,17 +239,10 @@ export_funcs() {
     mkdir -p "$output_dir"
     output_dir="$(cd "$output_dir" && pwd -P)"
   fi
-  while ! is_mise_project_dir "$PWD"
-  do
-    cd ..
-    if test "$PWD" = "$OLDPWD"
-    then
-      echo Reached to the root. >&2
-      return 1
-    fi
-  done
-  local root
-  root="$(pwd -P)"
+  cd_mise_project_root || return 1
+  # Use the physical path, as the sourced files are resolved to physical paths.
+  cd "$(pwd -P)" || return 1
+  local root="$PWD"
   : "${output_dir:=$root/.mise/tasks}"
   mkdir -p "$output_dir"
   # Regenerate from scratch: remove the files exported previously.
@@ -252,33 +251,7 @@ export_funcs() {
   do
     test -n "$old" && rm -f "$old"
   done < <(grep -r -l -x -F "$export_marker_4c1e2a7" "$output_dir" 2>/dev/null)
-  local file
-  for file in \
-    "$root"/mise-tasks.sh \
-    "$root"/mise-tasks-*.sh \
-    "$root"/mise-tasks.bash \
-    "$root"/mise-tasks-*.bash \
-    "$root"/.mise-tasks.sh \
-    "$root"/.mise-tasks-*.sh \
-    "$root"/.mise-tasks.bash \
-    "$root"/.mise-tasks-*.bash \
-    "$root"/mise/tasks.sh \
-    "$root"/mise/tasks-*.sh \
-    "$root"/mise/tasks.bash \
-    "$root"/mise/tasks-*.bash \
-    "$root"/.mise/tasks.sh \
-    "$root"/.mise/tasks-*.sh \
-    "$root"/.mise/tasks.bash \
-    "$root"/.mise/tasks-*.bash \
-    "$root"/.config/mise/tasks.sh \
-    "$root"/.config/mise/tasks-*.sh \
-    "$root"/.config/mise/tasks.bash \
-    "$root"/.config/mise/tasks-*.bash \
-    #nop
-  do
-    test -r "$file" || continue
-    extract_task_info "$file" | write_file_tasks "$root" "$file" "$output_dir"
-  done
+  for_each_task_file export_task_file "$root" "$output_dir"
 }
 
 if test "$0" = "${BASH_SOURCE[0]}"
