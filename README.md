@@ -11,16 +11,19 @@ To use a group in another project, add its zip to `[task_config] includes` in th
 # Including tasks from a `zip::` source is experimental as of mise 2026.12.
 experimental = true
 
+[vars]
+foo_version = "v0.9.0"
+
 [task_config]
 includes = [
   "./.mise/tasks/",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.0/mise-tasks-docker.zip",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.0/mise-tasks-session.zip",
+  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-docker.zip",
+  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-session.zip",
   ...
 ]
 ```
 
-Then run the tasks as usual, e.g. `mise run docker:status`. Replace `v0.9.1` with the tag of the [release](https://github.com/knaka/src/releases) to use. Specify a version rather than `latest`: mise caches the downloaded zip, so `latest` may keep using an old release. Change the tag to update.
+Then run the tasks as usual, e.g. `mise run docker:status`.
 
 ## Bind shell function tasks of your own.
 
