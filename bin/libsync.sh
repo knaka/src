@@ -25,6 +25,18 @@ cd "$3" || exit; shift 3 # /shpp:sources
 
 CONFIG_FILE=".libsync.json"
 
+# Succeeds if every file under the source path already exists with identical content under the destination directory.
+files_identical() {
+  local src="$1"
+  local dest_dir="$2"
+  (
+    find "$src" -type f | while IFS= read -r file
+    do
+      cmp -s "$file" "$dest_dir/$file" || exit 1
+    done
+  )
+}
+
 get_lib_info() {
   local name="$1"
   local entry
@@ -67,6 +79,7 @@ cmd_clone() {
   local dest="."
   local paths_json
   local commit
+  local prev_commit=""
 
   local pull=false
   OPTIND=1; while getopts _-: OPT
@@ -94,6 +107,7 @@ cmd_clone() {
 
     # Pull mode: read config from JSON
     get_lib_info "$name"
+    prev_commit="$commit"
     # Convert JSON array to positional parameters
     local IFS="$CH_LF"
     # shellcheck disable=SC2046
@@ -132,9 +146,15 @@ cmd_clone() {
   timestamp="$(date_iso)"
 
   # Copy files
+  local copied=false
   mkdir -p "$dest_path"
   for path in "$@"
   do
+    # Only needed to decide whether to touch the config when the commit is unchanged
+    if "$pull" && test "$commit" = "$prev_commit" && ! "$copied" && ! files_identical "./$path" "$dest_path"
+    then
+      copied=true
+    fi
     find "./$path" \
     | tar -T - -cf - \
     | tar -C "$dest_path" -xf -
@@ -145,7 +165,10 @@ cmd_clone() {
   if test -n "$(git status --porcelain)"
   then
     # Record/update metadata
-    if "$pull"
+    if "$pull" && test "$commit" = "$prev_commit" && ! "$copied"
+    then
+      echo "$name is already at commit $(echo "$commit" | sed -E -e 's/^(.......).*/\1/'); config not updated."
+    elif "$pull"
     then
       # Update existing entry
       jq \
@@ -158,7 +181,7 @@ cmd_clone() {
             fetched_at: $fetched_at
           }
         ' "$CONFIG_FILE" \
-        > "$CONFIG_FILE.tmp"
+      > "$CONFIG_FILE.tmp"
       mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
       echo "Updated $name (commit: $(echo "$commit" | sed -E -e 's/^(.......).*/\1/'))"
     else
