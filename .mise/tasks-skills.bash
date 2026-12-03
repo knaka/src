@@ -10,6 +10,7 @@ popd >/dev/null || exit
 #MISE dir = "{{cwd}}"
 task_skills__mise_tools__gen() {
   local skill_file=./.claude/skills/mise-tools/SKILL.md
+  mkdir -p ./.claude/skills/mise-tools
   # Tools declared in this project, excluding the global configuration, as lines of "tool<TAB>version<TAB>declaring file". MSYS2 has its own skill.
   local tools
   tools="$(
