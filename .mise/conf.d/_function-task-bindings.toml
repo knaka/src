@@ -323,6 +323,18 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__forget "$@"
 '''
 
+[tasks."shpp"]
+description='''[files...] SHell PreProcessor. If no filenames are provided, all files listed in $LSV_SHPP_TARGETS are processed.'''
+run='''
+#!/usr/bin/env bash
+# .mise/tasks-shpp.bash:task_shpp
+pushd "$MISE_PROJECT_ROOT"/".mise" >/dev/null || exit 1
+. ./"tasks-shpp.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_shpp "$@"
+'''
+
 [tasks."skills:mise_tools:gen"]
 description='''Generate the skill that lists the commands provided by the tools declared in this project.'''
 run='''

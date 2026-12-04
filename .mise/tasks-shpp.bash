@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 set -- __MISE_TASKS_SHPP_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE description="[files...] SHell PreProcessor. If no filenames are provided, all files listed in $LSV_SHPP_TARGETS are processed."
-
 pushd "${BASH_SOURCE[0]%[/\\]*}" >/dev/null 2>&1 || pushd . >/dev/null
-. ../../.lib/utils.sh
-. ../../.lib/cui.sh
-. ../../.lib/shpp.sh
+. ../.lib/utils.sh
+. ../.lib/cui.sh
+. ../.lib/shpp.sh
 popd >/dev/null || exit
 
-: "${LSV_SHPP_TARGETS=}"
+: "${LSV_SHPP_TARGETS=./*.sh$CH_LF./*.bash}"
 
-main_4a10603() {
+# [files...] SHell PreProcessor. If no filenames are provided, all files listed in $LSV_SHPP_TARGETS are processed.
+task_shpp() {
   if test $# -eq 0
   then
     local IFS
@@ -32,9 +31,3 @@ main_4a10603() {
   fi
   shpp --in-place "$@"
 }
-
-if test "$0" = "${BASH_SOURCE[0]}"
-then
-  set -o nounset -o errexit -o pipefail
-  main_4a10603 "$@"
-fi
