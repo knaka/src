@@ -150,6 +150,7 @@ cmd_clone() {
   mkdir -p "$dest_path"
   for path in "$@"
   do
+    test -z "$path" && continue
     # Only needed to decide whether to touch the config when the commit is unchanged
     if "$pull" && test "$commit" = "$prev_commit" && ! "$copied" && ! files_identical "./$path" "$dest_path"
     then
