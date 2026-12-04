@@ -3,6 +3,7 @@ set -- __MISE_TASKS_DOCKER_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" &&
 
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ../.lib/utils.sh
+. ../.lib/invocation.sh
 popd >/dev/null || exit
 
 # Show the status of Docker.
@@ -55,14 +56,31 @@ task_docker__stop() {
   fi
 }
 
-# Start Docker service temporarily. If Docker is already running, do nothing when the task runner exits.
-#MISE hide=true
+# Start Docker for the tasks of this invocation, marking it as started by them if it was not running. Declared with `depends` by the tasks that need Docker, together with `depends_post = ["docker:stop:temp"]` to stop it when they end, rather than run directly. The tasks must declare docker:stop:temp themselves: as a post task of this task, it would run as soon as this task ends, while they still use Docker.
+#MISE hide = true
+#MISE env.INVOCATION_PID = "{{ mise_pid }}"
+#MISE depends = ["invocation:init"]
 task_docker__start__temp() {
   if task_docker__status >/dev/null 2>&1
   then
     echo "Docker is already running. Using the existing Docker." >&2
-  else
-    run_once task_docker__start
-    add_exit_handler task_docker__stop
+    return 0
   fi
+  task_docker__start
+  local dir
+  dir="$(invocation_dir_path)" || return
+  # Mark that this invocation started Docker, so that docker:stop:temp stops it. Without the mark, Docker is left running.
+  touch "$dir"/docker-started
+}
+
+# Stop Docker if docker:start:temp started it in this invocation.
+#MISE hide = true
+#MISE env.INVOCATION_PID = "{{ mise_pid }}"
+# Run before invocation:cleanup, which removes the mark.
+#MISE depends_post = ["invocation:cleanup"]
+task_docker__stop__temp() {
+  local dir
+  dir="$(invocation_dir_path)" || return
+  test -e "$dir"/docker-started || return 0
+  task_docker__stop
 }

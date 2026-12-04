@@ -1,6 +1,5 @@
 min_version = "2026.7.18"
 
-
 [settings]
 activate_aggressive = true
 # Print output as it comes in to utilize Gum. // Settings | mise-en-place https://mise.jdx.dev/configuration/settings.html
@@ -8,14 +7,17 @@ task.output = "interleave"
 
 [env]
 APP_ENV = "development"
+
 LSV_EMBED_SCRIPT_TARGETS = """
 {{ config_root }}/.lib/json2sh.sh
 {{ config_root }}/.mise/tasks/funcs/bind.sh
 """
+
 LSV_EMBED_HEREDOC_TARGETS = """
 {{ config_root }}/.mise/tasks/bootstrap/generate.sh
 {{ config_root }}/.lib/shpp.sh
 """
+
 LSV_SHPP_TARGETS = """
 {{ config_root }}/*.sh
 {{ config_root }}/*.bash
@@ -34,10 +36,12 @@ LSV_SHPP_TARGETS = """
 {{ config_root }}/js/**/*.sh
 {{ config_root }}/js/**/*.bash
 """
+
 _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
   # "{{ config_root }}/.mise/preferred-bash",
 ]
+
 HEREDOC = { default = """
 foo \
 bar \

@@ -37,7 +37,7 @@ TAIL_DEPTH=1 task_docker__stop "$@"
 '''
 
 [tasks."docker:start:temp"]
-description='''Start Docker service temporarily. If Docker is already running, do nothing when the task runner exits.'''
+description='''Start Docker for the tasks of this invocation, marking it as started by them if it was not running. Declared with `depends` by the tasks that need Docker, together with `depends_post = ["docker:stop:temp"]` to stop it when they end, rather than run directly. The tasks must declare docker:stop:temp themselves: as a post task of this task, it would run as soon as this task ends, while they still use Docker.'''
 run='''
 #!/usr/bin/env bash
 # .mise/tasks-docker.bash:task_docker__start__temp
@@ -47,4 +47,21 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__start__temp "$@"
 '''
-hide=true
+hide = true
+env.INVOCATION_PID = "{{ mise_pid }}"
+depends = ["invocation:init"]
+
+[tasks."docker:stop:temp"]
+description='''Stop Docker if docker:start:temp started it in this invocation.'''
+run='''
+#!/usr/bin/env bash
+# .mise/tasks-docker.bash:task_docker__stop__temp
+pushd "$MISE_PROJECT_ROOT"/".mise" >/dev/null || exit 1
+. ./"tasks-docker.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_docker__stop__temp "$@"
+'''
+hide = true
+env.INVOCATION_PID = "{{ mise_pid }}"
+depends_post = ["invocation:cleanup"]

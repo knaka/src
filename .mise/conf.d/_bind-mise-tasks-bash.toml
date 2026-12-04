@@ -23,6 +23,8 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__debian__run "$@"
 '''
+depends = ["docker:start:temp"]
+depends_post = ["docker:stop:temp"]
 
 [tasks."docker:busybox:run"]
 description='''Run BusyBox Docker container.'''
@@ -35,6 +37,8 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__busybox__run "$@"
 '''
+depends = ["docker:start:temp"]
+depends_post = ["docker:stop:temp"]
 
 [tasks."docker:archlinux:run"]
 description='''Run Arch Linux Docker container.'''
@@ -47,6 +51,8 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__archlinux__run "$@"
 '''
+depends = ["docker:start:temp"]
+depends_post = ["docker:stop:temp"]
 
 [tasks."release:delete"]
 description='''[--cleanup-tag] [tags...] Delete the GitHub releases of the tags, e.g. v0.9.1, after a confirmation. If no tag is given, choose the releases from a list. --cleanup-tag also deletes the tags on GitHub.'''
@@ -85,6 +91,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_foo "$@"
 '''
+env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init"]
 depends_post = ["invocation:cleanup"]
 
@@ -99,5 +106,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_bar "$@"
 '''
+env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init", "foo"]
 depends_post = ["invocation:cleanup"]
