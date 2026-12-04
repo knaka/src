@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -- __MISE_TASKS_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
+#MISE_ALL env = { MISE_BIN = "{{ mise_bin }}" }
+
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
 . ./.mise/tasks-docker.bash
@@ -81,7 +83,6 @@ task_release__delete() {
 
 # Generate all the skills that are generated from the state of this project.
 #MISE dir = "{{ cwd }}"
-#MISE env = { MISE_BIN = "{{ mise_bin }}" }
 task_skills__gen() {
   "$MISE_BIN" run "skills:*:gen"
 }
