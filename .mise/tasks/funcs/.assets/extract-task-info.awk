@@ -10,6 +10,12 @@ BEGIN {
   reset_vars()
 }
 
+# The headers given by "#MISE_ALL" apply to every task defined below them in the same file.
+FNR == 1 {
+  delete file_hdrs
+  file_hdrs_count = 0
+}
+
 # Skip the shebang line, which is not a description.
 FNR == 1 && /^#!/ {
   next
@@ -29,6 +35,13 @@ FNR == 1 && /^#!/ {
     sub(/".*$/, "", _)
     desc = _
   }
+  next
+}
+
+/^#MISE_ALL / {
+  _ = $0
+  sub(/^#MISE_ALL +/, "", _)
+  file_hdrs[file_hdrs_count++] = _
   next
 }
 
@@ -73,6 +86,9 @@ FNR == 1 && /^#!/ {
   sub(/^.*\//, "", _)
   base = _
   print type " " task_name " " func_name " " base " " desc
+  for (i = 0; i < file_hdrs_count; i++) {
+    print "mise " task_name " " func_name " " base " " file_hdrs[i]
+  }
   for (i = 0; i < mise_hdrs_count; i++) {
     type = "mise"
     print type " " task_name " " func_name " " base " " mise_hdrs[i]

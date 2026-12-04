@@ -41,6 +41,20 @@ As of mise 2026.12.1, `[settings]` and `[deps.*]` tables are not taken from an i
 
 [`funcs:bind`](./.mise/tasks/funcs/bind.sh) turns the shell functions named `task_*` in a project's task files (`mise-tasks.sh`, `.mise/tasks-*.bash` and so on) into mise tasks: `task_docker__start` becomes `docker:start`, with the comment above the function as its description. It writes them as TOML tasks to `.mise/conf.d/_function-task-bindings.toml`.
 
+`#MISE` lines between the comment and the function add settings to that task. A `#MISE_ALL` line adds its setting to every task defined below it in the same file, so a setting shared by a group of tasks is written once:
+
+```bash
+#MISE_ALL tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+
+# Show managed overlaid files.
+#MISE dir = "{{ cwd }}"
+task_overlay__managed() {
+  chezmoi managed
+}
+```
+
+The exported file tasks in the zips carry these settings too. Do not set the same key with both `#MISE_ALL` and `#MISE` for one task, since the key would then be defined twice.
+
 The script is self-contained, so another project can define the task from its URL in `mise.toml`. Its `#MISE` headers, such as the description, still apply:
 
 ```toml

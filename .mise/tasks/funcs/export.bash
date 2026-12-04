@@ -94,8 +94,8 @@ print_embedded_file() {
     (*/*) echo "mkdir -p \"$TMPDIR_REF\"/'${rel%/*}'";;
   esac
   echo "cat >\"$TMPDIR_REF\"/'$rel' <<'$delim'"
-  # Defuse the task headers of the embedded file, as mise reads `#MISE` and `#USAGE` lines anywhere in a file task, not only at its top.
-  sed -E 's/^(#[[:space:]]*\[?)(MISE|USAGE)([] ])/\1_\2\3/' "$abs"
+  # Defuse the task headers of the embedded file, as mise reads `#MISE` and `#USAGE` lines anywhere in a file task, not only at its top. Lines such as `#MISE_ALL` count too, since mise does not require a space after `#MISE`.
+  sed -E 's/^(#[[:space:]]*\[?)(MISE|USAGE)/\1_\2/' "$abs"
   # Ensure the delimiter starts at the beginning of a line.
   test -z "$(tail -c 1 "$abs")" || echo
   echo "$delim"

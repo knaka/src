@@ -10,6 +10,8 @@ readonly REPO_OVERLAY="$REPOS"/github.com/$USER/repo-overlay
 readonly SOURCE_DIR="$REPO_OVERLAY"/"${PROJECT_DIR#"$REPOS/"}"
 readonly DEST_DIR="$PROJECT_DIR"
 
+#MISE_ALL tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+
 run_chezmoi() {
   chezmoi --source="$SOURCE_DIR" --destination="$DEST_DIR" "$@"
 }
