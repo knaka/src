@@ -80,7 +80,8 @@ task_release__delete() {
 }
 
 # Generate all the skills that are generated from the state of this project.
-#MISE dir = "{{cwd}}"
+#MISE dir = "{{ cwd }}"
+#MISE env = { MISE_BIN = "{{ mise_bin }}" }
 task_skills__gen() {
   "$MISE_BIN" run "skills:*:gen"
 }
