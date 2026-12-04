@@ -39,7 +39,7 @@ As of mise 2026.12.1, `[settings]` and `[deps.*]` tables are not taken from an i
 
 ## Bind shell function tasks of your own.
 
-[`funcs:bind`](./.mise/tasks/funcs/bind.sh) turns the shell functions named `task_*` in a project's task files (`mise-tasks.sh`, `.mise/tasks-*.bash` and so on) into mise tasks: `task_docker__start` becomes `docker:start`, with the comment above the function as its description. It writes them as TOML tasks to `.mise/conf.d/_function-task-bindings.toml`.
+[`funcs:bind`](./.mise/tasks/funcs/bind.sh) turns the shell functions named `task_*` in a project's task files (`mise-tasks.sh`, `.mise/tasks-*.bash` and so on) into mise tasks: `task_docker__start` becomes `docker:start`, with the comment above the function as its description. It writes them as TOML tasks to `.mise/conf.d/`, one file per task file: `.mise/tasks-docker.bash` becomes `_bind-mise-tasks-docker-bash.toml`. Each run removes the binding files it wrote before and writes them from scratch.
 
 `#MISE` lines between the comment and the function add settings to that task. A `#MISE_ALL` line adds its setting to every task defined below it in the same file, so a setting shared by a group of tasks is written once:
 
