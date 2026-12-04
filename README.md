@@ -17,8 +17,8 @@ foo_version = "v0.9.0"
 [task_config]
 includes = [
   "./.mise/tasks/",
-  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-docker.zip",
-  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-session.zip",
+  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-docker-bash.zip",
+  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-session-sh.zip",
   ...
 ]
 ```

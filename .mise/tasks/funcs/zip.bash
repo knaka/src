@@ -40,7 +40,10 @@ zip_funcs() {
       (*) file="$PWD/$file";;
     esac
     name="${file##*/}"
-    name="${name%.*}"
+    # Keep the extension as a suffix, e.g. tasks-docker.bash becomes mise-tasks-docker-bash.
+    case "$name" in
+      (?*.*) name="${name%.*}-${name##*.}";;
+    esac
     name="mise-$name"
     bash "$appdir_8e2f1c4"/export.bash --output-dir="$work_dir/$name" "$file"
     zip_path="$output_dir/$name.zip"
