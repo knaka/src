@@ -11,7 +11,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_doc "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
 
 [tasks."docker:debian:run"]
 description='''Run Debian Docker container.'''
@@ -24,7 +23,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__debian__run "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
 
 [tasks."docker:busybox:run"]
 description='''Run BusyBox Docker container.'''
@@ -37,7 +35,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__busybox__run "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
 
 [tasks."docker:archlinux:run"]
 description='''Run Arch Linux Docker container.'''
@@ -50,7 +47,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__archlinux__run "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
 
 [tasks."release:delete"]
 description='''[--cleanup-tag] [tags...] Delete the GitHub releases of the tags, e.g. v0.9.1, after a confirmation. If no tag is given, choose the releases from a list. --cleanup-tag also deletes the tags on GitHub.'''
@@ -63,7 +59,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_release__delete "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
 
 [tasks."skills:gen"]
 description='''Generate all the skills that are generated from the state of this project.'''
@@ -76,5 +71,33 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_skills__gen "$@"
 '''
-env = { MISE_BIN = "{{ mise_bin }}" }
+env.MISE_BIN = "{{ mise_bin }}"
 dir = "{{ cwd }}"
+
+[tasks."foo"]
+description='''Foo.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_foo
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_foo "$@"
+'''
+depends = ["invocation:init"]
+depends_post = ["invocation:cleanup"]
+
+[tasks."bar"]
+description='''Bar.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_bar
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_bar "$@"
+'''
+depends = ["invocation:init", "foo"]
+depends_post = ["invocation:cleanup"]

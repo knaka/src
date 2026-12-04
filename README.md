@@ -44,7 +44,7 @@ As of mise 2026.12.1, `[settings]` and `[deps.*]` tables are not taken from an i
 `#MISE` lines between the comment and the function add settings to that task. A `#MISE_ALL` line adds its setting to every task defined below it in the same file, so a setting shared by a group of tasks is written once:
 
 ```bash
-#MISE_ALL tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+#MISE_ALL tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
 
 # Show managed overlaid files.
 #MISE dir = "{{ cwd }}"
@@ -53,7 +53,9 @@ task_overlay__managed() {
 }
 ```
 
-The exported file tasks in the zips carry these settings too. Do not set the same key with both `#MISE_ALL` and `#MISE` for one task, since the key would then be defined twice.
+The exported file tasks in the zips carry these settings too.
+
+`#MISE_ALL` and `#MISE` lines end up together in each task's TOML, so one setting must not be given by both. Write tables such as `env` and `tools` with dotted keys, `env.NAME = "value"`, rather than as inline tables, `env = { NAME = "value" }`: dotted keys add to the same table, so `#MISE_ALL env.A = …` and `#MISE env.B = …` give the task both variables, while an inline table cannot be added to. A setting that is not a table, such as `depends` or `dir`, cannot be merged, so use `#MISE_ALL` for it only if no task in the file sets it itself.
 
 The script is self-contained, so another project can define the task from its URL in `mise.toml`. Its `#MISE` headers, such as the description, still apply:
 

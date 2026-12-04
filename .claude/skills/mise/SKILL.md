@@ -47,7 +47,7 @@ A function task is a task defined as a shell function in a file that holds sever
 
 * A function named `task_<name>` defines the task `<name>`. `__` in the function name becomes `:` in the task name, so `task_docker__start` defines `docker:start`.
 * The comment line directly above the function becomes the task's description.
-* `#MISE` lines above the function add task settings, such as `#MISE tools={"uv"="0.10"}`.
+* `#MISE` lines above the function add task settings, such as `#MISE tools.uv = "0.10"`. A `#MISE_ALL` line adds its setting to every function task below it in the file. Write tables such as `env` and `tools` with dotted keys, as in `#MISE env.NAME = "value"`, so that the lines of `#MISE_ALL` and `#MISE` add to the same table instead of defining it twice.
 
 mise does not read these files directly. The `funcs:bind` task generates one `.mise/conf.d/_bind-*.toml` file per function task file, named after its path (`.mise/tasks-docker.bash` becomes `_bind-mise-tasks-docker-bash.toml`). Each defines one TOML task per function that sources the file and calls the function. `funcs:bind` removes all the binding files it generated before, then writes them from scratch. After adding, removing, or renaming a function task, or changing its comment or `#MISE` lines, run `funcs:bind` in that project's directory and commit the regenerated files.
 

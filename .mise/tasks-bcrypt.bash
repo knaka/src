@@ -6,13 +6,13 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 popd >/dev/null || exit
 
 # [password] Create hash from password with bcrypt.
-#MISE tools={"uv"="0.10"}
+#MISE tools.uv = "0.10"
 task_bcrypt__hash() {
   tail_exec mise exec uv -- uv tool run --from "bcrypt" python3 -c 'import sys, bcrypt; print(bcrypt.hashpw(sys.argv[1].encode(), bcrypt.gensalt()).decode())' "$1"
 }
 
 # [--password=<password> --hash=<hash>] Verify password against bcrypt hash.
-#MISE tools={"uv"="0.10"}
+#MISE tools.uv = "0.10"
 task_bcrypt__verify() {
   local password=
   local hash=

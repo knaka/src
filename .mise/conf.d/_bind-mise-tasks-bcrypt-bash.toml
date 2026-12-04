@@ -11,7 +11,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_bcrypt__hash "$@"
 '''
-tools={"uv"="0.10"}
+tools.uv = "0.10"
 
 [tasks."bcrypt:verify"]
 description='''[--password=<password> --hash=<hash>] Verify password against bcrypt hash.'''
@@ -24,4 +24,4 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_bcrypt__verify "$@"
 '''
-tools={"uv"="0.10"}
+tools.uv = "0.10"

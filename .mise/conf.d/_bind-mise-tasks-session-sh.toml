@@ -34,7 +34,7 @@ task_appenv__ensure "$@"
 '''
 hide=true
 depends=["session:init"]
-tools={"gum"="0.17.0"}
+tools.gum = "0.17.0"
 
 [tasks."critical:confirm"]
 description='''Confirms a critical operation.'''

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -- __MISE_TASKS_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE_ALL env = { MISE_BIN = "{{ mise_bin }}" }
-
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
+. ./.lib/invocation.sh
 . ./.mise/tasks-docker.bash
 popd >/dev/null || exit
 
@@ -82,7 +81,31 @@ task_release__delete() {
 }
 
 # Generate all the skills that are generated from the state of this project.
+#MISE env.MISE_BIN = "{{ mise_bin }}"
 #MISE dir = "{{ cwd }}"
 task_skills__gen() {
   "$MISE_BIN" run "skills:*:gen"
+}
+
+# Foo.
+#MISE env.INVOCATION_PID = "{{ mise_pid }}"
+#MISE depends = ["invocation:init"]
+#MISE depends_post = ["invocation:cleanup"]
+task_foo() {
+  local dir
+  dir="$(invocation_dir_path)" || return
+  echo Foo
+  # Write to a temporary name, then rename, so that a reader never sees a partial file.
+  echo "Hello from foo" >"$dir"/foo.txt.tmp
+  mv "$dir"/foo.txt.tmp "$dir"/foo.txt
+}
+
+# Bar.
+#MISE env.INVOCATION_PID = "{{ mise_pid }}"
+#MISE depends = ["invocation:init", "foo"]
+#MISE depends_post = ["invocation:cleanup"]
+task_bar() {
+  local dir
+  dir="$(invocation_dir_path)" || return
+  echo Bar "$(cat "$dir"/foo.txt)"
 }

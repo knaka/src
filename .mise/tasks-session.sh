@@ -63,7 +63,7 @@ task_session__init() {
 # Ensures the application environment variable $APP_ENV is set.
 #MISE hide=true
 #MISE depends=["session:init"]
-#MISE tools={"gum"="0.17.0"}
+#MISE tools.gum = "0.17.0"
 task_appenv__ensure() {
   APP_ENVS="${APP_ENVS-development,staging,production}"
   if test "${APP_ENV+set}" = set

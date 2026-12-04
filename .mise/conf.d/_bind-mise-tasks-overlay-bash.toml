@@ -11,7 +11,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__exclude__gen "$@"
 '''
-tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
 
 [tasks."overlay:add"]
 description='''[files...] Add overlaid files. If no file is specified, re-add managed files.'''
@@ -24,7 +24,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__add "$@"
 '''
-tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
 
 [tasks."overlay:diff"]
 description='''Show diff for managed overlaid files.'''
@@ -37,7 +37,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__diff "$@"
 '''
-tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
 
 [tasks."overlay:managed"]
 description='''Show managed overlaid files.'''
@@ -50,7 +50,7 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__managed "$@"
 '''
-tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
 
 [tasks."overlay:forget"]
 description='''Remove overlaid targets from the source state.'''
@@ -63,4 +63,4 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_overlay__forget "$@"
 '''
-tools = { "chezmoi" = "{{ vars.chezmoi_version | default(value='2.74.2') }}" }
+tools.chezmoi = "{{ vars.chezmoi_version | default(value='2.74.2') }}"
