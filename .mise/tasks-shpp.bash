@@ -7,7 +7,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" >/dev/null 2>&1 || pushd . >/dev/null
 . ../.lib/shpp.sh
 popd >/dev/null || exit
 
-: "${LSV_SHPP_TARGETS=./*.sh$CH_LF./*.bash}"
+: "${LSV_SHPP_TARGETS=./*.sh$CH_LF./*.bash$CH_LF}"
 
 # [files...] SHell PreProcessor. If no filenames are provided, all files listed in $LSV_SHPP_TARGETS are processed.
 task_shpp() {

@@ -11,19 +11,31 @@ To use a group in another project, add its zip to `[task_config] includes` in th
 # Including tasks from a `zip::` source is experimental as of mise 2026.12.
 experimental = true
 
-[vars]
-foo_version = "v0.9.0"
-
 [task_config]
 includes = [
   "./.mise/tasks/",
-  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-docker-bash.zip",
-  "zip::https://github.com/knaka/src/releases/download/{{ vars.foo_version }}/mise-tasks-session-sh.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.6/mise-tasks-docker-bash.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.6/mise-tasks-session-sh.zip",
   ...
 ]
 ```
 
-Then run the tasks as usual, e.g. `mise run docker:status`.
+Pin each URL to a release tag. Then run the tasks as usual, e.g. `mise run docker:status`.
+
+## Include mise configuration.
+
+The configuration fragments in [`.mise/conf.d/`](./.mise/conf.d/), such as tool definitions, can be read into another project's `mise.toml` with a top-level `include`. Give each one as a `git::` URL, with the path in the repository after `//` and the tag as `ref`:
+
+```toml
+include = [
+  "git::https://github.com/knaka/src.git//.mise/conf.d/msys2.toml?ref=v0.9.6",
+  "git::https://github.com/knaka/src.git//.mise/conf.d/mdpp.toml?ref=v0.9.6",
+]
+```
+
+Put `include` before any table such as `[settings]`, since a top-level key that follows a table header belongs to that table.
+
+As of mise 2026.12.1, `[settings]` and `[deps.*]` tables are not taken from an included file. For a fragment that has them, such as [`js/.mise/conf.d/node.toml`](./js/.mise/conf.d/node.toml), merge its contents into the project's `mise.toml` by hand instead of including it.
 
 ## Bind shell function tasks of your own.
 
@@ -33,7 +45,7 @@ The script is self-contained, so another project can define the task from its UR
 
 ```toml
 [tasks."funcs:bind"]
-file = "https://raw.githubusercontent.com/knaka/src/v0.9.0/.mise/tasks/funcs/bind.sh"
+file = "https://raw.githubusercontent.com/knaka/src/v0.9.6/.mise/tasks/funcs/bind.sh"
 ```
 
 Then run `mise run funcs:bind` again whenever you add, remove or rename a task function. As with the zips, pin the URL to a tag.
