@@ -17,22 +17,22 @@ task_doc() {
 }
 
 # Run Debian Docker container.
-#MISE depends = ["docker:start:temp"]
-#MISE depends_post = ["docker:stop:temp"]
+#MISE depends = ["docker:ref"]
+#MISE depends_post = ["docker:unref"]
 task_docker__debian__run() {
   docker run --rm -it -v "$PWD:/work" "$(docker build --quiet --file ./debian.Dockerfile .)" "$@"
 }
 
 # Run BusyBox Docker container.
-#MISE depends = ["docker:start:temp"]
-#MISE depends_post = ["docker:stop:temp"]
+#MISE depends = ["docker:ref"]
+#MISE depends_post = ["docker:unref"]
 task_docker__busybox__run() {
   docker run --rm -it -v "$PWD:/work" "$(docker build --quiet --file ./busybox.Dockerfile .)" "$@"
 }
 
 # Run Arch Linux Docker container.
-#MISE depends = ["docker:start:temp"]
-#MISE depends_post = ["docker:stop:temp"]
+#MISE depends = ["docker:ref"]
+#MISE depends_post = ["docker:unref"]
 task_docker__archlinux__run() {
   # Arch Linux officially supports only x86-64, so the official image is amd64 only and runs under emulation on arm64 hosts. "Currently we have official packages optimized for the x86-64 architecture." — Arch Linux https://archlinux.org/
   docker run --platform linux/amd64 --rm -it -v "$PWD:/work" "$(docker build  --platform linux/amd64 --quiet --file ./archlinux.Dockerfile .)" "$@"

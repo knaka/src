@@ -56,11 +56,11 @@ task_docker__stop() {
   fi
 }
 
-# Start Docker for the tasks of this invocation, marking it as started by them if it was not running. Declared with `depends` by the tasks that need Docker, together with `depends_post = ["docker:stop:temp"]` to stop it when they end, rather than run directly. The tasks must declare docker:stop:temp themselves: as a post task of this task, it would run as soon as this task ends, while they still use Docker.
+# Take a reference to Docker for the tasks of this invocation, starting it if it is not running. Like reference counting, Docker already running counts as a reference held by someone else, so docker:unref stops Docker only if this invocation started it. Declared with `depends` by the tasks that need Docker, together with `depends_post = ["docker:unref"]` to drop the reference when they end, rather than run directly. The tasks must declare docker:unref themselves: as a post task of this task, it would run as soon as this task ends, while they still use Docker.
 #MISE hide = true
 #MISE env.INVOCATION_PID = "{{ mise_pid }}"
 #MISE depends = ["invocation:init"]
-task_docker__start__temp() {
+task_docker__ref() {
   if task_docker__status >/dev/null 2>&1
   then
     echo "Docker is already running. Using the existing Docker." >&2
@@ -69,16 +69,16 @@ task_docker__start__temp() {
   task_docker__start
   local dir
   dir="$(invocation_dir_path)" || return
-  # Mark that this invocation started Docker, so that docker:stop:temp stops it. Without the mark, Docker is left running.
+  # Mark that this invocation started Docker, so that docker:unref stops it. Without the mark, Docker is left running.
   touch "$dir"/docker-started
 }
 
-# Stop Docker if docker:start:temp started it in this invocation.
+# Drop the reference that docker:ref took for the tasks of this invocation, stopping Docker if it was the only one, i.e. if docker:ref started Docker.
 #MISE hide = true
 #MISE env.INVOCATION_PID = "{{ mise_pid }}"
 # Run before invocation:cleanup, which removes the mark.
 #MISE depends_post = ["invocation:cleanup"]
-task_docker__stop__temp() {
+task_docker__unref() {
   local dir
   dir="$(invocation_dir_path)" || return
   test -e "$dir"/docker-started || return 0
