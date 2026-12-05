@@ -13,7 +13,7 @@ TAIL_DEPTH=1 task_docker__status "$@"
 '''
 
 [tasks."docker:start"]
-description='''Start Docker.'''
+description='''Start Docker. Docker Desktop is started with its CLI if available. Otherwise, on macOS, Docker Desktop is opened; on Linux, the service of Docker Desktop or of rootless Docker in the user's systemd instance is started, or, failing those, the system's Docker Engine is started with sudo, which requires root privileges.'''
 run='''
 #!/usr/bin/env bash
 # .mise/tasks-docker.bash:task_docker__start
@@ -25,7 +25,7 @@ TAIL_DEPTH=1 task_docker__start "$@"
 '''
 
 [tasks."docker:stop"]
-description='''Stop Docker.'''
+description='''Stop Docker, in the same way as docker:start starts it.'''
 run='''
 #!/usr/bin/env bash
 # .mise/tasks-docker.bash:task_docker__stop

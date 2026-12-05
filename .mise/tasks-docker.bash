@@ -11,7 +11,25 @@ task_docker__status() {
   docker info
 }
 
-# Start Docker.
+# Whether the Docker Desktop CLI, `docker desktop`, is available. It comes with Docker Desktop 4.37 and later on macOS, Windows and Linux, and starts and stops Docker Desktop without administrator privileges. — Docker Desktop CLI | Docker Docs https://docs.docker.com/desktop/features/desktop-cli/
+has_docker_desktop_cli_5e1a7c2() {
+  docker desktop version >/dev/null 2>&1
+}
+
+# Whether the service of the current user's systemd instance, which runs without root privileges, exists.
+has_user_systemd_service_5e1a7c2() {
+  systemctl --user cat "$1" >/dev/null 2>&1
+}
+
+# Wait until Docker responds.
+wait_docker_running_5e1a7c2() {
+  until task_docker__status >/dev/null 2>&1
+  do
+    sleep 1
+  done
+}
+
+# Start Docker. Docker Desktop is started with its CLI if available. Otherwise, on macOS, Docker Desktop is opened; on Linux, the service of Docker Desktop or of rootless Docker in the user's systemd instance is started, or, failing those, the system's Docker Engine is started with sudo, which requires root privileges.
 task_docker__start() {
   if task_docker__status >/dev/null 2>&1
   then
@@ -19,26 +37,35 @@ task_docker__start() {
     return 0
   fi
   echo "Docker is not running. Starting Docker." >&2
-  # Restart Docker from command line - Docker Desktop - Docker Community Forums https://forums.docker.com/t/restart-docker-from-command-line/9420/9
-  if is_macos
+  if has_docker_desktop_cli_5e1a7c2
+  then
+    # Waits until Docker Desktop has started.
+    docker desktop start
+  elif is_macos
   then
     open -a "Docker"
-    while :
-    do
-      sleep 1
-      if task_docker__status >/dev/null 2>&1
-      then
-        echo "Docker has started." >&2
-        break
-      fi
-    done
+  elif is_linux
+  then
+    if has_user_systemd_service_5e1a7c2 docker-desktop.service
+    then
+      # Docker Desktop for Linux. — Start Docker Desktop | Docker Docs https://docs.docker.com/desktop/setup/install/linux/
+      systemctl --user start docker-desktop
+    elif has_user_systemd_service_5e1a7c2 docker.service
+    then
+      # Rootless Docker. — Rootless mode | Docker Docs https://docs.docker.com/engine/security/rootless/
+      systemctl --user start docker
+    else
+      sudo systemctl start docker
+    fi
   else
-    echo "Not implemented." >&2
+    echo "Cannot start Docker: Docker Desktop with its CLI, \`docker desktop\`, is required on this platform." >&2
     return 1
   fi
+  wait_docker_running_5e1a7c2
+  echo "Docker has started." >&2
 }
 
-# Stop Docker.
+# Stop Docker, in the same way as docker:start starts it.
 task_docker__stop() {
   if ! task_docker__status >/dev/null 2>&1
   then
@@ -46,12 +73,27 @@ task_docker__stop() {
     return 0
   fi
   echo "Docker is running. Stopping Docker." >&2
-  # Restart Docker from command line - Docker Desktop - Docker Community Forums https://forums.docker.com/t/restart-docker-from-command-line/9420/9
-  if is_macos
+  if has_docker_desktop_cli_5e1a7c2
   then
+    docker desktop stop
+  elif is_macos
+  then
+    # Restart Docker from command line - Docker Desktop - Docker Community Forums https://forums.docker.com/t/restart-docker-from-command-line/9420/9
     killall "Docker Desktop"
+  elif is_linux
+  then
+    if has_user_systemd_service_5e1a7c2 docker-desktop.service
+    then
+      systemctl --user stop docker-desktop
+    elif has_user_systemd_service_5e1a7c2 docker.service
+    then
+      systemctl --user stop docker
+    else
+      # Stop the socket as well, or a connection to it starts Docker again.
+      sudo systemctl stop docker.socket docker
+    fi
   else
-    echo "Not implemented." >&2
+    echo "Cannot stop Docker: Docker Desktop with its CLI, \`docker desktop\`, is required on this platform." >&2
     return 1
   fi
 }
