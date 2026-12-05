@@ -42,6 +42,10 @@ _.path = [
   # "{{ config_root }}/.mise/preferred-bash",
 ]
 
+_.source = [
+  { path = "{{ config_root }}/.mise/env-githooks.bash", tools = true },
+]
+
 HEREDOC = { default = """
 foo \
 bar \
