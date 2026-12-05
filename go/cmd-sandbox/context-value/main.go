@@ -7,7 +7,7 @@ import (
 	"log"
 	"os"
 
-	"app/cmd2/context-value/lib"
+	"app/cmd-sandbox/context-value/lib"
 )
 
 var appID = "contextValue"

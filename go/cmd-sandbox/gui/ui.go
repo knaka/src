@@ -84,7 +84,7 @@ func (r *Root) Update(context *guigui.Context) error {
 		r.text = text
 	})
 
-	r.timeText.SetBold()
+	r.timeText.SetBold(true)
 
 	// r.timeText.SetOnValueChanged(func(text string, _ bool) {
 

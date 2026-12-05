@@ -112,3 +112,12 @@ task_install() {
     fi
   done
 }
+
+# Run Go tests.
+task_test() {
+  if test $# = 0
+  then
+    set -- ./...
+  fi
+  go test "$@"
+}
