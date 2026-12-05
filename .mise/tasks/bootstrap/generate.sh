@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 set -- __MISE_TASKS_BOOTSTRAP_GENERATE_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE description="Generate Mise bootstrap scripts."
+#MISE description = "Generate Mise bootstrap scripts."
+#MISE alias = "bootstrap:gen"
 
 #EMBED: ./.assets/_mise
 cat_sh_e52f026() { cat <<'EOF'

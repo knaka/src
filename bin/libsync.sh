@@ -150,7 +150,12 @@ cmd_clone() {
   mkdir -p "$dest_path"
   for path in "$@"
   do
+    # Skip an empty path.
     test -z "$path" && continue
+    # Skip a path that starts with `/`.
+    case "$path" in
+      (/*) continue;;
+    esac
     # Only needed to decide whether to touch the config when the commit is unchanged
     if "$pull" && test "$commit" = "$prev_commit" && ! "$copied" && ! files_identical "./$path" "$dest_path"
     then

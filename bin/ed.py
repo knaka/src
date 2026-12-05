@@ -80,14 +80,17 @@ def make_workspace(arg: Path) -> Path | None:
   """Create a .code-workspace file for the directory and return its path."""
   color = subcolor = None
 
+  doc_root = HOME / "MyDrive" / "doc"
   src_root = HOME / "repos" / "github.com" / "knaka" / "src"
+  ayutayaweb_root = HOME / "repos" / "github.com" / "knaka" / "ayutayaweb"
+  ayutayasvc_root = HOME / "repos" / "github.com" / "knaka" / "ayutayasvc"
 
   # (prefix_or_exact_path, color, subcolor_or_None)
   rules: list[tuple[Path, str, str | None]] = [
-    (src_root / "bin", BBLUE, BRED),
-    (src_root / "go",  BBLUE, BGREEN),
     (src_root,         BBLUE, None),
-    (HOME / "MyDrive" / "doc", BYELLOW, None),
+    (doc_root,         BYELLOW, None),
+    (ayutayaweb_root,  BGREEN, None),
+    (ayutayasvc_root,  BMAGENTA, None),
   ]
 
   for prefix, c, sc in rules:
