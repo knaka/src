@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -- __MISE_TASKS_FUNCS_BIND_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-#MISE description="[files...] Bind shell function tasks as TOML tasks, regenerating them from scratch. If no files are given, the task files at the conventional locations are processed."
+#MISE description="[--with-conventional] [files...] Bind shell function tasks as TOML tasks, regenerating them from scratch. If no files are given, the task files at the conventional locations are processed. --with-conventional processes them together with the given files."
 #MISE dir = "{{cwd}}"
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
@@ -112,38 +112,22 @@ cd_mise_project_root() {
   done
 }
 
-# Usage: for_each_task_file <callback> [files...]
-# Call "<callback> <file>" for each of the given shell function task files, or, if none is given, for each readable one found at the conventional locations of the mise project rooted at the working directory. <file> is passed as an absolute path; relative paths are resolved against the working directory. A given file that is not readable is an error. Stops at the first failing callback.
+# Usage: for_each_task_file [--with-conventional] <callback> [files...]
+# Call "<callback> <file>" for each of the given shell function task files, then, if none is given or --with-conventional is, for each readable one found at the conventional locations of the mise project rooted at the working directory, skipping those already given. <file> is passed as an absolute path; relative paths are resolved against the working directory. A given file that is not readable is an error. Stops at the first failing callback.
 for_each_task_file() {
+  local with_conventional=false
+  if test "$1" = --with-conventional
+  then
+    with_conventional=true
+    shift
+  fi
   local callback="$1"
   shift
-  local explicit=true
-  if test $# -eq 0
-  then
-    explicit=false
-    set -- \
-      "$PWD"/mise-tasks.sh \
-      "$PWD"/mise-tasks-*.sh \
-      "$PWD"/mise-tasks.bash \
-      "$PWD"/mise-tasks-*.bash \
-      "$PWD"/.mise-tasks.sh \
-      "$PWD"/.mise-tasks-*.sh \
-      "$PWD"/.mise-tasks.bash \
-      "$PWD"/.mise-tasks-*.bash \
-      "$PWD"/mise/tasks.sh \
-      "$PWD"/mise/tasks-*.sh \
-      "$PWD"/mise/tasks.bash \
-      "$PWD"/mise/tasks-*.bash \
-      "$PWD"/.mise/tasks.sh \
-      "$PWD"/.mise/tasks-*.sh \
-      "$PWD"/.mise/tasks.bash \
-      "$PWD"/.mise/tasks-*.bash \
-      "$PWD"/.config/mise/tasks.sh \
-      "$PWD"/.config/mise/tasks-*.sh \
-      "$PWD"/.config/mise/tasks.bash \
-      "$PWD"/.config/mise/tasks-*.bash \
-      #nop
-  fi
+  test $# -eq 0 && with_conventional=true
+  local nl='
+'
+  # The given files, each between newlines, to skip them at the conventional locations.
+  local given="$nl"
   local file
   for file in "$@"
   do
@@ -153,13 +137,40 @@ for_each_task_file() {
     esac
     if ! test -r "$file"
     then
-      if "$explicit"
-      then
-        echo "Cannot read the task file: $file" >&2
-        return 1
-      fi
-      continue
+      echo "Cannot read the task file: $file" >&2
+      return 1
     fi
+    "$callback" "$file" || return
+    given="$given$file$nl"
+  done
+  "$with_conventional" || return 0
+  for file in \
+    "$PWD"/mise-tasks.sh \
+    "$PWD"/mise-tasks-*.sh \
+    "$PWD"/mise-tasks.bash \
+    "$PWD"/mise-tasks-*.bash \
+    "$PWD"/.mise-tasks.sh \
+    "$PWD"/.mise-tasks-*.sh \
+    "$PWD"/.mise-tasks.bash \
+    "$PWD"/.mise-tasks-*.bash \
+    "$PWD"/mise/tasks.sh \
+    "$PWD"/mise/tasks-*.sh \
+    "$PWD"/mise/tasks.bash \
+    "$PWD"/mise/tasks-*.bash \
+    "$PWD"/.mise/tasks.sh \
+    "$PWD"/.mise/tasks-*.sh \
+    "$PWD"/.mise/tasks.bash \
+    "$PWD"/.mise/tasks-*.bash \
+    "$PWD"/.config/mise/tasks.sh \
+    "$PWD"/.config/mise/tasks-*.sh \
+    "$PWD"/.config/mise/tasks.bash \
+    "$PWD"/.config/mise/tasks-*.bash \
+    #nop
+  do
+    test -r "$file" || continue
+    case "$given" in
+      (*"$nl$file$nl"*) continue;;
+    esac
     "$callback" "$file" || return
   done
 }
@@ -193,6 +204,16 @@ bind_task_file() {
 }
 
 bind_funcs() {
+  local with_conventional=
+  OPTIND=1; while getopts _-: OPT
+  do
+    test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
+    case "$OPT" in
+      (with-conventional) with_conventional=--with-conventional;;
+      (*) echo "Unexpected option: $OPT" >&2; return 1;;
+    esac
+  done
+  shift $((OPTIND-1))
   cd_mise_project_root || return 1
   mkdir -p ./.mise/conf.d
   # Regenerate from scratch: remove every binding file generated previously.
@@ -203,7 +224,8 @@ bind_funcs() {
     test "$(head -n 1 "$old")" = "$bind_marker_7d3b9e1" || continue
     rm -f "$old"
   done
-  for_each_task_file bind_task_file "$@"
+  # shellcheck disable=SC2086 # Expand to nothing when the option is not given.
+  for_each_task_file $with_conventional bind_task_file "$@"
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (bind.*) ;; (*) false;; esac # shpp:main_guard
