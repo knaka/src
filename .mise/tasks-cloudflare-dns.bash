@@ -8,7 +8,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 popd >/dev/null || exit
 
 # shellcheck disable=SC1090
-test -n "${ENV_INIT_SCRIPT-}" && . "$ENV_INIT_SCRIPT"
+test -n "${TASK_INIT_SCRIPT-}" && . "$TASK_INIT_SCRIPT"
 
 # Get Cloudflare DNS zone information
 task_cf__dns__zone() {

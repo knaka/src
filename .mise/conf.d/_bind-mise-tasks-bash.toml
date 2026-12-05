@@ -109,3 +109,15 @@ TAIL_DEPTH=1 task_bar "$@"
 env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init", "foo"]
 depends_post = ["invocation:cleanup"]
+
+[tasks."release:create"]
+description='''[--minor|--major] Release HEAD as a new version: tag it with the next version after the latest tag of the form vMAJOR.MINOR.PATCH, incrementing the patch number, or the minor or major number with the option, and push the current branch and the tag to origin, which runs the release workflow.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_release__create
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_release__create "$@"
+'''
