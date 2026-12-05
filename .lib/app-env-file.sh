@@ -14,7 +14,7 @@ cd "$3" || exit; shift 3 # /shpp:sources
 # The names of the variables that load_env_file has set, each followed by a space, so that load_dotenv can tell them from those set otherwise, e.g. on the command line.
 dotenv_loaded_keys_8005f70=
 
-# Load environment variables from the specified file. A variable that already has a non-empty value is left as it is.
+# Load environment variables from the specified file, and export them. A variable that already has a non-empty value is left as it is.
 load_env_file() {
   if ! test -r "$1"
   then
@@ -37,6 +37,9 @@ load_env_file() {
       continue
     fi
     eval "$line"
+    # Export it, so that the commands that the script runs see it as well.
+    # shellcheck disable=SC2163 # Export the variable named by $key.
+    export "$key"
     dotenv_loaded_keys_8005f70="$dotenv_loaded_keys_8005f70$key "
   done <"$1"
 }
@@ -79,5 +82,7 @@ load_dotenv() {
   test "${APP_ENV+set}" = set && app_env="set:$APP_ENV"
   dotenv_loaded_app_env_8005f70="$app_env"
 }
+
+add_app_env_hook load_dotenv
 
 #endregion
