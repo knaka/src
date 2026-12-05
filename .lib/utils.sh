@@ -389,6 +389,18 @@ clean_exec() {
   exec "$@"
 }
 
+stop_process() {
+  local pid="$1"
+  if test -r /proc/"$pid"/winpid
+  then
+    local winpid
+    winpid=$(cat /proc/"$pid"/winpid)
+    taskkill //F //T //PID "$winpid" >/dev/null 2>&1 || :
+  else
+    kill "$pid" >/dev/null 2>&1 || :
+  fi
+}
+
 # SIGTERM handler stack.
 
 TERM_cmds_054cf7c=:
