@@ -6,12 +6,27 @@ activate_aggressive = true
 task.output = "interleave"
 
 [env]
-# MISE_BIN = "{{ mise_bin }}"
-# INVOCATION_PID = "{{ mise_pid }}"
+MISE_BIN = "{{ mise_bin }}"
+INVOCATION_PID = "{{ mise_pid }}"
 # A value unique to each invocation. On Unix, the start time of the mise process is added to its PID, so that a reused PID gives another value. On Windows, it is the PID alone, as ps(1) of MSYS2 cannot tell the start time of a Windows process and PowerShell is slow to start.
 INVOCATION_ID = '{% if os() == "windows" %}{{ mise_pid }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}'
 
-APP_ENV = "development"
+_.path = [
+  # "{{ config_root }}/.mise/preferred-sh",
+  # "{{ config_root }}/.mise/preferred-bash",
+]
+
+_.source = [
+  { path = "{{ config_root }}/.mise/app-env.bash", tools = true },
+  { path = "{{ config_root }}/.mise/app-env-file.bash", tools = true },
+  { path = "{{ config_root }}/.mise/env-githooks.bash", tools = true },
+]
+
+# The defaults of the variables related to $APP_ENV are set in `./.lib/app-env.sh`.
+# $APP_ENV is not set here but by `init_env` in `./.lib/app-env.sh`, in each task process.
+CSV_AVAILABLE_APP_ENVS = "test,development,staging,production"
+DEFAULT_APP_ENV = "development"
+CSV_CRITICAL_APP_ENVS = "production"
 
 LSV_EMBED_SCRIPT_TARGETS = """
 {{ config_root }}/.lib/json2sh.sh
@@ -41,17 +56,6 @@ LSV_SHPP_TARGETS = """
 {{ config_root }}/js/**/*.sh
 {{ config_root }}/js/**/*.bash
 """
-
-_.path = [
-  # "{{ config_root }}/.mise/preferred-sh",
-  # "{{ config_root }}/.mise/preferred-bash",
-]
-
-_.source = [
-  { path = "{{ config_root }}/.mise/app-env.bash", tools = true },
-  { path = "{{ config_root }}/.mise/app-env-file.bash", tools = true },
-  { path = "{{ config_root }}/.mise/env-githooks.bash", tools = true },
-]
 
 HEREDOC = { default = """
 foo \
