@@ -1,5 +1,5 @@
 # Set $APP_ENV once per mise invocation and keep it for every task of that invocation, for mise to source with `_.source` in `[env]`. mise sources this file with Bash.
-#
+
 # mise loads its configuration again for each task, so .lib/app-env.sh alone would decide $APP_ENV again each time, and could ask the user ("ask") more than once. The first value decided is saved in the invocation directory, and later loads read it back instead.
 
 set -o nounset -o errexit -o pipefail
