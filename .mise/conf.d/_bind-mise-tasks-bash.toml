@@ -80,34 +80,34 @@ TAIL_DEPTH=1 task_skills__gen "$@"
 env.MISE_BIN = "{{ mise_bin }}"
 dir = "{{ cwd }}"
 
-[tasks."foo"]
-description='''Foo.'''
+[tasks."task1"]
+description='''Task 1.'''
 run='''
 #!/usr/bin/env bash
-# ./.mise-tasks.bash:task_foo
+# ./.mise-tasks.bash:task_task1
 pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
 . ./".mise-tasks.bash"
 popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
-TAIL_DEPTH=1 task_foo "$@"
+TAIL_DEPTH=1 task_task1 "$@"
 '''
 env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init"]
 depends_post = ["invocation:cleanup"]
 
-[tasks."bar"]
-description='''Bar.'''
+[tasks."task2"]
+description='''Task 2.'''
 run='''
 #!/usr/bin/env bash
-# ./.mise-tasks.bash:task_bar
+# ./.mise-tasks.bash:task_task2
 pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
 . ./".mise-tasks.bash"
 popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
-TAIL_DEPTH=1 task_bar "$@"
+TAIL_DEPTH=1 task_task2 "$@"
 '''
 env.INVOCATION_PID = "{{ mise_pid }}"
-depends = ["invocation:init", "foo"]
+depends = ["invocation:init", "task1"]
 depends_post = ["invocation:cleanup"]
 
 [tasks."release:create"]

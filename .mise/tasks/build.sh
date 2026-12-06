@@ -9,15 +9,15 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 . ../../.lib/embed-heredoc.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
-: "${LSV_EMBED_SCRIPT_TARGETS=}"
-: "${LSV_EMBED_HEREDOC_TARGETS=}"
+: "${PSV_EMBED_SCRIPT_TARGETS=}"
+: "${PSV_EMBED_HEREDOC_TARGETS=}"
 
 build() {
-  local IFS="$CH_LF"
+  local IFS="|"
   # shellcheck disable=SC2086
-  embed_minified $LSV_EMBED_SCRIPT_TARGETS
+  embed_minified $PSV_EMBED_SCRIPT_TARGETS
   # shellcheck disable=SC2086
-  embed_heredoc $LSV_EMBED_HEREDOC_TARGETS
+  embed_heredoc $PSV_EMBED_HEREDOC_TARGETS
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (build.*) ;; (*) false;; esac # shpp:main_guard

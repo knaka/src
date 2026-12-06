@@ -90,11 +90,11 @@ task_skills__gen() {
   "$MISE_BIN" run "skills:*:gen"
 }
 
-# Foo.
+# Task 1.
 #MISE env.INVOCATION_PID = "{{ mise_pid }}"
 #MISE depends = ["invocation:init"]
 #MISE depends_post = ["invocation:cleanup"]
-task_foo() {
+task_task1() {
   local dir
   dir="$(invocation_dir_path)" || return
   echo Foo
@@ -103,11 +103,11 @@ task_foo() {
   mv "$dir"/foo.txt.tmp "$dir"/foo.txt
 }
 
-# Bar.
+# Task 2.
 #MISE env.INVOCATION_PID = "{{ mise_pid }}"
-#MISE depends = ["invocation:init", "foo"]
+#MISE depends = ["invocation:init", "task1"]
 #MISE depends_post = ["invocation:cleanup"]
-task_bar() {
+task_task2() {
   local dir
   dir="$(invocation_dir_path)" || return
   echo Bar "$(cat "$dir"/foo.txt)"

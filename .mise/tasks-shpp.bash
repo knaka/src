@@ -7,22 +7,21 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" >/dev/null 2>&1 || pushd . >/dev/null
 . ../.lib/shpp.sh
 popd >/dev/null || exit
 
-: "${LSV_SHPP_TARGETS=./*.sh$CH_LF./*.bash$CH_LF}"
+: "${PSV_SHPP_TARGETS=./*.sh$CH_LF./*.bash$CH_LF}"
 
-# [files...] SHell PreProcessor. If no filenames are provided, all files listed in $LSV_SHPP_TARGETS are processed.
+# [files...] SHell PreProcessor. If no filenames are provided, all files listed in $PSV_SHPP_TARGETS are processed.
 task_shpp() {
   if test $# -eq 0
   then
-    local IFS
     local disable_noglob=false
     case $- in (*f*) ;; (*) set -o noglob; disable_noglob=true;; esac
-    IFS="$CH_LF"
+    local IFS="|"
     # shellcheck disable=SC2086
-    set -- $LSV_SHPP_TARGETS
+    set -- $PSV_SHPP_TARGETS
     "$disable_noglob" && set +o noglob
+    unset IFS
     # shellcheck disable=SC2046
     set -- $(extglob "$@")
-    unset IFS
     if is_terminal
     then
       # echo "$@" >&2

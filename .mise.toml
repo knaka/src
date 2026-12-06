@@ -28,40 +28,34 @@ CSV_AVAILABLE_APP_ENVS = "test,development,staging,production"
 DEFAULT_APP_ENV = "development"
 CSV_CRITICAL_APP_ENVS = "production"
 
-LSV_EMBED_SCRIPT_TARGETS = """
-{{ config_root }}/.lib/json2sh.sh
-{{ config_root }}/.mise/tasks/funcs/bind.sh
-"""
+PSV_EMBED_SCRIPT_TARGETS = """\
+  {{ config_root }}/.lib/json2sh.sh|\
+  {{ config_root }}/.mise/tasks/funcs/bind.sh|\
+  """
 
-LSV_EMBED_HEREDOC_TARGETS = """
-{{ config_root }}/.mise/tasks/bootstrap/generate.sh
-{{ config_root }}/.lib/shpp.sh
-"""
+PSV_EMBED_HEREDOC_TARGETS = """\
+  {{ config_root }}/.mise/tasks/bootstrap/generate.sh|\
+  {{ config_root }}/.lib/shpp.sh|\
+  """
 
-LSV_SHPP_TARGETS = """
-{{ config_root }}/*.sh
-{{ config_root }}/*.bash
-{{ config_root }}/bin/**/*.sh
-{{ config_root }}/bin/**/*.bash
-{{ config_root }}/.lib/**/*.sh
-{{ config_root }}/.lib/**/*.bash
-{{ config_root }}/.lib-test/*.sh
-{{ config_root }}/.lib-test/*.bash
-{{ config_root }}/.mise/**/*.sh
-{{ config_root }}/.mise/**/*.bash
-{{ config_root }}/go/**/*.sh
-{{ config_root }}/go/**/*.bash
-{{ config_root }}/py/**/*.sh
-{{ config_root }}/py/**/*.bash
-{{ config_root }}/js/**/*.sh
-{{ config_root }}/js/**/*.bash
-"""
-
-HEREDOC = { default = """
-foo \
-bar \
-baz \
-""" }
+PSV_SHPP_TARGETS = """\
+  {{ config_root }}/*.sh|\
+  {{ config_root }}/*.bash|\
+  {{ config_root }}/bin/**/*.sh|\
+  {{ config_root }}/bin/**/*.bash|\
+  {{ config_root }}/.lib/**/*.sh|\
+  {{ config_root }}/.lib/**/*.bash|\
+  {{ config_root }}/.lib-test/*.sh|\
+  {{ config_root }}/.lib-test/*.bash|\
+  {{ config_root }}/.mise/**/*.sh|\
+  {{ config_root }}/.mise/**/*.bash|\
+  {{ config_root }}/go/**/*.sh|\
+  {{ config_root }}/go/**/*.bash|\
+  {{ config_root }}/py/**/*.sh|\
+  {{ config_root }}/py/**/*.bash|\
+  {{ config_root }}/js/**/*.sh|\
+  {{ config_root }}/js/**/*.bash|\
+  """
 
 [tools]
 "jq" = "1.8.2"
