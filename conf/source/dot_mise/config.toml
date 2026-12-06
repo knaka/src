@@ -13,20 +13,20 @@
 # "yj" = "5.1.0"
 # "yq" = "4.52.4"
 
-[tasks.beep]
-description = "Beep."
-run = '''
-#!/usr/bin/env sh
-# Beep: User TOML
-if test -d \\
-then
-  # pwsh -c "[console]::beep(1000,300)" &
-  rundll32 user32.dll,MessageBeep &
-elif test -r /System/Library/CoreServices/SystemVersion.plist
-then
-  osascript -e 'beep' &
-else
-  # printf '\a'
-  tput bel
-fi
-'''
+# [tasks.beep]
+# description = "Beep."
+# run = '''
+# #!/usr/bin/env sh
+# # Beep: User TOML
+# if test -d \\
+# then
+#   # pwsh -c "[console]::beep(1000,300)" &
+#   rundll32 user32.dll,MessageBeep &
+# elif test -r /System/Library/CoreServices/SystemVersion.plist
+# then
+#   osascript -e 'beep' &
+# else
+#   # printf '\a'
+#   tput bel
+# fi
+# '''
