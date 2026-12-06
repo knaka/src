@@ -63,20 +63,20 @@ load_dotenv() {
   # Load the files in the order of priority.
   if test "${APP_ENV+set}" = set
   then
-    load_env_file "$PROJECT_DIR"/.env."$APP_ENV".session
-    load_env_file "$PROJECT_DIR"/.env."$APP_ENV".local
+    load_env_file "${PROJECT_DIR-.}"/.env."$APP_ENV".session
+    load_env_file "${PROJECT_DIR-.}"/.env."$APP_ENV".local
   fi
   if test "${APP_ENV+set}" != set || test "${APP_ENV}" != "test"
   then
-    load_env_file "$PROJECT_DIR"/.env.session
-    load_env_file "$PROJECT_DIR"/.env.local
+    load_env_file "${PROJECT_DIR-.}"/.env.session
+    load_env_file "${PROJECT_DIR-.}"/.env.local
   fi
   if test "${APP_ENV+set}" = set
   then
-    load_env_file "$PROJECT_DIR"/.env."$APP_ENV"
+    load_env_file "${PROJECT_DIR-.}"/.env."$APP_ENV"
   fi
   # shellcheck disable=SC1091
-  load_env_file "$PROJECT_DIR"/.env
+  load_env_file "${PROJECT_DIR-.}"/.env
   # Record $APP_ENV after loading, as a file may set it.
   app_env="unset"
   test "${APP_ENV+set}" = set && app_env="set:$APP_ENV"
