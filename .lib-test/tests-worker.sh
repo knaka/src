@@ -47,6 +47,12 @@ test_worker() {
   echo 99c0de3 "$wid_log" >&2
   wait_worker_start --timeout-sec=10 "$wid_log"
   assert_eq -m 378d175 "$pwd" "$PWD"
+  # Being alive does not mean the worker has written its output yet, so poll the log for up to 10 seconds.
+  local i_log=0
+  while test -z "$(log_worker "$wid_log")" && test $((i_log += 1)) -le 100
+  do
+    sleep 0.1
+  done
   assert_eq "eeba269 / a9a1413" "$(log_worker "$wid_log")"
 
   if is_bash_bin && ! is_brush
