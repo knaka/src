@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-set -- _755af0f "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
+set -- __LIB_CLOUDFLARE_API_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 # Refer to the following page for instructions on how to get the API token.
 # — [Create API token · Cloudflare Fundamentals docs](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)
