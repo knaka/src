@@ -198,6 +198,15 @@ then
   TMUX_WINDOW_NAME="$(tmux display -p "#{window_name}")"
 fi
 
+# Bright colors
+BRED="#efcfcf"
+BGREEN="#cfefcf"
+BBLUE="#cfcfef"
+BYELLOW="#efefcf"
+BMAGENTA="#efcfef"
+BCYAN="#cfefef"
+GREY="#cfcfcf"
+
 # `precmd` は、コマンドプロンプトを表示する直前に実行される
 # 他の名前で登録するには、`add-zsh-hook precmd <function>` のようにする
 precmd() {
@@ -210,9 +219,24 @@ precmd() {
   then
     __prompt_fgcolor=white
   fi
-  __prompt_bgcolor=green
-  # __prompt_bgcolor='#00FF00'
-  # __prompt_bgcolor='10' # 明るい
+
+  # __prompt_bgcolor=green
+  __prompt_bgcolor="$GREY"
+  case "$PWD" in
+    (*/github.com/knaka/src(|/*)|"$HOME"/src(|/*))
+      __prompt_bgcolor="$BBLUE"
+      ;;
+    ("$HOME"/MyDrive/doc(|/*)|"$HOME"/doc(|/*))
+      __prompt_bgcolor="$BYELLOW"
+      ;;
+    (*/github.com/knaka/ayutayaweb(|/*))
+      __prompt_bgcolor="$BGREEN"
+      ;;
+    (*/github.com/knaka/ayutayasvc(|/*))
+      __prompt_bgcolor="$BMAGENTA"
+      ;;
+  esac
+
   if is_linux
   then
     __prompt_bgcolor=cyan
@@ -628,6 +652,31 @@ restoretty() {
 }
 
 #endregion
+
+# ==========================================================================
+#region 
+
+# change_bg_by_dir() {
+#   case "$PWD" in
+#     *github.com/knaka/src*)
+#       echo -ne "\033]11;#efefff\007"
+#       ;;
+#     */project-beta*)
+#       # Set background to dark red (hex #2a0a0a)
+#       echo -ne "\033]11;#2a0a0a\007"
+#       ;;
+#     *)
+#       # Reset background to profile default
+#       echo -ne "\033]111\007"
+#       ;;
+#   esac
+# }
+
+# autoload -U add-zsh-hook
+# add-zsh-hook chpwd change_bg_by_dir
+
+#endregion
+
 
 # ==========================================================================
 #region Misc
