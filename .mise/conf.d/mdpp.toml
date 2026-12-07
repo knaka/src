@@ -1,4 +1,4 @@
 [tools."http:mdpp"]
 # [Releases · knaka/mdpp](https://github.com/knaka/mdpp/releases)
-version = "0.9.17"
-url = 'https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
+version = "0.9.18"
+url = 'https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp-{{ os(macos="darwin") }}-{{ arch(x64="amd64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
