@@ -7,9 +7,12 @@ task.output = "interleave"
 
 [env]
 MISE_BIN = "{{ mise_bin }}"
-INVOCATION_PID = "{{ mise_pid }}"
+MISE_PID = "{{ mise_pid }}"
+
+# The PID of the mise process. `invocation_dir_path` of .lib/invocation.sh adds its start time from procstart(1). That is not done here with `exec()`, which runs each time mise loads this configuration, even for `mise install` before procstart(1) is installed.
+# INVOCATION_PID = "{{ mise_pid }}"
 # A value unique to each invocation: the PID of the mise process, and a checksum of its start time so that a reused PID gives another value. On Windows, ps(1) of MSYS2 has no `-o`, so the checksum is of the line for the process in `ps --windows`, whose 4th column is the Windows PID and which includes the start time (STIME). The command there uses neither single quotes nor `$`, so that it runs the same with sh and cmd.exe. `tools = true` resolves it after the tools of mise are on $PATH, as ps(1), grep(1) and cksum(1) on Windows come from the MSYS2 that mise installs.
-INVOCATION_ID = { value = '{% if os() == "windows" %}{{ mise_pid }}-{{ exec(command=`ps --windows | grep --extended-regexp "^ *[0-9]+ +[0-9]+ +[0-9]+ +` ~ mise_pid ~ ` " | cksum | cut --delimiter=" " --fields=1`) }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}', tools = true }
+# INVOCATION_ID = { value = '{% if os() == "windows" %}{{ mise_pid }}-{{ exec(command=`ps --windows | grep --extended-regexp "^ *[0-9]+ +[0-9]+ +[0-9]+ +` ~ mise_pid ~ ` " | cksum | cut --delimiter=" " --fields=1`) }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}', tools = true }
 
 _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
@@ -17,7 +20,8 @@ _.path = [
 ]
 
 _.source = [
-  # { path = "{{ config_root }}/.mise/sticky-app-env.bash", tools = true },
+  { path = "{{ config_root }}/.mise/invocation-id.bash", tools = true },
+  { path = "{{ config_root }}/.mise/sticky-app-env.bash", tools = true },
   # { path = "{{ config_root }}/.init-env.sh", tools = true },
   # { path = "{{ config_root }}/.mise/enable-githooks.bash", tools = true },
 ]
@@ -58,9 +62,15 @@ PSV_SHPP_TARGETS = """\
   """
 
 [tools]
+"ghq" = "1.12.0"
 "jq" = "1.8.2"
 "yj" = "5.1.0"
 "yq" = "4.52.4"
 "gum" = "2.0.2"
 "watchexec" = "2.8.0"
 "node" = "24"
+
+[tools."http:procstart"]
+# [Releases · knaka/procstart](https://github.com/knaka/procstart/releases)
+version = "0.9.1"
+url = 'https://github.com/knaka/procstart/releases/download/v{{ version }}/procstart-{{ os(macos="Darwin",linux="Linux",windows="Windows") }}-{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
