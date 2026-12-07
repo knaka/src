@@ -8,8 +8,8 @@ task.output = "interleave"
 [env]
 MISE_BIN = "{{ mise_bin }}"
 INVOCATION_PID = "{{ mise_pid }}"
-# A value unique to each invocation. On Unix, the start time of the mise process is added to its PID, so that a reused PID gives another value. On Windows, it is the PID alone, as ps(1) of MSYS2 cannot tell the start time of a Windows process and PowerShell is slow to start.
-INVOCATION_ID = '{% if os() == "windows" %}{{ mise_pid }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}'
+# A value unique to each invocation: the PID of the mise process, and a checksum of its start time so that a reused PID gives another value. On Windows, ps(1) of MSYS2 has no `-o`, so the checksum is of the line for the process in `ps --windows`, whose 4th column is the Windows PID and which includes the start time (STIME). The command there uses neither single quotes nor `$`, so that it runs the same with sh and cmd.exe.
+INVOCATION_ID = '{% if os() == "windows" %}{{ mise_pid }}-{{ exec(command=`ps --windows | grep --extended-regexp "^ *[0-9]+ +[0-9]+ +[0-9]+ +` ~ mise_pid ~ ` " | cksum | cut --delimiter=" " --fields=1`) }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}'
 
 _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
