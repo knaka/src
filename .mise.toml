@@ -8,8 +8,8 @@ task.output = "interleave"
 [env]
 MISE_BIN = "{{ mise_bin }}"
 INVOCATION_PID = "{{ mise_pid }}"
-# A value unique to each invocation: the PID of the mise process, and a checksum of its start time so that a reused PID gives another value. On Windows, ps(1) of MSYS2 has no `-o`, so the checksum is of the line for the process in `ps --windows`, whose 4th column is the Windows PID and which includes the start time (STIME). The command there uses neither single quotes nor `$`, so that it runs the same with sh and cmd.exe.
-INVOCATION_ID = '{% if os() == "windows" %}{{ mise_pid }}-{{ exec(command=`ps --windows | grep --extended-regexp "^ *[0-9]+ +[0-9]+ +[0-9]+ +` ~ mise_pid ~ ` " | cksum | cut --delimiter=" " --fields=1`) }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}'
+# A value unique to each invocation: the PID of the mise process, and a checksum of its start time so that a reused PID gives another value. On Windows, ps(1) of MSYS2 has no `-o`, so the checksum is of the line for the process in `ps --windows`, whose 4th column is the Windows PID and which includes the start time (STIME). The command there uses neither single quotes nor `$`, so that it runs the same with sh and cmd.exe. `tools = true` resolves it after the tools of mise are on $PATH, as ps(1), grep(1) and cksum(1) on Windows come from the MSYS2 that mise installs.
+INVOCATION_ID = { value = '{% if os() == "windows" %}{{ mise_pid }}-{{ exec(command=`ps --windows | grep --extended-regexp "^ *[0-9]+ +[0-9]+ +[0-9]+ +` ~ mise_pid ~ ` " | cksum | cut --delimiter=" " --fields=1`) }}{% else %}{{ mise_pid }}-{{ exec(command=`LANG=C ps -o lstart= -p ` ~ mise_pid ~ ` | cksum | cut -d " " -f 1`) }}{% endif %}', tools = true }
 
 _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
