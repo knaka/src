@@ -71,6 +71,7 @@ PSV_SHPP_TARGETS = """\
 "gum" = "2.0.2"
 "watchexec" = "2.8.0"
 "node" = "24"
+"packslip:github.com/knaka/mdpp" = "0.9.19"
 
 [tools."http:procstart"]
 version = "0.9.1"
