@@ -4,6 +4,11 @@
 
 set -o nounset -o errexit -o pipefail
 
+if test "${INVOCATION_ID+set}" != set
+then
+  return
+fi
+
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ../.lib/invocation.sh
 popd >/dev/null || exit

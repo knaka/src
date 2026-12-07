@@ -22,8 +22,8 @@ _.path = [
 _.source = [
   { path = "{{ config_root }}/.mise/invocation-id.bash", tools = true },
   { path = "{{ config_root }}/.mise/sticky-app-env.bash", tools = true },
-  # { path = "{{ config_root }}/.init-env.sh", tools = true },
-  # { path = "{{ config_root }}/.mise/enable-githooks.bash", tools = true },
+  { path = "{{ config_root }}/.init-env.sh", tools = true },
+  { path = "{{ config_root }}/.mise/enable-githooks.bash", tools = true },
 ]
 
 # The defaults of the variables related to $APP_ENV are set in `./.lib/app-env.sh`.
