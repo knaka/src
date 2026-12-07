@@ -18,27 +18,27 @@ export MISE_ACTIVATE_AGGRESSIVE=true
 # Mise tasks do not require this script.
 is_mise && return
 
-caddy() { mise exec caddy@latest -- caddy "$@"; } 
-chezmoi() { mise exec chezmoi@latest -- chezmoi "$@"; }
-claude() { mise exec "npm:@anthropic-ai/claude-code@latest" -- claude "$@"; }
-gemini() { mise exec "npm:@google/gemini-cli@latest" -- gemini "$@"; }
-ghq() { mise exec ghq@latest -- ghq "$@"; }
-go() { mise exec go@latest -- go "$@"; }
-gofmt() { mise exec go@latest -- gofmt "$@"; }
-gum() { mise exec gum@latest -- gum "$@"; }
-htmlq() { mise exec htmlq@latest -- htmlq "$@"; }
-jmespath() { mise exec jmespath@latest -- jp "$@"; }
-jq() { mise exec jq@latest -- jq "$@"; }
-lua() { mise exec lua@latest -- lua "$@"; }
-mdpp() { local url='https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; mise exec "http:mdpp[url='$url']@0.9.17" -- mdpp "$@"; }
-mlr() { mise exec miller@latest -- mlr "$@"; }
-node() { mise exec node@latest -- node "$@"; }
-npm() { mise exec node@latest -- npm "$@"; }
-npx() { mise exec node@latest -- npx "$@"; }
-peco() { mise exec go:github.com/knaka/peco/cmd/peco@latest@latest -- peco "$@"; }
-# perl() { mise exec perl@latest -- perl "$@"; } # Perl is available on all supposed environments.
-python() { mise exec python@latest -- python "$@"; }
-skills() { mise exec "npm:skills@latest" -- skills "$@"; }
-tblcalc() { local url='https://github.com/knaka/tblcalc/releases/download/v{{ version }}/tblcalc_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; mise exec "http:tblcalc[url='$url']@0.9.6" -- tblcalc "$@"; }
-yj() { mise exec yj@latest -- yj "$@"; } # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
-yq() { mise exec yq@latest -- yq "$@"; }
+caddy() { "${MISE_BIN-mise}" exec caddy@latest -- caddy "$@"; } 
+chezmoi() { "${MISE_BIN-mise}" exec chezmoi@latest -- chezmoi "$@"; }
+claude() { "${MISE_BIN-mise}" exec "npm:@anthropic-ai/claude-code@latest" -- claude "$@"; }
+gemini() { "${MISE_BIN-mise}" exec "npm:@google/gemini-cli@latest" -- gemini "$@"; }
+ghq() { "${MISE_BIN-mise}" exec ghq@latest -- ghq "$@"; }
+go() { "${MISE_BIN-mise}" exec go@latest -- go "$@"; }
+gofmt() { "${MISE_BIN-mise}" exec go@latest -- gofmt "$@"; }
+gum() { "${MISE_BIN-mise}" exec gum@latest -- gum "$@"; }
+htmlq() { "${MISE_BIN-mise}" exec htmlq@latest -- htmlq "$@"; }
+jmespath() { "${MISE_BIN-mise}" exec jmespath@latest -- jp "$@"; }
+jq() { "${MISE_BIN-mise}" exec jq@latest -- jq "$@"; }
+lua() { "${MISE_BIN-mise}" exec lua@latest -- lua "$@"; }
+mdpp() { local url='https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; "${MISE_BIN-mise}" exec "http:mdpp[url='$url']@0.9.17" -- mdpp "$@"; }
+mlr() { "${MISE_BIN-mise}" exec miller@latest -- mlr "$@"; }
+node() { "${MISE_BIN-mise}" exec node@latest -- node "$@"; }
+npm() { "${MISE_BIN-mise}" exec node@latest -- npm "$@"; }
+npx() { "${MISE_BIN-mise}" exec node@latest -- npx "$@"; }
+peco() { "${MISE_BIN-mise}" exec go:github.com/knaka/peco/cmd/peco@latest@latest -- peco "$@"; }
+# perl() { "${MISE_BIN-mise}" exec perl@latest -- perl "$@"; } # Perl is available on all supposed environments.
+python() { "${MISE_BIN-mise}" exec python@latest -- python "$@"; }
+skills() { "${MISE_BIN-mise}" exec "npm:skills@latest" -- skills "$@"; }
+tblcalc() { local url='https://github.com/knaka/tblcalc/releases/download/v{{ version }}/tblcalc_{{ os(macos="Darwin",linux="Linux",windows="Windows") }}_{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; "${MISE_BIN-mise}" exec "http:tblcalc[url='$url']@0.9.6" -- tblcalc "$@"; }
+yj() { "${MISE_BIN-mise}" exec yj@latest -- yj "$@"; } # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
+yq() { "${MISE_BIN-mise}" exec yq@latest -- yq "$@"; }

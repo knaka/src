@@ -42,7 +42,7 @@ task_docker__archlinux__run() {
 #MISE env.MISE_BIN = "{{ mise_bin }}"
 #MISE dir = "{{ cwd }}"
 task_skills__gen() {
-  "$MISE_BIN" run "skills:*:gen"
+  "${MISE_BIN-mise}" run "skills:*:gen"
 }
 
 # Task 1.

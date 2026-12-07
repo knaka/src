@@ -31,6 +31,46 @@ add_app_env_hook() {
   fi
 }
 
+# Print the value that the user chooses from $CSV_AVAILABLE_APP_ENVS. Use gum(1) if it is on $PATH, or else prompt on stderr and read the answer from stdin, which must be a terminal.
+choose_app_env() {
+  # Split the comma-separated list into words.
+  local IFS=,
+  if command -v gum >/dev/null 2>&1
+  then
+    # shellcheck disable=SC2086
+    gum choose --selected "$DEFAULT_APP_ENV" $CSV_AVAILABLE_APP_ENVS
+    return
+  fi
+  if ! test -t 0
+  then
+    echo "Cannot ask for \$APP_ENV: stdin is not a terminal." >&2
+    return 1
+  fi
+  local i=0 env answer
+  for env in $CSV_AVAILABLE_APP_ENVS
+  do
+    i=$((i + 1))
+    echo "$i) $env" >&2
+  done
+  while :
+  do
+    printf "Choose an environment by number or name [%s]: " "$DEFAULT_APP_ENV" >&2
+    read -r answer || return 1
+    test -z "$answer" && answer="$DEFAULT_APP_ENV"
+    i=0
+    for env in $CSV_AVAILABLE_APP_ENVS
+    do
+      i=$((i + 1))
+      if test "$answer" = "$i" || test "$answer" = "$env"
+      then
+        echo "$env"
+        return 0
+      fi
+    done
+    echo "Invalid choice: $answer" >&2
+  done
+}
+
 # Set $APP_ENV in the current process, and call the registered hooks.
 # Usage: init_env [app_env]
 # Without an argument, the value is taken from $APP_ENV, then from the first profile in $MISE_ENV if mise sets it, then from $DEFAULT_APP_ENV. If the value is "ask", the user chooses one.
@@ -50,9 +90,7 @@ init_env() {
   fi
   if test "$app_env" = ask
   then
-    # Split the comma-separated list into arguments. The change of $IFS stays in the command substitution's subshell.
-    # shellcheck disable=SC2086
-    app_env="$(IFS=,; gum choose --selected "$DEFAULT_APP_ENV" $CSV_AVAILABLE_APP_ENVS)" || exit 1
+    app_env="$(choose_app_env)" || exit 1
   fi
   case ",$CSV_AVAILABLE_APP_ENVS," in
     (*",$app_env,"*)
@@ -71,7 +109,7 @@ init_env() {
   done
 }
 
-# Ask the user to confirm an operation if $APP_ENV is one of $CSV_CRITICAL_APP_ENVS, and exit if the user declines.
+# Ask the user to confirm an operation if $APP_ENV is one of $CSV_CRITICAL_APP_ENVS, and exit if the user declines. Use gum(1) if it is on $PATH, or else prompt on stderr and read the answer from stdin, which must be a terminal.
 confirm_critical() {
   case ",$CSV_CRITICAL_APP_ENVS," in
     (*",$APP_ENV,"*)
@@ -80,7 +118,25 @@ confirm_critical() {
       return 0
       ;;
   esac
-  gum confirm --default=no "You are performing a critical operation on the \"$APP_ENV\" environment. Proceed?" && return 0
+  local message="You are performing a critical operation on the \"$APP_ENV\" environment. Proceed?"
+  if command -v gum >/dev/null 2>&1
+  then
+    gum confirm --default=no "$message" && return 0
+    exit 1
+  fi
+  if ! test -t 0
+  then
+    echo "Cannot confirm the critical operation on the \"$APP_ENV\" environment: stdin is not a terminal." >&2
+    exit 1
+  fi
+  local answer
+  printf "%s [y/N]: " "$message" >&2
+  read -r answer || exit 1
+  case "$answer" in
+    (y|Y|yes|Yes|YES)
+      return 0
+      ;;
+  esac
   exit 1
 }
 

@@ -52,6 +52,8 @@ configure_mac_user() {
   fi
 
   # Disable shortcuts in "System Settings > Keyboard > Keyboard Shortcuts".
+  # 28: 「画面のピクチャをファイルとして保存」, bound to Command + Shift + 3
+  set_symbolic_hotkey_enabled 28 false
   # 53: "Decrease display brightness", bound to F14, which would take F14 away from the other applications.
   set_symbolic_hotkey_enabled 53 false
   # 54: "Increase display brightness", bound to F15.

@@ -198,7 +198,7 @@ task_docker__pg__cli2() {
   test -n "${ENV_INIT_SCRIPT-}" && . "$ENV_INIT_SCRIPT"
   PGPORT="$(pg_host_port)" || return 1
   export PGPORT
-  "$MISE_BIN" exec -- psql "$@"
+  "${MISE_BIN-mise}" exec -- psql "$@"
 }
 
 # Migrate database.

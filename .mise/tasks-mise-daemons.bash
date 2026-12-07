@@ -12,7 +12,7 @@ popd >/dev/null || exit
 # Print the status of the project daemon $1, such as "running" or "stopped", or nothing if it is not declared. Fails if the status cannot be read, so that the caller does not take an unknown status for a stopped daemon.
 daemon_status() {
   local json
-  json="$("$MISE_BIN" daemons --json)" || return 1
+  json="$("${MISE_BIN-mise}" daemons --json)" || return 1
   printf '%s\n' "$json" | jq --raw-output --arg name "$1" '.[] | select(.name == $name) | .status'
 }
 
@@ -38,7 +38,7 @@ task_daemon__ref() {
     echo "Daemon \"$name\" is already running. Using the existing one." >&2
     return 0
   fi
-  "$MISE_BIN" daemons start "$name"
+  "${MISE_BIN-mise}" daemons start "$name"
   local dir
   dir="$(invocation_dir_path)" || return
   # Mark that this invocation started the daemon, so that daemon:unref stops it. Without the mark, the daemon is left running.
@@ -55,5 +55,5 @@ task_daemon__unref() {
   local dir
   dir="$(invocation_dir_path)" || return
   test -e "$dir/daemon-started-$name" || return 0
-  "$MISE_BIN" daemons stop "$name"
+  "${MISE_BIN-mise}" daemons stop "$name"
 }
