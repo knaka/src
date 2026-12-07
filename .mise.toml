@@ -18,11 +18,14 @@ _.path = [
   # "{{ config_root }}/.mise/preferred-bash",
 ]
 
+# [Environment variables | mise-en-place](https://mise.jdx.dev/environments/#env-source)
+# Only local paths can be given here: URLs and "git::*" paths are not supported.
+# Glob patterns are also allowed, but the files are listed one by one because their order matters.
 _.source = [
-  { path = "{{ config_root }}/.mise/invocation-id.bash", tools = true },
-  { path = "{{ config_root }}/.mise/sticky-app-env.bash", tools = true },
+  { path = "{{ config_root }}/.mise/env-invocation-id.bash", tools = true },
+  { path = "{{ config_root }}/.mise/env-sticky-app-env.bash", tools = true },
   { path = "{{ config_root }}/.init-env.sh", tools = true },
-  { path = "{{ config_root }}/.mise/enable-githooks.bash", tools = true },
+  { path = "{{ config_root }}/.mise/env-enable-githooks.bash", tools = true },
 ]
 
 # The defaults of the variables related to $APP_ENV are set in `./.lib/app-env.sh`.
