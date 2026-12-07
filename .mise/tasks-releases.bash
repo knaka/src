@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -- _f43065f "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
+set -- __MISE_TASKS_RELEASES_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 # [--minor|--major] Release HEAD as a new version: tag it with the next version after the latest tag of the form vMAJOR.MINOR.PATCH, incrementing the patch number, or the minor or major number with the option, and push the current branch and the tag to origin, which runs the release workflow.
 task_release__create() {
