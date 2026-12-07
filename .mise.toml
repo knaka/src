@@ -70,6 +70,5 @@ PSV_SHPP_TARGETS = """\
 "node" = "24"
 
 [tools."http:procstart"]
-# [Releases · knaka/procstart](https://github.com/knaka/procstart/releases)
 version = "0.9.1"
 url = 'https://github.com/knaka/procstart/releases/download/v{{ version }}/procstart-{{ os(macos="Darwin",linux="Linux",windows="Windows") }}-{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
