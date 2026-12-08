@@ -30,15 +30,13 @@ htmlq() { "${MISE_BIN-mise}" exec htmlq@latest -- htmlq "$@"; }
 jmespath() { "${MISE_BIN-mise}" exec jmespath@latest -- jp "$@"; }
 jq() { "${MISE_BIN-mise}" exec jq@latest -- jq "$@"; }
 lua() { "${MISE_BIN-mise}" exec lua@latest -- lua "$@"; }
-mdpp() { local url='https://github.com/knaka/mdpp/releases/download/v{{ version }}/mdpp-{{ os(macos="darwin") }}-{{ arch(x64="amd64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; "${MISE_BIN-mise}" exec "http:mdpp[url='$url']@0.9.18" -- mdpp "$@"; }
+mdpp() { "${MISE_BIN-mise}" exec "packslip:github.com/knaka/mdpp@0.9.19" -- mdpp "$@"; }
 mlr() { "${MISE_BIN-mise}" exec miller@latest -- mlr "$@"; }
 node() { "${MISE_BIN-mise}" exec node@latest -- node "$@"; }
 npm() { "${MISE_BIN-mise}" exec node@latest -- npm "$@"; }
 npx() { "${MISE_BIN-mise}" exec node@latest -- npx "$@"; }
-peco() { "${MISE_BIN-mise}" exec go:github.com/knaka/peco/cmd/peco@latest@latest -- peco "$@"; }
-# perl() { "${MISE_BIN-mise}" exec perl@latest -- perl "$@"; } # Perl is available on all supposed environments.
 python() { "${MISE_BIN-mise}" exec python@latest -- python "$@"; }
 skills() { "${MISE_BIN-mise}" exec "npm:skills@latest" -- skills "$@"; }
-tblcalc() { local url='https://github.com/knaka/tblcalc/releases/download/v{{ version }}/tblcalc-{{ os(macos="darwin") }}-{{ arch(x64="amd64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'; "${MISE_BIN-mise}" exec "http:tblcalc[url='$url']@0.9.7" -- tblcalc "$@"; }
+tblcalc() { "${MISE_BIN-mise}" exec "packslip:github.com/knaka/tblcalc@0.9.9" -- tblcalc "$@"; }
 yj() { "${MISE_BIN-mise}" exec yj@latest -- yj "$@"; } # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
 yq() { "${MISE_BIN-mise}" exec yq@latest -- yq "$@"; }

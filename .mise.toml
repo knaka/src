@@ -65,11 +65,11 @@ PSV_SHPP_TARGETS = """\
 
 [tools]
 "ghq" = "1.12.0"
-"jq" = "1.8.2"
-"yj" = "5.1.0"
-"yq" = "4.52.4"
 "gum" = "2.0.2"
-"watchexec" = "2.8.0"
+"jq" = "1.8.2"
 "node" = "24"
 "packslip:github.com/knaka/mdpp" = "0.9.19"
 "packslip:github.com/knaka/procstart" = "0.9.3"
+"watchexec" = "2.8.0"
+"yj" = "5.1.0"
+"yq" = "4.52.4"
