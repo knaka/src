@@ -207,6 +207,35 @@ last_mod_iso() {
   print_to "$var_name_ccb3c5a" "$result_b20e134"
 }
 
+last_mod_epoch_print_76abfda() {
+  local file="$1"
+  if is_macos
+  then
+    # m: Last modified, as epoch seconds without -t
+    stat -f "%m" "$file"
+  elif is_bbwin
+  then
+    # BusyBox stat(1) has no long options.
+    stat -c "%Y" "$file"
+  else
+    stat --format "%Y" "$file"
+  fi
+}
+
+last_mod_epoch_4137e7e() {
+  result_b20e134="$(last_mod_epoch_print_76abfda "$@")"
+}
+
+# Output last modification time of a file in UNIX epoch seconds.
+# Usage: last_mod_epoch [-v var] <file>
+# Example: last_mod_epoch file.txt  # => 1704078000
+last_mod_epoch() {
+  local var_name_c1e029a=
+  test "${1-}" = "-v" && var_name_c1e029a="$2" && shift 2
+  last_mod_epoch_4137e7e "$@" || return $?
+  print_to "$var_name_c1e029a" "$result_b20e134"
+}
+
 # ==========================================================================
 #region Extract ISO datetime components.
 

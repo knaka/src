@@ -1,3 +1,5 @@
+include = []
+
 [settings]
 experimental = true
 activate_aggressive = true
@@ -67,7 +69,7 @@ PSV_SHPP_TARGETS = """\
 "ghq" = "1.12.0"
 "gum" = "2.0.2"
 "jq" = "1.8.2"
-"node" = "24"
+# "node" = "24"
 "packslip:github.com/knaka/mdpp" = "0.9.19"
 "packslip:github.com/knaka/procstart" = "0.9.3"
 "watchexec" = "2.8.0"

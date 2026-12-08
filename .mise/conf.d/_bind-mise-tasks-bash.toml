@@ -12,6 +12,18 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_doc "$@"
 '''
 
+[tasks."docker:prune"]
+description=''''''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_docker__prune
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_docker__prune "$@"
+'''
+
 [tasks."docker:debian:run"]
 description='''Run Debian Docker container.'''
 run='''
@@ -23,8 +35,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__debian__run "$@"
 '''
-depends = ["docker:ref"]
-depends_post = ["docker:unref"]
 
 [tasks."docker:busybox:run"]
 description='''Run BusyBox Docker container.'''

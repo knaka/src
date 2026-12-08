@@ -19,5 +19,6 @@ RUN \
     curl \
     procps \
     python3 \
+    git \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /work

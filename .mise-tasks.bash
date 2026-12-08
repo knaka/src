@@ -3,6 +3,7 @@ set -- __MISE_TASKS_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return
 
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
+. ./.lib/datetime.sh
 . ./.lib/invocation.sh
 . ./.lib/app-env.sh
 popd >/dev/null || exit
@@ -16,11 +17,42 @@ task_doc() {
     #nop
 }
 
+# Build the image from the Dockerfile and tag it with the name, only when the image is missing or older than the Dockerfile, as `docker build` of dkl takes long even when every step is cached. The build context is the current directory, but only the Dockerfile is compared: changes of the files that it copies from the context do not trigger a build. The build output goes to stderr so that it does not mix with the caller's output.
+# Usage: docker_build_if_outdated <image> <dockerfile>
+docker_build_if_outdated() {
+  local image="$1"
+  local dockerfile="$2"
+  local created_at
+  local mtime
+  last_mod_epoch -v mtime "$dockerfile" || return
+  # .Created is an ISO 8601 datetime in UTC.
+  if ! created_at="$(docker image inspect --format '{{.Created}}' "$image" 2>/dev/null)" \
+    || ! iso_to_epoch -v created_at "$created_at" \
+    || test "$created_at" -lt "$mtime"
+  then
+    docker build --quiet --tag "$image" --file "$dockerfile" . >&2 || return
+  fi
+}
+
+task_docker__prune() {
+  docker image ls --filter dangling=true 
+  docker image prune             # remove dangling images (asks for confirmation)
+  # docker image prune --force     # the same, without confirmation
+  # docker image prune --all       # also remove named images that no container uses
+  # docker image prune --all --filter "until=168h"   # only those created more than 7 days ago
+}
+
+PRJ_DIR_ID="$(realpath "$PROJECT_DIR" | cksum | cut -d " " -f 1)"
+readonly PRJ_DIR_ID
+
 # Run Debian Docker container.
-#MISE depends = ["docker:ref"]
-#MISE depends_post = ["docker:unref"]
+# #MISE depends = ["docker:ref"]
+# #MISE depends_post = ["docker:unref"]
 task_docker__debian__run() {
-  docker run --rm -it -v "$PWD:/work" "$(docker build --quiet --file ./debian.Dockerfile .)" "$@"
+  local image="debian-$PRJ_DIR_ID"
+  docker_build_if_outdated "$image" ./debian.Dockerfile || return
+  # MISE_RAW=1: mise inside dkl (dockless) 0.1.0 fails to start a task with "Protocol not supported (os error 93)", as dkl does not support socketpair(2) of SOCK_SEQPACKET. Raw mode starts a task in another way that works there, but only for a task with a shebang.
+  docker run --rm -it -v "$PWD:/work" -e MISE_RAW=1 "$image:latest" "$@"
 }
 
 # Run BusyBox Docker container.

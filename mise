@@ -19,11 +19,12 @@ mise() {
   elif test -r /System/Library/CoreServices/SystemVersion.plist
   then
     os=macos
-  elif test -d /proc -a -d /sys/kernel
-  then
-    os=linux
   else
-    return 1
+    read -r line </proc/version 2>/dev/null || return 1
+    case "$line" in
+      ("Linux version "*) os=linux;;
+      (*) return 1;;
+    esac
   fi
   local cache_dir_path="${XDG_CACHE_HOME-$HOME/.cache}"/mise
   local cmd_base="mise-$mise_ver_e8ccfbb$exe_ext"

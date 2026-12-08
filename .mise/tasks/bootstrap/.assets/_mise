@@ -10,7 +10,7 @@ mise_ver_e8ccfbb=2026.7.5
 should_exec_9bf84a8=false
 
 mise() {
-  local os
+  local os=
   local exe_ext=
   if test -d \\
   then
@@ -19,10 +19,15 @@ mise() {
   elif test -r /System/Library/CoreServices/SystemVersion.plist
   then
     os=macos
-  elif test -d /proc -a -d /sys/kernel
-  then
-    os=linux
   else
+    read -r line </proc/version 2>/dev/null || return 1
+    case "$line" in
+      ("Linux version "*) os=linux;;
+    esac
+  fi
+  if test -z "${os}"
+  then
+    echo Failed to detect OS. >&2
     return 1
   fi
   local cache_dir_path="${XDG_CACHE_HOME-$HOME/.cache}"/mise

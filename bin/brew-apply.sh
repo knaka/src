@@ -5,7 +5,7 @@ set -- _BIN_BREW_APPLY_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && retur
 
 # Idempotently installs and uninstalls packages based on the declarative ~/.Brewfile.
 brew_apply() {
-  brew bundle --global --cleanup install "$@"
+  brew bundle --global install "$@"
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (brew-apply.*) ;; (*) false;; esac # shpp:main_guard
