@@ -17,14 +17,16 @@ release_wait() {
   local ready err
   while :
   do
-    # A draft release is visible to the owner, and the packslip is uploaded after the other assets.
+    # A draft release is visible to the owner, and the assets are uploaded after the release is created.
     # The fields of --json:
     #   isDraft: true while the release is a draft, which is not published yet.
     #   assets: the files uploaded to the release, each with its file name in .name.
     # `any(.assets[]; .name == "packslip.sigstore.json")`: true when at least one of the assets is named "packslip.sigstore.json", that is, when the packslip has been uploaded.
+    # `.assets | length > 0`: true when at least one asset has been uploaded.
     # The error message goes to a temporary file, as the command substitution captures only the output.
     err="$(mktemp)"
-    if ready="$(gh release view "$latest" --json isDraft,assets --jq '(.isDraft | not) and any(.assets[]; .name == "packslip.sigstore.json")' 2>"$err")"
+    # if ready="$(gh release view "$latest" --json isDraft,assets --jq '(.isDraft | not) and any(.assets[]; .name == "packslip.sigstore.json")' 2>"$err")"
+    if ready="$(gh release view "$latest" --json isDraft,assets --jq '(.isDraft | not) and (.assets | length > 0)' 2>"$err")"
     then
       rm -f "$err"
       "$ready" && break
@@ -40,7 +42,7 @@ release_wait() {
     echo "Waiting for the release $latest ..." >&2
     sleep 5
   done
-  echo "The release is published with its packslip." >&2
+  echo "The release is published with its assets." >&2
   echo
   gh release view "$latest"
 }
