@@ -66,7 +66,7 @@ is_linux() {
   # Some Linux environments in Docker containers lack /sys/kernel, so this check is not used.
   # test -d /proc -a -d /sys/kernel
   # MSYS2 (Cygwin) also has /proc, but its /proc/version starts with "MSYS_NT-" or "CYGWIN_NT-", not "Linux version".
-  read -r line </proc/version 2>/dev/null || return 1
+  read -r line 2>/dev/null </proc/version || return 1
   case "$line" in
     ("Linux version "*) ;;
     (*) return 1;;

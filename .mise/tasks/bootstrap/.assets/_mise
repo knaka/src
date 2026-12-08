@@ -20,12 +20,14 @@ mise() {
   then
     os=macos
   else
-    read -r line </proc/version 2>/dev/null || return 1
+    local line=
+    # A failure to read leaves the line empty, which is reported below.
+    read -r line 2>/dev/null </proc/version || :
     case "$line" in
       ("Linux version "*) os=linux;;
     esac
   fi
-  if test -z "${os}"
+  if test -z "$os"
   then
     echo Failed to detect OS. >&2
     return 1

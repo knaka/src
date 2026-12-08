@@ -10,7 +10,7 @@ mise_ver_e8ccfbb=2026.12.5
 should_exec_9bf84a8=false
 
 mise() {
-  local os
+  local os=
   local exe_ext=
   if test -d \\
   then
@@ -20,11 +20,17 @@ mise() {
   then
     os=macos
   else
-    read -r line </proc/version 2>/dev/null || return 1
+    local line=
+    # A failure to read leaves the line empty, which is reported below.
+    read -r line 2>/dev/null </proc/version || :
     case "$line" in
       ("Linux version "*) os=linux;;
-      (*) return 1;;
     esac
+  fi
+  if test -z "$os"
+  then
+    echo Failed to detect OS. >&2
+    return 1
   fi
   local cache_dir_path="${XDG_CACHE_HOME-$HOME/.cache}"/mise
   local cmd_base="mise-$mise_ver_e8ccfbb$exe_ext"
