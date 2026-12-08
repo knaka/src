@@ -68,3 +68,48 @@ task_task2() {
   echo Bar "$(cat "$dir"/foo.txt)"
 }
 
+# Print the parent PID of the given process. Print nothing if the process does not exist.
+parent_pid() {
+  local pid="$1"
+  if test -r /proc/"$pid"/ppid
+  then
+    # MSYS2 (Cygwin) has a file holding only the parent PID.
+    cat /proc/"$pid"/ppid
+  elif test -r /proc/"$pid"/status
+  then
+    # Linux. The "PPid:" line of the status file holds the parent PID.
+    awk '/^PPid:/ { print $2 }' /proc/"$pid"/status
+  else
+    # macOS has no /proc. ps(1) there has no long options. `=` removes the header.
+    ps -o ppid= -p "$pid" | awk '{ print $1 }'
+  fi
+}
+
+# Print the command line, the command and its arguments, of the given process.
+process_args() {
+  local pid="$1"
+  if test -r /proc/"$pid"/cmdline
+  then
+    # Linux and MSYS2. The arguments are separated, and ended, by NUL characters.
+    tr '\0' ' ' </proc/"$pid"/cmdline | sed 's/ $//'
+  else
+    # macOS. `-ww` keeps ps(1) from cutting long lines to the terminal width.
+    ps -ww -o args= -p "$pid"
+  fi
+}
+
+task_search() {
+  # Print the PIDs from this shell up through its ancestors, until a process with no parent.
+  # $$ is the PID of the shell running this task. Bash 3 has no $BASHPID.
+  local pid="$$" ppid
+  echo "$pid $(process_args "$pid")"
+  while ppid="$(parent_pid "$pid")" && test -n "$ppid"
+  do
+    # 0 means no parent, as for PID 1 on Linux and macOS.
+    test "$ppid" = 0 && break
+    # On MSYS2, a process started from Windows has the parent PID 1, which does not exist.
+    test -n "$(parent_pid "$ppid" 2>/dev/null)" || break
+    echo "$ppid $(process_args "$ppid")"
+    pid="$ppid"
+  done
+}

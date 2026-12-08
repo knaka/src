@@ -155,6 +155,7 @@ def edit(
   block: bool = False,
   dereference: bool = False,
   raw: bool = False,
+  dir: bool = False,
 ) -> None:
   """Open files in an editor.
 
@@ -165,6 +166,7 @@ def edit(
                suppressing formatters and linters tied to the original
                filename/extension. Changes are synced back to the original
                file periodically and on exit.
+  dir:         Open directories without asking for confirmation.
   """
   to_open: list[Path] = []
   # pairs of (tmp_copy, original) for raw mode
@@ -178,9 +180,10 @@ def edit(
     if arg.exists():
       if arg.is_dir():
         # Directory
-        print(f"{arg} is a directory. ", end="", file=sys.stderr)
-        if not prompt_confirm("Open?", "n"):
-          sys.exit(0)
+        if not dir:
+          print(f"{arg} is a directory. ", end="", file=sys.stderr)
+          if not prompt_confirm("Open?", "n"):
+            sys.exit(0)
         real = arg.resolve()
         ws = make_workspace(real)
         to_open.append(ws if ws is not None else real)
@@ -243,6 +246,7 @@ def main() -> None:
   parser.add_argument("--block", "--wait", "-b", "-w", action="store_true")
   parser.add_argument("--dereference", "-L", action="store_true")
   parser.add_argument("--raw", "-r", action="store_true")
+  parser.add_argument("--dir", "-d", action="store_true")
   parser.add_argument("paths", nargs="*")
   ns = parser.parse_args()
   # SIGTERM and SIGHUP (sent when the terminal is closed) terminate the process without running `finally` by default, so turn them into `SystemExit` to run the cleanup in `edit` and exit with 128 + the signal number. Windows has no SIGHUP.

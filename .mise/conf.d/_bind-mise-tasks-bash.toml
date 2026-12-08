@@ -97,3 +97,15 @@ TAIL_DEPTH=1 task_task2 "$@"
 env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init", "task1"]
 depends_post = ["invocation:cleanup"]
+
+[tasks."search"]
+description=''''''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks.bash:task_search
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_search "$@"
+'''
