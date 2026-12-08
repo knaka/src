@@ -12,7 +12,7 @@ cd "$3" || exit; shift 3 # /shpp:sources
 launch_python() {
   cd "$pwd_1692d8b" || exit 1
   local dir="$OLDPWD"
-  mise exec --cd="$dir" -- python "$@"
+  "${MISE_BIN-mise}" exec --cd="$dir" -- python "$@"
   cd "$dir" || exit 1
 }
 

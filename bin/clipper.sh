@@ -18,7 +18,7 @@ set_clipper_version() {
 }
 
 clipper() {
-  mise exec npm:"@philschmid/clipper@$clipper_version_2b8a94e" -- clipper "$@"
+  "${MISE_BIN-mise}" exec npm:"@philschmid/clipper@$clipper_version_2b8a94e" -- clipper "$@"
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (clipper.*) ;; (*) false;; esac # shpp:main_guard

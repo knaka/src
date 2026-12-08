@@ -10,5 +10,5 @@ py_scr_db89bdf='import sys;original_wokrking_dir_path = sys.argv[1];import os;im
 # Run a script.
 task_run() (
   cd "$PROJECT_DIR" || exit 1
-  mise exec uv -- uv run python -c "$py_scr_db89bdf" "$INITIAL_DIR" "$@"
+  "${MISE_BIN-mise}" exec uv -- uv run python -c "$py_scr_db89bdf" "$INITIAL_DIR" "$@"
 )

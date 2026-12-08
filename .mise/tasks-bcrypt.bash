@@ -8,7 +8,7 @@ popd >/dev/null || exit
 # [password] Create hash from password with bcrypt.
 #MISE tools.uv = "0.10"
 task_bcrypt__hash() {
-  tail_exec mise exec uv -- uv tool run --from "bcrypt" python3 -c 'import sys, bcrypt; print(bcrypt.hashpw(sys.argv[1].encode(), bcrypt.gensalt()).decode())' "$1"
+  tail_exec "${MISE_BIN-mise}" exec uv -- uv tool run --from "bcrypt" python3 -c 'import sys, bcrypt; print(bcrypt.hashpw(sys.argv[1].encode(), bcrypt.gensalt()).decode())' "$1"
 }
 
 # [--password=<password> --hash=<hash>] Verify password against bcrypt hash.
@@ -34,5 +34,5 @@ task_bcrypt__verify() {
   done
   shift $((OPTIND-1))
 
-  tail_exec mise exec uv -- uv tool run --from "bcrypt" python3 -c 'import sys, bcrypt; sys.exit(0 if bcrypt.checkpw(sys.argv[1].encode(), sys.argv[2].encode()) else 1)' "$password" "$hash" >/dev/null 2>&1
+  tail_exec "${MISE_BIN-mise}" exec uv -- uv tool run --from "bcrypt" python3 -c 'import sys, bcrypt; sys.exit(0 if bcrypt.checkpw(sys.argv[1].encode(), sys.argv[2].encode()) else 1)' "$password" "$hash" >/dev/null 2>&1
 }

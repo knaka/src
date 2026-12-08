@@ -18,7 +18,7 @@ launch_claude() {
     shift
     set -- claude "$@"
   else
-    set -- mise exec -- claude "$@"
+    set -- "${MISE_BIN-mise}" exec -- claude "$@"
   fi
   # Claude Code settings - Claude Code Docs https://code.claude.com/docs/en/settings
   env \

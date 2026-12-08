@@ -14,7 +14,7 @@ set_cowsay_version() {
 }
 
 cowsay() {
-  mise exec "npm:cowsay@$cowsay_version_14ac6ce" -- cowsay "$@"
+  "${MISE_BIN-mise}" exec "npm:cowsay@$cowsay_version_14ac6ce" -- cowsay "$@"
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (cowsay.*) ;; (*) false;; esac # shpp:main_guard

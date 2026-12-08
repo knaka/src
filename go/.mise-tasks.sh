@@ -40,7 +40,7 @@ task_incbuild() {
       if updated "$arg.go" --after "$target_cmd_path"
       then
         "${VERBOSE-false}" && echo "Building $arg.go" >&2
-        mise exec -- go build -o "$target_cmd_path" "$arg.go"
+        "${MISE_BIN-mise}" exec -- go build -o "$target_cmd_path" "$arg.go"
       fi
     elif test -d ./cmd/"$arg"
     then
@@ -48,7 +48,7 @@ task_incbuild() {
       if updated ./cmd/"$arg" --after "$target_cmd_path"
       then
         "${VERBOSE-false}" && echo "Building ./cmd/$arg" >&2
-        mise exec -- go build -o "$target_cmd_path" ./cmd/"$arg"
+        "${MISE_BIN-mise}" exec -- go build -o "$target_cmd_path" ./cmd/"$arg"
       fi
     else
       :
