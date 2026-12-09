@@ -2,7 +2,7 @@
 	"auths": {},
 	"detachKeys": "ctrl-\\",
 	"credsStore": "osxkeychain",
-	"currentContext": "orbstack",
+	"currentContext": "dockless",
 	"plugins": {
 		"-x-cli-hints": {
 			"enabled": "true"

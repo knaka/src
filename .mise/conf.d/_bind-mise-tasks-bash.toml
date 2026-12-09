@@ -85,7 +85,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_task1 "$@"
 '''
-env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init"]
 depends_post = ["invocation:cleanup"]
 
@@ -100,7 +99,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_task2 "$@"
 '''
-env.INVOCATION_PID = "{{ mise_pid }}"
 depends = ["invocation:init", "task1"]
 depends_post = ["invocation:cleanup"]
 

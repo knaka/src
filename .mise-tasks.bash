@@ -4,8 +4,6 @@ set -- __MISE_TASKS_BASH "$@"; eval "shift; \${$1-false} || ! $1=true" && return
 pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
 . ./.lib/invocation.sh
-. ./.lib/app-env.sh
-. ./.lib/cui.sh
 . ./.lib/docker.bash
 popd >/dev/null || exit
 
