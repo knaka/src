@@ -37,6 +37,7 @@ cmdblk() {
     return 1
   fi
   # Read the transcript backwards, so that a block is complete when its prompt is reached. awk reads to the end even after enough blocks, so that `tail -r` does not fail with SIGPIPE under pipefail.
+  echo '````console'
   {
     cat
     # The input may lack a trailing newline.
@@ -46,6 +47,7 @@ cmdblk() {
   | awk 'NF {should_print = 1} should_print' \
   | take_reversed_blocks "$count" \
   | tail -r
+  echo '````'
 }
 
 if test "$0" = "${BASH_SOURCE[0]}"
