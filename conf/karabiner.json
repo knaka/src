@@ -323,32 +323,6 @@
                   }
                 ],
                 "from": {
-                  "key_code": "a",
-                  "modifiers": {
-                    "mandatory": [
-                      "command"
-                    ],
-                    "optional": []
-                  }
-                },
-                "to": [
-                  {
-                    "key_code": "f15",
-                    "modifiers": []
-                  }
-                ]
-              },
-              {
-                "type": "basic",
-                "conditions": [
-                  {
-                    "type": "frontmost_application_if",
-                    "bundle_identifiers": [
-                      "^com.googlecode.iterm2$"
-                    ]
-                  }
-                ],
-                "from": {
                   "key_code": "x",
                   "modifiers": {
                     "mandatory": [

@@ -511,8 +511,8 @@ select-all() {
 }
 zle -N select-all
 
-# F15: 全選択
-bindkey '\e[1;2R' select-all
+# # F15: 全選択
+# bindkey '\e[1;2R' select-all
 
 # macos - How to expand aliases inline in zsh? - Super User https://superuser.com/questions/1514569/how-to-expand-aliases-inline-in-zsh
 # *エイリアスをコマンドライン上の補完で展開することもできる

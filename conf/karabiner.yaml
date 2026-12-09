@@ -98,11 +98,11 @@ profiles:
               conditions: *conditions_terminal
               from: {key_code: f, modifiers: {mandatory: [control, command]}}
               to: [{key_code: right_arrow, modifiers: [command]}]
-            # 全選択
-            - type: basic
-              conditions: *conditions_terminal
-              from: {key_code: a, modifiers: {mandatory: [command], optional: []}}
-              to: [{key_code: f15, modifiers: []}]
+            # # 全選択
+            # - type: basic
+            #   conditions: *conditions_terminal
+            #   from: {key_code: a, modifiers: {mandatory: [command], optional: []}}
+            #   to: [{key_code: f15, modifiers: []}]
             # カット
             - type: basic
               conditions: *conditions_terminal

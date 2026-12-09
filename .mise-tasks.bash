@@ -39,13 +39,11 @@ task_docker__prune() {
 
 # Run Debian Docker container.
 task_docker__debian__run() {
-  # MISE_RAW=1: mise inside dkl (dockless) 0.1.0 fails to start a task with "Protocol not supported (os error 93)", as dkl does not support socketpair(2) of SOCK_SEQPACKET. Raw mode starts a task in another way that works there, but only for a task with a shebang.
   run_docker_container \
     --image="debian-$PRJ_DIR_ID" \
     --dockerfile=./debian.Dockerfile \
     --persist=.cache \
     --persist=.local \
-    --env=MISE_RAW=1 \
     "$@"
 }
 
