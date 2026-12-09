@@ -72,7 +72,6 @@ task_skills__gen() {
 }
 
 # Task 1.
-#MISE env.INVOCATION_PID = "{{ mise_pid }}"
 #MISE depends = ["invocation:init"]
 #MISE depends_post = ["invocation:cleanup"]
 task_task1() {
@@ -85,7 +84,6 @@ task_task1() {
 }
 
 # Task 2.
-#MISE env.INVOCATION_PID = "{{ mise_pid }}"
 #MISE depends = ["invocation:init", "task1"]
 #MISE depends_post = ["invocation:cleanup"]
 task_task2() {

@@ -21,5 +21,5 @@ RUN apt-get update
 RUN apt-get install -y --no-install-recommends ca-certificates
 RUN apt-get install -y --no-install-recommends curl
 RUN apt-get install -y --no-install-recommends procps
-RUN apt-get install -y --no-install-recommends python3=3.13.*
+RUN apt-get install -y --no-install-recommends python3=3.*
 RUN apt-get install -y --no-install-recommends git

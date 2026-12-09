@@ -71,7 +71,9 @@ run_docker_container() {
     mkdir -p "$local_dir"
     volume_args+=(--volume="$local_dir:$home/$dir")
   done
-  docker_run_auto_tty --rm --interactive \
+  # --init runs tini as PID 1, so that zombie processes handed over to PID 1 are reaped.
+  # Without it, the command itself becomes PID 1, and mise, for one, does not reap them.
+  docker_run_auto_tty --init --rm --interactive \
     --volume="$PWD:/work" \
     ${volume_args[@]+"${volume_args[@]}"} \
     ${env_args[@]+"${env_args[@]}"} \
