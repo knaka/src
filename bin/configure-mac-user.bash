@@ -6,6 +6,7 @@ _loaded() { case "${_ids-}" in (*$1*) ;; (*) _ids="$1,${_ids-}"; false;; esac; }
 pushd "${BASH_SOURCE[0]%[/\\]*}" >/dev/null 2>&1 || pushd . >/dev/null
 . ../.lib/utils.sh
 . ./ext2uti.bash
+dir_305108c="$PWD"
 popd >/dev/null || exit
 
 gen_crontab_2c8ab95() { cat <<EOF
@@ -37,6 +38,7 @@ set_symbolic_hotkey_enabled() {
 
 configure_mac_user() {
   is_macos || return 1
+  cd "$dir_305108c" || return 1
   # スクリーンロックからの復帰には即パスワード要求
   if sysadminctl -screenLock status 2>&1 | grep_quiet immediate
   then

@@ -410,7 +410,7 @@ ja_say() {
 
 # shellcheck disable=SC2317
 sleep_log() {
-  return 0
+  # return 0
   local dark_wake=false
   is_dark_wake && dark_wake=true
   local sleep_prevented=false
