@@ -5,6 +5,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
 . ./.lib/invocation.sh
 . ./.lib/app-env.sh
+. ./.lib/cui.sh
 . ./.lib/docker.bash
 popd >/dev/null || exit
 
@@ -22,11 +23,18 @@ readonly PRJ_DIR_ID
 
 # Docker prune.
 task_docker__prune() {
-  docker image ls --filter dangling=true 
-  docker image prune             # remove dangling images (asks for confirmation)
-  # docker image prune --force     # the same, without confirmation
-  # docker image prune --all       # also remove named images that no container uses
-  # docker image prune --all --filter "until=168h"   # only those created more than 7 days ago
+  # Remove the dangling images one by one with `docker image rm`, not with `docker image prune`, as dkl (dockless) does not implement it as of 0.1.0: the API accepts the request but removes nothing.
+  local ids
+  ids="$(docker image ls --filter dangling=true --quiet)" || return
+  if test -z "$ids"
+  then
+    echo "No dangling images." >&2
+    return 0
+  fi
+  docker image ls --filter dangling=true
+  prompt_confirm "Remove these images?" n || return 0
+  # shellcheck disable=SC2086 # Split the list of image IDs, which have no spaces, into arguments.
+  docker image rm $ids
 }
 
 # Run Debian Docker container.
