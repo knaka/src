@@ -13,7 +13,7 @@ TAIL_DEPTH=1 task_doc "$@"
 '''
 
 [tasks."docker:prune"]
-description=''''''
+description='''Docker prune.'''
 run='''
 #!/usr/bin/env bash
 # ./.mise-tasks.bash:task_docker__prune
@@ -47,8 +47,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__busybox__run "$@"
 '''
-depends = ["docker:ref"]
-depends_post = ["docker:unref"]
 
 [tasks."docker:archlinux:run"]
 description='''Run Arch Linux Docker container.'''
@@ -61,8 +59,6 @@ popd >/dev/null || exit 1
 set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_docker__archlinux__run "$@"
 '''
-depends = ["docker:ref"]
-depends_post = ["docker:unref"]
 
 [tasks."skills:gen"]
 description='''Generate all the skills that are generated from the state of this project.'''

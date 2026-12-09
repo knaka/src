@@ -8,17 +8,18 @@
 #   Debian 12 https://hub.docker.com/_/debian/tags?name=bookworm-
 #   Debian 13 https://hub.docker.com/_/debian/tags?name=trixie-
 #   Debian 14 https://hub.docker.com/_/debian/tags?name=forky-
-FROM debian:trixie-20260623-slim
+FROM debian:trixie-20261123-slim
 ENV LANG C.UTF-8
 ENV TZ UTC
-
-RUN \
-  apt-get update \
-  && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
-    procps \
-    python3 \
-    git \
-  && rm -rf /var/lib/apt/lists/*
 WORKDIR /work
+
+# hadolint ignore=DL3009 # "Delete the apt-get lists after installing something.
+RUN apt-get update
+
+# hadolint global ignore=DL3008 # “Pin versions in `apt-get` install.”
+# hadolint global ignore=DL3059 # “Multiple consecutive `RUN` instructions. Consider consolidation.”
+RUN apt-get install -y --no-install-recommends ca-certificates
+RUN apt-get install -y --no-install-recommends curl
+RUN apt-get install -y --no-install-recommends procps
+RUN apt-get install -y --no-install-recommends python3=3.13.*
+RUN apt-get install -y --no-install-recommends git
