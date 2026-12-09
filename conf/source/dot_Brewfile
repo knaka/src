@@ -12,6 +12,7 @@ tap 'jmespath/jmespath' # for 'jp'
 # ==========================================================================
 #region fomulae 一覧・検索 https://formulae.brew.sh/formula/
 
+brew 'hadolint'
 brew 'bash', link: false
 brew 'blueutil'
 # brew 'coreutils'
@@ -33,7 +34,7 @@ brew 'mas' # Mac App Store command-line interface
 # brew 'mise' # だいぶ古いので、不本意だが curl ... で入れる https://mise.jdx.dev/getting-started.html
 brew 'mysql' # brew services list で一覧 | brew services start/stop mysql は、即時の開始終了と同時に永続的な register/unregister を行う
 # brew 'mysql' # brew services list で一覧 | brew services start/stop mysql は、即時の開始終了と同時に永続的な register/unregister を行う
-brew 'pinchtab/tap/pinchtab' # pinchtab/pinchtab: High-performance browser automation bridge and multi-instance orchestrator with advanced stealth injection and real-time dashboard. https://github.com/pinchtab/pinchtab
+# brew 'pinchtab/tap/pinchtab' # pinchtab/pinchtab: High-performance browser automation bridge and multi-instance orchestrator with advanced stealth injection and real-time dashboard. https://github.com/pinchtab/pinchtab
 # brew 'plantuml'
 # brew 'postgresql@15'
 brew 'postgresql@17' # brew services list で一覧 | brew services start/stop postgresql は、即時の開始終了と同時に永続的な register/unregister を行う | ログは /usr/local/var/log/postgresql@14.log
@@ -55,6 +56,8 @@ brew 'yq' # mikefarah の方の yq(1) — mikefarah/yq: yq is a portable command
 # ==========================================================================
 #region homebrew-cask — Homebrew Formulae https://formulae.brew.sh/cask/
 
+cask 'orbstack'
+cask 'tnayuki/dockless/dockless' # [tnayuki/dockless: Linux arm64 containers on macOS behind the Docker Engine API, one Hypervisor.framework VM each](https://github.com/tnayuki/dockless)
 cask '1password-cli' # 1password-cli — Homebrew Formulae https://formulae.brew.sh/cask/1password-cli
 cask '1password' # 1password — Homebrew Formulae https://formulae.brew.sh/cask/1password
 # cask 'alt-tab' # 無い？ thumbnail が出なくなった？ alt-tab — Homebrew Formulae https://formulae.brew.sh/cask/alt-tab
