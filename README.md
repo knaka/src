@@ -14,8 +14,8 @@ experimental = true
 [task_config]
 includes = [
   "./.mise/tasks/",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.6/mise-tasks-docker-bash.zip",
-  "zip::https://github.com/knaka/src/releases/download/v0.9.6/mise-tasks-session-sh.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.16/mise-tasks-docker-bash.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.16/mise-tasks-session-sh.zip",
   ...
 ]
 ```
@@ -28,8 +28,8 @@ The configuration fragments in [`.mise/conf.d/`](./.mise/conf.d/), such as tool 
 
 ```toml
 include = [
-  "git::https://github.com/knaka/src.git//.mise/conf.d/msys2.toml?ref=v0.9.6",
-  "git::https://github.com/knaka/src.git//.mise/conf.d/mdpp.toml?ref=v0.9.6",
+  "git::https://github.com/knaka/src.git//.mise/conf.d/msys2.toml?ref=v0.9.16",
+  "git::https://github.com/knaka/src.git//.mise/conf.d/mdpp.toml?ref=v0.9.16",
 ]
 ```
 
@@ -61,7 +61,7 @@ The script is self-contained, so another project can define the task from its UR
 
 ```toml
 [tasks."funcs:bind"]
-file = "https://raw.githubusercontent.com/knaka/src/v0.9.6/.mise/tasks/funcs/bind.sh"
+file = "https://raw.githubusercontent.com/knaka/src/v0.9.16/.mise/tasks/funcs/bind.sh"
 ```
 
 Then run `mise run funcs:bind` again whenever you add, remove or rename a task function. As with the zips, pin the URL to a tag.
