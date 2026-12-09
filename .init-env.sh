@@ -7,11 +7,16 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 cd "$3" || exit; shift 3 # /shpp:sources
 
 init_docker_ee1fa30() {
-  if ! test "${DOCKER_CONTEXT+set}" && command -v docker >/dev/null 2>&1
+  command -v docker >/dev/null 2>&1 || return 0
+  if ! test "${DOCKER_CONTEXT+set}"
   then
     DOCKER_CONTEXT="$(docker context show)"
     export DOCKER_CONTEXT
   fi
+
+  # Set DOCKER_HOST to the context's endpoint for the libraries and tools that read only DOCKER_HOST and ignore Docker contexts. Derive it every time, as one inherited from the parent would not follow a DOCKER_CONTEXT given on the command line, and docker(1) itself would prefer it to DOCKER_CONTEXT.
+  DOCKER_HOST="$(docker context inspect "$DOCKER_CONTEXT" --format "{{.Endpoints.docker.Host}}")"
+  export DOCKER_HOST
 
   case "${DOCKER_CONTEXT-}" in
     (dockless)

@@ -27,8 +27,9 @@ git_hash() {
     local item
     for item in "$@"
     do
+      ! test -e "$item" && echo "Not found: $item" && return 1
       printf "%s " "$item"
-      git rev-parse ${short_opt:+"$short_opt"} HEAD:"$item"
+      git rev-parse ${short_opt:+"$short_opt"} HEAD:./"$(abs2rel "$(realpath "$item")")"
     done
   fi
 }
