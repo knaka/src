@@ -1,0 +1,13 @@
+# Read on top of .mise.toml when MISE_ENV is "citest", as in the CI workflow (.github/workflows/test.yml), whose tests are the shell tests in .lib-test/ and use none of the language toolchains below. Leaving them out spares the runners from downloading and caching gigabytes for nothing.
+# The name is narrower than "test", so that the profile is read only when asked for by name. As MISE_ENV gives $APP_ENV its value when nothing else does (.lib/app-env.sh), "citest" is one of $CSV_AVAILABLE_APP_ENVS in .mise.toml.
+
+[settings]
+# Tools that .mise.toml lists or reads from the projects' version files (go.mod for Go, .python-version for Python), which the tests do not need.
+disable_tools = ["go", "node", "python", "rust", "http:elan"]
+
+# Without node and go, these would fail to run npm and go before every `mise exec` and `mise run`.
+[deps.npm]
+auto = false
+
+[deps.go]
+auto = false

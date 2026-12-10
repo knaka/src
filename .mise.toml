@@ -52,7 +52,7 @@ _.source = [
 
 # The defaults of the variables related to $APP_ENV are set in `./.lib/app-env.sh`.
 # $APP_ENV is not set here but by `init_env` in `./.lib/app-env.sh`, in each task process.
-CSV_AVAILABLE_APP_ENVS = "test,development,staging,production"
+CSV_AVAILABLE_APP_ENVS = "test,citest,development,staging,production"
 DEFAULT_APP_ENV = "development"
 CSV_CRITICAL_APP_ENVS = "production"
 

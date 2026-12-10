@@ -28,8 +28,8 @@ on:
   workflow_dispatch:
 env:
   VERBOSE: true
-  # Read .mise.test.toml, which leaves out the language toolchains that the tests do not use.
-  MISE_ENV: test
+  # Read .mise.citest.toml, which leaves out the language toolchains that the tests do not use.
+  MISE_ENV: citest
 jobs:
   test-unixy:
     runs-on: ${{ matrix.os }}
