@@ -1,6 +1,6 @@
 # The Manifest Format - The Cargo Book https://doc.rust-lang.org/cargo/reference/manifest.html
 
-package.name = "rsmain"
+package.name = "src"
 package.version = "0.1.0"
 package.edition = "2021"
 # Releases · rust-lang/rust https://github.com/rust-lang/rust/releases
