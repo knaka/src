@@ -42,7 +42,7 @@ jobs:
       # actions/checkout: Action for checking out a repo https://github.com/actions/checkout
       - uses: actions/checkout@v7
       # jdx/mise-action https://github.com/jdx/mise-action
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@v5
       - name: Uname
         run: uname -a
       - name: Environment Variables
@@ -62,7 +62,8 @@ jobs:
       - name: Enable Symlinks
         run: git config --global core.symlinks true
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v4
+      # v5 or later: v4 extracts the mise zip with unzip(1), which the runner image of 2026-12-07 no longer has on $PATH, while v5 uses Expand-Archive of PowerShell.
+      - uses: jdx/mise-action@v5
         with:
           cache_key_prefix: mise-fcd6973
       - name: System Info
