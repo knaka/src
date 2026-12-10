@@ -1,26 +1,29 @@
 .DS_Store
-.venv
-node_modules
-.idea
+/.idea
 /.syncignored
-.claude/settings.local.json
-/.vscode/*
+/.claude/settings.local.json
+/.vscode/
 !/.vscode/settings.json
 !/.vscode/tasks.json
 !/.vscode/launch.json
 !/.vscode/extensions.json
-/*.code-workspace
-!/default.code-workspace
 /.devcontainer/devcontainer.json
 /.devcontainer/docker-compose.override.yml
-revive.log
-mise.local.toml
+/.mise.local.toml
+/mise.local.toml
 /.claude/worktrees
-/temp.log
-/hooks.log
-/.source*
 /.dest
-/temp
 /dist
+/.dist
 /.cache
 /.build
+/.source*
+
+# js
+/node_modules
+
+# py
+/.venv
+
+# go
+revive.log
