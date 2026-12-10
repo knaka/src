@@ -70,3 +70,6 @@ revive.log
 cover.out
 coverage.out
 go.work.sum
+
+# rs
+/target
