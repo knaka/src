@@ -1,9 +1,10 @@
 #!/usr/bin/env sh
-set -- _74ca891 "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
+set -- __INIT_ENV_PG_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ./.lib "$OLDPWD" "$@" # shpp:sources
 . ./.lib/utils.sh
 . ./.lib/app-env.sh
+. ./.lib/env-var.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
 # The connection variables as they were before any hook changed them.

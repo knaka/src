@@ -4,6 +4,7 @@ set -- __INIT_ENV_DOCKER_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && ret
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ./.lib "$OLDPWD" "$@" # shpp:sources
 . ./.lib/utils.sh
 . ./.lib/app-env.sh
+. ./.lib/env-var.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
 # Print the Docker CLI's config directory: $DOCKER_CONFIG, or .docker in the user's home as docker(1) sees it, which on Windows is %USERPROFILE%, not the shell's $HOME (MSYS2's is /home/<user>). Backslashes are turned into slashes, so that the shell can use the path as it is.
