@@ -72,8 +72,20 @@ set -o nounset -o errexit -o pipefail
 TAIL_DEPTH=1 task_rs__build "$@"
 '''
 
+[tasks."rs:multicall:install"]
+description='''Install Rust shims, one for each subcommand of rsmain.'''
+run='''
+#!/usr/bin/env bash
+# ./.mise-tasks-rs.bash:task_rs__multicall__install
+pushd "$MISE_PROJECT_ROOT"/"." >/dev/null || exit 1
+. ./".mise-tasks-rs.bash"
+popd >/dev/null || exit 1
+set -o nounset -o errexit -o pipefail
+TAIL_DEPTH=1 task_rs__multicall__install "$@"
+'''
+
 [tasks."rs:install"]
-description='''Install Rust shims'''
+description='''Install independent Rust shims, one for each binary that Cargo finds in src/bin/: src/bin/<name>.rs and src/bin/<name>/main.rs.'''
 run='''
 #!/usr/bin/env bash
 # ./.mise-tasks-rs.bash:task_rs__install

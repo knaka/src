@@ -138,5 +138,6 @@ task_search() {
 task_install() {
   "$MISE_BIN" run bin:install
   "$MISE_BIN" run go:install
+  "$MISE_BIN" run rs:multicall:install
   "$MISE_BIN" run rs:install
 }
