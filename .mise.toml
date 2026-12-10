@@ -9,6 +9,7 @@ activate_aggressive = true
 task.output = "interleave"
 idiomatic_version_file_enable_tools = [
   'go',
+  'python',
 ]
 
 [deps.go]
