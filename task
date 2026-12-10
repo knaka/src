@@ -76,12 +76,19 @@ task() {
       func="${file_func##*:}"
       case "$file" in
         (*.bash)
-          bash -c "source \"$file\"; \"$func\""
+          # The file, the function and its arguments go in as arguments, not into the command string, so that they need no quoting. `./` keeps `source` from searching $PATH for a name without a slash.
+          # shellcheck disable=SC2016
+          bash -c 'file="$1"; func="$2"; shift 2; case "$file" in (*/*) ;; (*) file=./"$file";; esac; source "$file"; "$func" "$@"' bash "$file" "$func" "$@"
           ;;
         (*)
-          set -- _SCRDIR "$dir" "$PWD" "$@"
+          # Tell the sourced file where it is, as $0 here is this script. Its shpp header saves and restores the working directory itself.
+          set -- _SCRDIR "$dir" "$@"
           # shellcheck disable=SC1090
-          . ./"$file"
+          case "$file" in
+            (/*|[A-Za-z]:*) . "$file";;
+            # Not `. "$file"`, which would search $PATH for a name without a slash.
+            (*) . ./"$file";;
+          esac
           shift 2
           "$func" "$@"
           ;;
