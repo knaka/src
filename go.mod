@@ -1,4 +1,4 @@
-module app
+module github.com/knaka/src
 
 go 1.26.0
 

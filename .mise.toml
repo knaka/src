@@ -1,10 +1,18 @@
-include = []
+include = [
+  "{{ config_root }}/.mise-go.toml",
+]
 
 [settings]
 experimental = true
 activate_aggressive = true
 # Print output as it comes in to utilize Gum. // Settings | mise-en-place https://mise.jdx.dev/configuration/settings.html
 task.output = "interleave"
+idiomatic_version_file_enable_tools = [
+  'go',
+]
+
+[deps.go]
+auto = true
 
 [env]
 MISE_BIN = "{{ mise_bin }}"

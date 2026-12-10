@@ -1,0 +1,3 @@
+[env]
+# Silence "ld: warning: ignoring duplicate libraries: '-lobjc'" from the macOS linker when linking cgo packages with Objective-C code, such as Ebitengine. The Go toolchain passes -lobjc once for each of them, and the linker of Xcode 15 and later warns about the duplicates, which are harmless. A command-line -ldflags replaces this.
+GOFLAGS = "{% if os() == 'macos' %}-ldflags=-extldflags=-Wl,-no_warn_duplicate_libraries{% endif %}"

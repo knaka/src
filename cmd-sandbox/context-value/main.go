@@ -7,7 +7,7 @@ import (
 	"log"
 	"os"
 
-	"app/cmd-sandbox/context-value/lib"
+	"github.com/knaka/src/cmd-sandbox/context-value/lib"
 )
 
 var appID = "contextValue"
