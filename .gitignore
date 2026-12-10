@@ -73,3 +73,7 @@ go.work.sum
 
 # rs
 /target
+
+# lean
+/.lake
+/.elan

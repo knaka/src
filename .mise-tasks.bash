@@ -140,4 +140,5 @@ task_install() {
   "$MISE_BIN" run go:install
   "$MISE_BIN" run rs:multicall:install
   "$MISE_BIN" run rs:install
+  "$MISE_BIN" run lean:install
 }
