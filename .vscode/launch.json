@@ -4,16 +4,16 @@
   // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "inputs": [
-    {
-      "id": "PidToAttach",
-      "type": "command",
-      "command": "shellCommand.execute",
-      "args": {
-        "command": "mise pid",
-        "description": "Select PID",
-        "useFirstResult": true,
-      }
-    }
+    // {
+    //   "id": "PidToAttach",
+    //   "type": "command",
+    //   "command": "shellCommand.execute",
+    //   "args": {
+    //     "command": "mise pid",
+    //     "description": "Select PID",
+    //     "useFirstResult": true,
+    //   }
+    // }
   ],
   "configurations": [
     {
@@ -22,19 +22,19 @@
       "request": "attach",
       "mode":"local",
     },
-    {
-      "name": "Attach (Go, PID)",
-      "type": "go",
-      "request": "attach",
-      "mode":"local",
-      "processId": "${input:PidToAttach}",
-    },
-    {
-      "name": "Launch gendiary",
-      "type": "go",
-      "request": "launch",
-      "program": "./go/cmd/gendiary",
-      "args": ["2024", "1"]
-    },
+    // {
+    //   "name": "Attach (Go, PID)",
+    //   "type": "go",
+    //   "request": "attach",
+    //   "mode":"local",
+    //   "processId": "${input:PidToAttach}",
+    // },
+    // {
+    //   "name": "Launch gendiary",
+    //   "type": "go",
+    //   "request": "launch",
+    //   "program": "./go/cmd/gendiary",
+    //   "args": ["2024", "1"]
+    // },
   ]
 }

@@ -136,5 +136,6 @@ task_search() {
 
 # Install.
 task_install() {
-  "$MISE_BIN" run bin:install ::: go:install
+  "$MISE_BIN" run bin:install
+  "$MISE_BIN" run go:install
 }

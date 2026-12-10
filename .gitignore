@@ -1,17 +1,10 @@
-.DS_Store
-/.idea
 /.syncignored
 /.claude/settings.local.json
-/.vscode/
-!/.vscode/settings.json
-!/.vscode/tasks.json
-!/.vscode/launch.json
-!/.vscode/extensions.json
-/.devcontainer/devcontainer.json
-/.devcontainer/docker-compose.override.yml
+# The contents, not the directory itself, so that the exceptions below take effect: git cannot re-include a file in an ignored directory.
 /.mise.local.toml
 /mise.local.toml
 /.claude/worktrees
+/dest
 /.dest
 /dist
 /.dist
@@ -19,11 +12,61 @@
 /.build
 /.source*
 
+# os, editors
+/.idea
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/tasks.json
+!/.vscode/launch.json
+!/.vscode/extensions.json
+/.devcontainer/devcontainer.json
+/.devcontainer/docker-compose.override.yml
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.#*
+
 # js
 /node_modules
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+.stylelintcache
+coverage/
+.nyc_output/
+.turbo/
+.parcel-cache/
+.vite/
 
 # py
 /.venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
 
 # go
 revive.log
+*.test
+*.prof
+*.pprof
+cover.out
+coverage.out
+go.work.sum
