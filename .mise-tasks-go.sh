@@ -58,7 +58,7 @@ task_go__incbuild() {
 
 # Build
 task_go__build() {
-  task_incbuild "$@"
+  task_go__incbuild "$@"
 }
 
 shim_marker_c5b9ba4="936f90b"
@@ -86,7 +86,7 @@ EOF
 
 # Install Go tools.
 task_go__install() {
-  local task=".mise-tasks.sh:task_incbuild"
+  local task=".mise-tasks-go.sh:task_go__incbuild"
   local go_shim_dir_path="$HOME"/go-bin
   mkdir -p "$go_shim_dir_path"
   # Remove only the shims generated here, which carry the marker, and keep any other file in the directory.
@@ -127,7 +127,11 @@ task_go__install() {
 task_go__test() {
   if test $# = 0
   then
-    set -- ./cmd/... ./cmd-sandbox/...
+    set -- \
+      ./cmd/... \
+      ./cmd-sandbox/... \
+      ./golib/... \
+      #nop
   fi
   go test "$@"
 }
