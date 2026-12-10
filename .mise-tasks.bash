@@ -133,3 +133,8 @@ task_search() {
     pid="$ppid"
   done
 }
+
+# Install.
+task_install() {
+  "$MISE_BIN" run bin:install ::: go:install
+}

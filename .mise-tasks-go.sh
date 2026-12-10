@@ -87,7 +87,8 @@ EOF
 # Install Go tools.
 task_go__install() {
   local task=".mise-tasks-go.sh:task_go__incbuild"
-  local go_shim_dir_path="$HOME"/go-bin
+  # Shared with bin:install, whose shims carry a marker of their own and are left alone here.
+  local go_shim_dir_path="$HOME"/bin
   mkdir -p "$go_shim_dir_path"
   # Remove only the shims generated here, which carry the marker, and keep any other file in the directory.
   local file
@@ -114,7 +115,7 @@ task_go__install() {
     then
       local pwd_backslash
       pwd_backslash="$(cygpath -w "$PWD")"
-      go_build_dir_path_backslash="$pwd_backslash\\build"
+      go_build_dir_path_backslash="$pwd_backslash\\.build"
       gen_win_shim_0d8d45c >"$target_shim_path".cmd
     else
       gen_unixy_shim_3b0072c >"$target_shim_path"

@@ -13,7 +13,7 @@ cd "$3" || exit; shift 3 # /shpp:sources
 
 ed() {
   cd "$appdir_5d34c62" || return 1
-  "${MISE_BIN-mise}" exec -- python ./_chdir.py "$OLDPWD" "$script_16eb3ba" "$@"
+  "${MISE_BIN-mise}" exec -- python ../_chdir.py "$OLDPWD" "$script_16eb3ba" "$@"
   cd "$OLDPWD" || return 1
 }
 
