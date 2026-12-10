@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestDeobfuscate(_ *testing.T) {
+func TestRevertBytes(_ *testing.T) {
 	pairs := []struct {
 		source   []byte
 		expected []byte
@@ -29,8 +29,8 @@ func TestDeobfuscate(_ *testing.T) {
 	for _, pair := range pairs {
 		sourceBytes := make([]byte, len(pair.source))
 		copy(sourceBytes, pair.source)
-		obfuscated := Obfuscate(sourceBytes)
-		deobfuscated := Deobfuscate(obfuscated)
+		obfuscated := Bytes(sourceBytes)
+		deobfuscated := RevertBytes(obfuscated)
 		fmt.Fprintf(os.Stderr, "%02X -> Obfuscated bytes: %02X -> Deobfuscated bytes: %02X\n",
 			pair.source,
 			obfuscated,
@@ -44,7 +44,7 @@ func TestDeobfuscate(_ *testing.T) {
 	}
 }
 
-func TestDeobfuscate32(_ *testing.T) {
+func TestRevertUint32(_ *testing.T) {
 	originalExpected := []struct {
 		source   uint32
 		expected uint32
@@ -65,8 +65,8 @@ func TestDeobfuscate32(_ *testing.T) {
 		{0xdeadbeaf, 0xaa6e1f39},
 	}
 	for _, origExp := range originalExpected {
-		obfuscated := Obfuscate32(origExp.source)
-		deobfuscated := Deobfuscate32(obfuscated)
+		obfuscated := Uint32(origExp.source)
+		deobfuscated := RevertUint32(obfuscated)
 		fmt.Fprintf(os.Stderr, "0x%08X -> Obfuscated uint32: 0x%08X -> Deobfuscated uint32: 0x%08X\n",
 			origExp.source,
 			obfuscated,
