@@ -131,7 +131,7 @@ task_go__test() {
     set -- \
       ./cmd/... \
       ./cmd-sandbox/... \
-      ./golib/... \
+      ./lib/... \
       #nop
   fi
   go test "$@"

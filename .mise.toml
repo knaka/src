@@ -10,9 +10,13 @@ task.output = "interleave"
 idiomatic_version_file_enable_tools = [
   'go',
   'python',
+  'node',
 ]
 
 [deps.go]
+auto = true
+
+[deps.npm]
 auto = true
 
 [env]
@@ -27,6 +31,7 @@ MISE_PID = "{{ mise_pid }}"
 _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
   # "{{ config_root }}/.mise/preferred-bash",
+  "{{ config_root }}/node_modules/.bin",
 ]
 
 # [Environment variables | mise-en-place](https://mise.jdx.dev/environments/#env-source)
