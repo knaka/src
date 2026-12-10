@@ -6,4 +6,7 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 . ./.lib/app-env-file.sh
 shift 2; set -- _SCRDIR . "$@" # shpp:sources_chdir
 . ./.init-env-docker.sh
+. ./.init-env-pg.sh
 cd "$3" || exit; shift 3 # /shpp:sources
+
+init_env

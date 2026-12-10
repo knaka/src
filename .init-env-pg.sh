@@ -4,15 +4,15 @@ set -- __INIT_ENV_PG_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ./.lib "$OLDPWD" "$@" # shpp:sources
 . ./.lib/utils.sh
 . ./.lib/app-env.sh
-. ./.lib/env-var.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
 # The connection variables as they were before any hook changed them.
-for name_f401256 in PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE DATABASE_URL
-do
-  save_env "$name_f401256"
-done
-unset name_f401256
+save_env PGHOST
+save_env PGPORT
+save_env PGUSER
+save_env PGPASSWORD
+save_env PGDATABASE
+save_env DATABASE_URL
 
 init_pg_f401256() {
   case "$APP_ENV" in

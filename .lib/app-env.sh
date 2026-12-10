@@ -139,6 +139,3 @@ confirm_critical() {
   esac
   exit 1
 }
-
-# Initialize once when the file is first sourced in a process. Scripts that need a specific environment call `init_env <app_env>` again.
-init_env
