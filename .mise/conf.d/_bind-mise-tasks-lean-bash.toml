@@ -13,7 +13,7 @@ TAIL_DEPTH=1 task_lean__setup "$@"
 '''
 
 [tasks."lean:build"]
-description='''Build the Lean executables, reconfiguring so that new files in lean-bin/ are taken in.'''
+description='''Build the Lean executables, reconfiguring so that new files in lean/bin/ are taken in.'''
 run='''
 #!/usr/bin/env bash
 # ./.mise-tasks-lean.bash:task_lean__build
@@ -25,7 +25,7 @@ TAIL_DEPTH=1 task_lean__build "$@"
 '''
 
 [tasks."lean:install"]
-description='''Install Lean shims, one for each executable in lean-bin/.'''
+description='''Install Lean shims, one for each executable in lean/bin/.'''
 run='''
 #!/usr/bin/env bash
 # ./.mise-tasks-lean.bash:task_lean__install
