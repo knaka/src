@@ -42,6 +42,8 @@ task_docker__debian__run() {
     --dockerfile=./debian.Dockerfile \
     --persist=.cache \
     --persist=.local \
+    --persist=.rustup \
+    --persist=.cargo \
     "$@"
 }
 

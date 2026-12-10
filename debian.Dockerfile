@@ -23,3 +23,4 @@ RUN apt-get install -y --no-install-recommends curl
 RUN apt-get install -y --no-install-recommends procps
 RUN apt-get install -y --no-install-recommends python3=3.*
 RUN apt-get install -y --no-install-recommends git
+RUN apt-get install -y --no-install-recommends libatomic1
