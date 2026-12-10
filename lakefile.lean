@@ -18,4 +18,12 @@ elab "lean_exes_in_lean_bin" : command => do
         s!"@[default_target] lean_exe \"{name}\" where\n  srcDir := \"lean-bin\"\n  root := `«{name}»"
       elabCommand stx
 
+/--
+The Lean modules under lib/Lib/, which the executables can import, such as `import Lib.Greeting` for lib/Lib/Greeting.lean.
+lib/ holds libraries in other languages too; the common parent keeps Lake out of them and the module names apart from those of other packages.
+-/
+lean_lib Lib where
+  srcDir := "lib"
+  globs := #[.andSubmodules `Lib]
+
 lean_exes_in_lean_bin

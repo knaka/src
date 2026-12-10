@@ -1,2 +1,4 @@
+import Lib.Greeting
+
 def main (args : List String) : IO Unit :=
-  IO.println s!"Hello, {args.headD "World"}!"
+  IO.println (Lib.Greeting.greet (args.headD "World"))

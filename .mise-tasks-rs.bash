@@ -158,6 +158,7 @@ task_rs__multicall__install() {
 }
 
 # Install independent Rust shims, one for each binary that Cargo finds in src/bin/: src/bin/<name>.rs and src/bin/<name>/main.rs.
+# Cargo builds these with no entry in Cargo.toml (target auto-discovery, `autobins`). The directory src/bin/ is fixed by Cargo and cannot be changed, other than by listing each binary in a [[bin]] entry with `path`, which would defeat the purpose.
 task_rs__install() {
   task_rs__build
   # Shared with bin:install, go:install and rs:multicall:install, whose shims carry markers of their own and are left alone here.
