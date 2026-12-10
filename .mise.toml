@@ -1,5 +1,6 @@
 include = [
-  "{{ config_root }}/.mise-go.toml",
+  # Relative to this file. Not "{{ config_root }}/...": on Windows, mise makes config_root a verbatim path (\\?\D:\...), in which "/" is not a separator, so the joined path names no file.
+  "./.mise-go.toml",
 ]
 
 [settings]
