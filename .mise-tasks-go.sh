@@ -26,14 +26,11 @@ task_go__incbuild() {
   local dir
   if test $# = 0
   then
-    # shellcheck disable=SC2038
-    # shellcheck disable=SC2046
     for dir in ./cmd/*
     do
       test -d "$dir" && set -- "$@" "${dir##*/}"
     done
   fi
-    # incbuild ${force_opt-} "$go_bin_dir_path"/"$name" ./cmd/"$name"
 
   _() {
     "${VERBOSE-false}" && echo "Building ./cmd/$name ..." >&2
@@ -71,7 +68,7 @@ cd "$PWD" || exit 1
 . ./.mise-tasks-go.sh
 task_go__incbuild "$name"
 cd "\$OLDPWD" || exit 1
-exec "$PWD"/.build/$name "\$@"
+exec "$PWD"/.build/go/$name "\$@"
 EOF
 }
 
@@ -105,7 +102,7 @@ task_go__install() {
     then
       local pwd_backslash
       pwd_backslash="$(cygpath -w "$PWD")"
-      go_build_dir_path_backslash="$pwd_backslash\\.build"
+      go_build_dir_path_backslash="$pwd_backslash\\.build\\go"
       gen_win_shim_0d8d45c >"$target_shim_path".cmd
     else
       gen_unixy_shim_3b0072c >"$target_shim_path"
