@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/k0kubun/pp"
-	"github.com/knaka/src/lib/obfuscate"
+	"github.com/knaka/src/go/obfuscate"
 
 	"github.com/spf13/pflag"
 	"golang.org/x/term"
