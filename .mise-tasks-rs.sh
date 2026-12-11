@@ -291,3 +291,43 @@ task_rs__openrpc__validate() {
     return 1
   fi
 }
+
+# [--bin=<bin_name>] <method> [<params_json>] Call a method of a Rust worker once, over its `rpc` subcommand, and print the response. Fail if the response is an error. The worker defaults to rs-worker.
+task_rs__rpc__call() {
+  local bin_name=rs-worker
+  OPTIND=1; while getopts _-: OPT
+  do
+    test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
+    case "$OPT" in
+      (bin) bin_name="$OPTARG";;
+      (?) return 1;;
+      (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
+    esac
+  done
+  shift $((OPTIND-1))
+  if test $# = 0
+  then
+    echo "Usage: rs:rpc:call [--bin=<bin_name>] <method> [<params_json>]" >&2
+    return 1
+  fi
+
+  local request
+  # shellcheck disable=SC2016 # A jq program, not to be expanded by the shell.
+  request="$(./mise exec -- jq --null-input --compact-output --arg method "$1" --argjson params "${2:-null}" \
+    '{ jsonrpc: "2.0", id: 1, method: $method } + if $params == null then {} else { params: $params } end')" || return
+  task_rs__incbuild "$bin_name" || return
+  local response
+  # Content-Length counts bytes, as `wc -c` does. The response is a single message: drop its headers, up to the empty line.
+  response="$(
+    printf "Content-Length: %d\r\n\r\n%s" "$(printf "%s" "$request" | wc -c)" "$request" \
+    | ./.target/debug/"$bin_name$EXE_EXT" rpc \
+    | tr -d '\r' \
+    | sed '1,/^$/d'
+  )" || return
+  printf "%s\n" "$response" | ./mise exec -- jq . || return
+  printf "%s\n" "$response" | ./mise exec -- jq --exit-status 'has("error") | not' >/dev/null
+}
+
+task_rs__foo() {
+  ./mise run rs:rpc:call greet '{"name":"Alice"}'
+}

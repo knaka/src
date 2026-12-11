@@ -1,7 +1,9 @@
+use std::io;
+
 use clap::{Parser, Subcommand};
 
 use src::greeting::{greet_checked, GreetError, GreetParams, GreetResult};
-use src::rpc::openrpc_document;
+use src::rpc::{openrpc_document, serve};
 use src::rpc_methods;
 
 #[derive(Parser)]
@@ -20,6 +22,8 @@ enum Commands {
     },
     /// Print the OpenRPC document of the methods this worker exports
     Schema,
+    /// Serve the methods as JSON-RPC 2.0 over stdin and stdout, framed with Content-Length headers, until stdin ends
+    Rpc,
 }
 
 /// The methods this worker exports over RPC.
@@ -32,6 +36,11 @@ mod methods {
     }
 }
 
+/// The OpenRPC document of the methods this worker exports.
+fn document() -> serde_json::Value {
+    openrpc_document(env!("CARGO_BIN_NAME"), env!("CARGO_PKG_VERSION"), methods::openrpc_methods)
+}
+
 fn main() {
     match Cli::parse().command {
         Commands::Greet { name } => match greet_checked(GreetParams { name }) {
@@ -42,12 +51,13 @@ fn main() {
             }
         },
         Commands::Schema => {
-            let document = openrpc_document(
-                env!("CARGO_BIN_NAME"),
-                env!("CARGO_PKG_VERSION"),
-                methods::openrpc_methods,
-            );
-            println!("{}", serde_json::to_string_pretty(&document).unwrap());
+            println!("{}", serde_json::to_string_pretty(&document()).unwrap());
+        }
+        Commands::Rpc => {
+            if let Err(err) = serve(io::stdin().lock(), io::stdout().lock(), methods::dispatch, &document()) {
+                eprintln!("Error: {}", err);
+                std::process::exit(1);
+            }
         }
     }
 }

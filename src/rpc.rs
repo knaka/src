@@ -6,6 +6,9 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
+mod server;
+pub use server::{serve, DISCOVER_METHOD};
+
 /// The version of the OpenRPC specification the document follows.
 pub const OPENRPC_VERSION: &str = "1.3.2";
 
@@ -22,23 +25,39 @@ pub struct RpcError {
 }
 
 impl RpcError {
+    pub const PARSE_ERROR: i64 = -32700;
+    pub const INVALID_REQUEST: i64 = -32600;
     pub const METHOD_NOT_FOUND: i64 = -32601;
     pub const INVALID_PARAMS: i64 = -32602;
+    pub const INTERNAL_ERROR: i64 = -32603;
 
-    pub fn method_not_found(method: &str) -> Self {
+    /// An error with `detail`, a string, as its data.
+    fn with_detail(code: i64, message: &str, detail: impl ToString) -> Self {
         RpcError {
-            code: Self::METHOD_NOT_FOUND,
-            message: "Method not found".to_string(),
-            data: Some(Value::String(method.to_string())),
+            code,
+            message: message.to_string(),
+            data: Some(Value::String(detail.to_string())),
         }
     }
 
+    pub fn parse_error(detail: impl ToString) -> Self {
+        Self::with_detail(Self::PARSE_ERROR, "Parse error", detail)
+    }
+
+    pub fn invalid_request(detail: impl ToString) -> Self {
+        Self::with_detail(Self::INVALID_REQUEST, "Invalid Request", detail)
+    }
+
+    pub fn method_not_found(method: &str) -> Self {
+        Self::with_detail(Self::METHOD_NOT_FOUND, "Method not found", method)
+    }
+
     pub fn invalid_params(detail: impl ToString) -> Self {
-        RpcError {
-            code: Self::INVALID_PARAMS,
-            message: "Invalid params".to_string(),
-            data: Some(Value::String(detail.to_string())),
-        }
+        Self::with_detail(Self::INVALID_PARAMS, "Invalid params", detail)
+    }
+
+    pub fn internal_error(detail: impl ToString) -> Self {
+        Self::with_detail(Self::INTERNAL_ERROR, "Internal error", detail)
     }
 }
 
@@ -63,11 +82,7 @@ where
     let params = if params.is_null() { Value::Object(Map::new()) } else { params };
     let params: P = serde_json::from_value(params).map_err(RpcError::invalid_params)?;
     let result = handler(params).map_err(Into::into)?;
-    serde_json::to_value(result).map_err(|err| RpcError {
-        code: -32603,
-        message: "Internal error".to_string(),
-        data: Some(Value::String(err.to_string())),
-    })
+    serde_json::to_value(result).map_err(RpcError::internal_error)
 }
 
 /// The description of one method, as `rpc_methods!` collects it.
