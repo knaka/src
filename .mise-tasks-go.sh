@@ -130,11 +130,20 @@ task_go__test() {
   go test "$@"
 }
 
-# RPC call from Go. 
+# RPC call from Go frontend to Rust worker. 
 task_go__rpc__greet() {
   ./mise rs:incbuild rs-worker
   cd ./cmd/go-frontend/ || return
   go generate ./...
   cd "$OLDPWD" || return
   sh ./bin/go-run.sh ./cmd/go-frontend/ -- --worker="./.target/debug/rs-worker$EXE_EXT" "$@"
+}
+
+# RPC call from Go frontend to Lean worker.
+task_go__lrpc__greet() {
+  ./mise lean:incbuild lworker
+  cd ./cmd/go-lfrontend/ || return
+  go generate ./...
+  cd "$OLDPWD" || return
+  sh ./bin/go-run.sh ./cmd/go-lfrontend/ -- --worker="./.lake/build/bin/lworker$EXE_EXT" "$@"
 }
