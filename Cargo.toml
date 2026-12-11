@@ -23,6 +23,10 @@ serde = { version = "~1.0.230", features = ["derive"] }
 serde_json = { version = "~1.0.157", features = ["preserve_order"] }
 # schemars - Rust https://docs.rs/schemars/latest/schemars/
 schemars = "~1.2.3"
+# inventory - Rust https://docs.rs/inventory/latest/inventory/ Each file registers the RPC methods it defines, in the manner of Go's init.
+inventory = "~0.3.25"
+# automod - Rust https://docs.rs/automod/latest/automod/ Takes in every file of a directory as a module, so that adding a file is enough.
+automod = "~1.0.17"
 # “This library provides anyhow::Error, a trait object based error type for easy idiomatic error handling in Rust applications.” // anyhow - Rust https://docs.rs/anyhow/latest/anyhow/
 anyhow = { version = "~1.0.66", features = ["backtrace"] }
 # subcommand = "~0.1.2"

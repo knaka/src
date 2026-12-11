@@ -2,7 +2,7 @@ import Lib.Greeting.Rpc
 import Lib.Rpc.Server
 
 /-!
-lworker, the Lean worker, the counterpart of src/bin/rworker.rs.
+lworker, the Lean worker, the counterpart of src/bin/rworker/.
 
 Usage:
 

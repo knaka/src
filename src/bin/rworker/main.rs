@@ -2,9 +2,10 @@ use std::io;
 
 use clap::{Parser, Subcommand};
 
-use src::greeting::{greet_checked, GreetError, GreetParams, GreetResult};
-use src::rpc::{default_concurrency, openrpc_document, serve_concurrently};
-use src::rpc_methods;
+use src::greeting::{greet_checked, GreetParams};
+use src::rpc::{default_concurrency, dispatch, openrpc_document, serve_concurrently};
+
+mod methods;
 
 #[derive(Parser)]
 struct Cli {
@@ -30,19 +31,9 @@ enum Commands {
     },
 }
 
-/// The methods this worker exports over RPC.
-mod methods {
-    use super::*;
-
-    rpc_methods! {
-        /// Greet the given name.
-        greet(GreetParams) -> GreetResult, GreetError = greet_checked;
-    }
-}
-
 /// The OpenRPC document of the methods this worker exports.
 fn document() -> serde_json::Value {
-    openrpc_document(env!("CARGO_BIN_NAME"), env!("CARGO_PKG_VERSION"), methods::openrpc_methods)
+    openrpc_document(env!("CARGO_BIN_NAME"), env!("CARGO_PKG_VERSION"))
 }
 
 fn main() {
@@ -60,7 +51,7 @@ fn main() {
         Commands::Rpc { concurrency } => {
             let concurrency = concurrency.unwrap_or_else(default_concurrency);
             // Stdout, not its lock, which cannot be sent to the writing thread. Each response is written in one call.
-            if let Err(err) = serve_concurrently(io::stdin().lock(), io::stdout(), methods::dispatch, &document(), concurrency) {
+            if let Err(err) = serve_concurrently(io::stdin().lock(), io::stdout(), dispatch, &document(), concurrency) {
                 eprintln!("Error: {}", err);
                 std::process::exit(1);
             }
@@ -70,7 +61,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::methods::dispatch;
+    use src::rpc::dispatch;
     use serde_json::json;
 
     #[test]

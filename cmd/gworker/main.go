@@ -1,4 +1,4 @@
-// Main package. gworker is the Go worker, the counterpart of src/bin/rworker.rs and lean/bin/lworker.lean.
+// Main package. gworker is the Go worker, the counterpart of src/bin/rworker/ and lean/bin/lworker.lean.
 //
 // Usage:
 //
