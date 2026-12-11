@@ -1,0 +1,8 @@
+# Kept out of the build context: build outputs, caches and the repository's history, which the Dockerfiles do not copy, and which made the context several GB.
+/.git
+/.cache
+/.target
+/.lake
+/.build
+/dist
+**/node_modules

@@ -24,3 +24,15 @@ RUN apt-get install -y --no-install-recommends procps
 RUN apt-get install -y --no-install-recommends python3=3.*
 RUN apt-get install -y --no-install-recommends git
 RUN apt-get install -y --no-install-recommends libatomic1
+# linux-libc-dev, which build-essential brings in, has headers whose names differ only in case. On a case-insensitive file system, such as macOS's APFS where dockless keeps the files of a container, each pair is one file, and dpkg fails to install them. Leave out the uppercase ones, the headers of iptables targets, which only code that builds iptables extensions needs.
+RUN printf '%s\n' \
+  path-exclude=/usr/include/linux/netfilter/xt_CONNMARK.h \
+  path-exclude=/usr/include/linux/netfilter/xt_DSCP.h \
+  path-exclude=/usr/include/linux/netfilter/xt_MARK.h \
+  path-exclude=/usr/include/linux/netfilter/xt_RATEEST.h \
+  path-exclude=/usr/include/linux/netfilter/xt_TCPMSS.h \
+  path-exclude=/usr/include/linux/netfilter_ipv4/ipt_ECN.h \
+  path-exclude=/usr/include/linux/netfilter_ipv4/ipt_TTL.h \
+  path-exclude=/usr/include/linux/netfilter_ipv6/ip6t_HL.h \
+  >/etc/dpkg/dpkg.cfg.d/case-insensitive-fs
+RUN apt-get install -y --no-install-recommends build-essential
