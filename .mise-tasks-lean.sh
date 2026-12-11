@@ -8,6 +8,10 @@ cd "$3" || exit; shift 3 # /shpp:sources
 
 # ./lakefile.lean
 
+# [Releases · leanprover/elan](https://github.com/leanprover/elan/releases). This gives elan-init(1), which lean:setup runs to install elan into ~/.elan, and which the tasks that call it need as well. It is given to the tasks here rather than in [tools] of .mise.toml, so that only those who use Lean download it. The URL repeats the version, as the tasks' tool options are rendered as templates before the backend sees them, where `version` is not defined.
+#MISE_ALL tools."http:elan".version = "4.4.0"
+#MISE_ALL tools."http:elan".url = 'https://github.com/leanprover/elan/releases/download/v4.4.0/elan-{{ arch(x64="x86_64",arm64="aarch64") }}-{{ os(macos="apple-darwin",linux="unknown-linux-gnu",windows="pc-windows-msvc") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
+
 # Install elan into $ELAN_HOME, ~/.elan by default, without modifying the shell profiles or installing a default toolchain. The toolchain comes from ./lean-toolchain when lake(1) first runs.
 task_lean__setup() {
   elan-init -y --no-modify-path --default-toolchain none

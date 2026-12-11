@@ -6,7 +6,7 @@ set -- __LIB_COMMANDS_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
 . ./utils.sh
-if ! has_external_command mise >/dev/null 2>&1
+if ! test "${MISE_BIN+set}" && ! has_external_command mise >/dev/null 2>&1
 then
   shift 2; set -- _SCRDIR .. "$@" # shpp:sources_chdir
   . ../mise
@@ -16,27 +16,33 @@ cd "$3" || exit; shift 3 # /shpp:sources
 export MISE_ACTIVATE_AGGRESSIVE=true
 
 # Mise tasks do not require this script.
-is_mise && return
+# is_mise && return
 
-caddy() { "${MISE_BIN-mise}" exec caddy@latest -- caddy "$@"; } 
-chezmoi() { "${MISE_BIN-mise}" exec chezmoi@latest -- chezmoi "$@"; }
-claude() { "${MISE_BIN-mise}" exec "npm:@anthropic-ai/claude-code@latest" -- claude "$@"; }
-gemini() { "${MISE_BIN-mise}" exec "npm:@google/gemini-cli@latest" -- gemini "$@"; }
-ghq() { "${MISE_BIN-mise}" exec ghq@latest -- ghq "$@"; }
-go() { "${MISE_BIN-mise}" exec go@latest -- go "$@"; }
-gofmt() { "${MISE_BIN-mise}" exec go@latest -- gofmt "$@"; }
-gum() { "${MISE_BIN-mise}" exec gum@latest -- gum "$@"; }
-htmlq() { "${MISE_BIN-mise}" exec htmlq@latest -- htmlq "$@"; }
-jmespath() { "${MISE_BIN-mise}" exec jmespath@latest -- jp "$@"; }
-jq() { "${MISE_BIN-mise}" exec jq@latest -- jq "$@"; }
-lua() { "${MISE_BIN-mise}" exec lua@latest -- lua "$@"; }
-mdpp() { "${MISE_BIN-mise}" exec "packslip:github.com/knaka/mdpp@0.9.19" -- mdpp "$@"; }
-mlr() { "${MISE_BIN-mise}" exec miller@latest -- mlr "$@"; }
-node() { "${MISE_BIN-mise}" exec node@latest -- node "$@"; }
-npm() { "${MISE_BIN-mise}" exec node@latest -- npm "$@"; }
-npx() { "${MISE_BIN-mise}" exec node@latest -- npx "$@"; }
-python() { "${MISE_BIN-mise}" exec python@latest -- python "$@"; }
-skills() { "${MISE_BIN-mise}" exec "npm:skills@latest" -- skills "$@"; }
-tblcalc() { "${MISE_BIN-mise}" exec "packslip:github.com/knaka/tblcalc@0.9.9" -- tblcalc "$@"; }
-yj() { "${MISE_BIN-mise}" exec yj@latest -- yj "$@"; } # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
-yq() { "${MISE_BIN-mise}" exec yq@latest -- yq "$@"; }
+# Define the function $1 to run the command $3 (default: $1) of the tool $2 through mise, unless the command $1 is installed. The tool spec is quoted in single quotes and must not contain one.
+mise_command_fallback() {
+  has_external_command "$1" && return
+  eval "$1() { \"\${MISE_BIN-mise}\" exec '$2' -- '${3-$1}' \"\$@\"; }"
+}
+
+mise_command_fallback caddy caddy@latest
+mise_command_fallback chezmoi chezmoi@latest
+# mise_command_fallback claude npm:@anthropic-ai/claude-code@latest
+# mise_command_fallback gemini npm:@google/gemini-cli@latest
+mise_command_fallback ghq ghq@latest
+mise_command_fallback go go@latest
+mise_command_fallback gofmt go@latest
+mise_command_fallback gum gum@latest
+mise_command_fallback htmlq htmlq@latest
+mise_command_fallback jmespath jmespath@latest jp
+mise_command_fallback jq jq@latest
+mise_command_fallback lua lua@latest
+mise_command_fallback mdpp packslip:github.com/knaka/mdpp@0.9.19
+mise_command_fallback mlr miller@latest
+mise_command_fallback node node@latest
+mise_command_fallback npm node@latest
+mise_command_fallback npx node@latest
+mise_command_fallback python python@latest
+mise_command_fallback skills npm:skills@latest
+mise_command_fallback tblcalc packslip:github.com/knaka/tblcalc@0.9.9
+mise_command_fallback yj yj@latest # sclevine/yj: CLI - Convert between YAML, TOML, JSON, and HCL. Preserves map order. https://github.com/sclevine/yj
+mise_command_fallback yq yq@latest

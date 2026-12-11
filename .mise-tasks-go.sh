@@ -148,7 +148,8 @@ task_go__rslib() {
   ./mise exec -- cargo rustc --quiet --lib --crate-type staticlib --target-dir ./.target/cgo || return
   local header_path=./cmd-sandbox/cgreet/greeting.h
   _() {
-    ./mise exec -- cbindgen --quiet --config ./cmd-sandbox/cgreet/cbindgen.toml --output "$header_path" .
+    # [mozilla/cbindgen](https://github.com/mozilla/cbindgen) generates C headers from the extern "C" functions of the Rust library. It is not in [tools] of .mise.toml, as installing it builds it with cargo, which every environment would then do, CI included; only this task installs it, the first time it runs.
+    ./mise exec cargo:cbindgen@0.29.4 -- cbindgen --quiet --config ./cmd-sandbox/cgreet/cbindgen.toml --output "$header_path" .
   }
   # Not every time, as a newer header would make go:cgreet build again.
   incbuild "$header_path" ./src Cargo.toml ./cmd-sandbox/cgreet/cbindgen.toml -- _

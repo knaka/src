@@ -3,7 +3,7 @@
 
 [settings]
 # Tools that .mise.toml lists or reads from the projects' version files (go.mod for Go, .python-version for Python), which the tests do not need.
-disable_tools = ["go", "node", "python", "rust", "http:elan"]
+disable_tools = ["go", "node", "python", "rust"]
 
 # Without node and go, these would fail to run npm and go before every `mise exec` and `mise run`.
 [deps.npm]

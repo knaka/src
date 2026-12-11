@@ -15,6 +15,8 @@ shift
 set -o nounset -o errexit
 task_lean__setup "$@"
 '''
+tools."http:elan".version = "4.4.0"
+tools."http:elan".url = 'https://github.com/leanprover/elan/releases/download/v4.4.0/elan-{{ arch(x64="x86_64",arm64="aarch64") }}-{{ os(macos="apple-darwin",linux="unknown-linux-gnu",windows="pc-windows-msvc") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
 
 [tasks."lean:build"]
 description='''Build the Lean executables, reconfiguring so that new files in lean/bin/ are taken in.'''
@@ -31,6 +33,8 @@ shift
 set -o nounset -o errexit
 task_lean__build "$@"
 '''
+tools."http:elan".version = "4.4.0"
+tools."http:elan".url = 'https://github.com/leanprover/elan/releases/download/v4.4.0/elan-{{ arch(x64="x86_64",arm64="aarch64") }}-{{ os(macos="apple-darwin",linux="unknown-linux-gnu",windows="pc-windows-msvc") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
 
 [tasks."lean:incbuild"]
 description='''[--force] [bin_names...] Build the Lean executables incrementally: those in lean/bin/, or the ones given.'''
@@ -47,6 +51,8 @@ shift
 set -o nounset -o errexit
 task_lean__incbuild "$@"
 '''
+tools."http:elan".version = "4.4.0"
+tools."http:elan".url = 'https://github.com/leanprover/elan/releases/download/v4.4.0/elan-{{ arch(x64="x86_64",arm64="aarch64") }}-{{ os(macos="apple-darwin",linux="unknown-linux-gnu",windows="pc-windows-msvc") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
 
 [tasks."lean:install"]
 description='''Install Lean shims, one for each executable in lean/bin/.'''
@@ -63,3 +69,5 @@ shift
 set -o nounset -o errexit
 task_lean__install "$@"
 '''
+tools."http:elan".version = "4.4.0"
+tools."http:elan".url = 'https://github.com/leanprover/elan/releases/download/v4.4.0/elan-{{ arch(x64="x86_64",arm64="aarch64") }}-{{ os(macos="apple-darwin",linux="unknown-linux-gnu",windows="pc-windows-msvc") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
