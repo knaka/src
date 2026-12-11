@@ -131,12 +131,12 @@ task_go__test() {
 }
 
 # RPC call from Go frontend to Rust worker. 
-task_go__rpc__greet() {
-  ./mise rs:incbuild rs-worker
-  cd ./cmd/go-frontend/ || return
+task_go__rrpc__greet() {
+  ./mise rs:incbuild rworker
+  cd ./cmd/go-rfrontend/ || return
   go generate ./...
   cd "$OLDPWD" || return
-  sh ./bin/go-run.sh ./cmd/go-frontend/ -- --worker="./.target/debug/rs-worker$EXE_EXT" "$@"
+  sh ./bin/go-run.sh ./cmd/go-rfrontend/ -- --worker="./.target/debug/rworker$EXE_EXT" "$@"
 }
 
 # RPC call from Go frontend to Lean worker.

@@ -269,9 +269,9 @@ for (const message of new Set(validate.errors.map((e) => `${e.instancePath || "/
 process.exit(1);
 '
 
-# [bin_name] Validate the OpenRPC document that a Rust worker prints with its `schema` subcommand against the OpenRPC meta-schema. The worker defaults to rs-worker.
+# [bin_name] Validate the OpenRPC document that a Rust worker prints with its `schema` subcommand against the OpenRPC meta-schema. The worker defaults to rworker.
 task_rs__openrpc__validate() {
-  local bin_name="${1:-rs-worker}"
+  local bin_name="${1:-rworker}"
   local stamp_path="$openrpc_validate_dir_3c1e8a4"/.installed
   # Install the packages again only when the pinned list changes.
   if ! test -r "$stamp_path" || test "$(cat "$stamp_path")" != "$openrpc_validate_pkgs_3c1e8a4"
@@ -293,9 +293,9 @@ task_rs__openrpc__validate() {
   fi
 }
 
-# [--bin=<bin_name>] <method> [<params_json>] Call a method of a Rust worker once, over its `rpc` subcommand, and print the response. Fail if the response is an error. The worker defaults to rs-worker.
+# [--bin=<bin_name>] <method> [<params_json>] Call a method of a Rust worker once, over its `rpc` subcommand, and print the response. Fail if the response is an error. The worker defaults to rworker.
 task_rs__rpc__call() {
-  local bin_name=rs-worker
+  local bin_name=rworker
   OPTIND=1; while getopts _-: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"

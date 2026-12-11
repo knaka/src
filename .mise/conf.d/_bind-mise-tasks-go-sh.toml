@@ -64,11 +64,11 @@ set -o nounset -o errexit
 task_go__test "$@"
 '''
 
-[tasks."go:rpc:greet"]
-description='''RPC call from Go.'''
+[tasks."go:rrpc:greet"]
+description='''RPC call from Go frontend to Rust worker.'''
 run='''
 #!/usr/bin/env sh
-# ./.mise-tasks-go.sh:task_go__rpc__greet
+# ./.mise-tasks-go.sh:task_go__rrpc__greet
 set -- "$PWD" "$@"
 cd "$MISE_PROJECT_ROOT"/"." || exit 1
 set -- _SCRDIR "$PWD" "$@"
@@ -77,11 +77,11 @@ shift 2
 cd "$1" || exit 1
 shift
 set -o nounset -o errexit
-task_go__rpc__greet "$@"
+task_go__rrpc__greet "$@"
 '''
 
 [tasks."go:lrpc:greet"]
-description='''RPC call from Go to Lean worker.'''
+description='''RPC call from Go frontend to Lean worker.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__lrpc__greet

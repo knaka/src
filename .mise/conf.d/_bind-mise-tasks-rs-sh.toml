@@ -145,7 +145,7 @@ task_rs__install "$@"
 '''
 
 [tasks."rs:openrpc:validate"]
-description='''[bin_name] Validate the OpenRPC document that a Rust worker prints with its `schema` subcommand against the OpenRPC meta-schema. The worker defaults to rs-worker.'''
+description='''[bin_name] Validate the OpenRPC document that a Rust worker prints with its `schema` subcommand against the OpenRPC meta-schema. The worker defaults to rworker.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-rs.sh:task_rs__openrpc__validate
@@ -161,7 +161,7 @@ task_rs__openrpc__validate "$@"
 '''
 
 [tasks."rs:rpc:call"]
-description='''[--bin=<bin_name>] <method> [<params_json>] Call a method of a Rust worker once, over its `rpc` subcommand, and print the response. Fail if the response is an error. The worker defaults to rs-worker.'''
+description='''[--bin=<bin_name>] <method> [<params_json>] Call a method of a Rust worker once, over its `rpc` subcommand, and print the response. Fail if the response is an error. The worker defaults to rworker.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-rs.sh:task_rs__rpc__call
