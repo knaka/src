@@ -2,7 +2,7 @@ use std::io;
 
 use clap::{Parser, Subcommand};
 
-use src::greeting::{greet_checked, GreetParams};
+use src::greeting::{greet, Name};
 use src::rpc::{default_concurrency, dispatch, openrpc_document, serve_concurrently};
 
 mod methods;
@@ -38,8 +38,8 @@ fn document() -> serde_json::Value {
 
 fn main() {
     match Cli::parse().command {
-        Commands::Greet { name } => match greet_checked(GreetParams { name }) {
-            Ok(result) => println!("{}", result.message),
+        Commands::Greet { name } => match Name::new(name) {
+            Ok(name) => println!("{}", greet(name.as_str())),
             Err(err) => {
                 eprintln!("Error: {}", err);
                 std::process::exit(1);
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn dispatch_errors() {
-        assert_eq!(dispatch("greet", json!({ "name": "alice" })).unwrap_err().code, 1);
+        assert_eq!(dispatch("greet", json!({ "name": "alice" })).unwrap_err().code, -32602);
         assert_eq!(dispatch("greet", json!({})).unwrap_err().code, -32602);
         assert_eq!(dispatch("greet", json!({ "name": "Alice", "x": 1 })).unwrap_err().code, -32602);
         assert_eq!(dispatch("nope", json!({})).unwrap_err().code, -32601);

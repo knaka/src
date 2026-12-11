@@ -63,7 +63,8 @@ func run(args []string) (err error) {
 		switch {
 		case errs[i] == nil:
 			fmt.Println(results[i].Message)
-		case errors.As(errs[i], &rpcErr) && rpcErr.Code == rworker.GreetErrorNotAcceptedAsAName:
+		// rworker refuses a name it does not accept as it reads the params, as the pattern in the schema says.
+		case errors.As(errs[i], &rpcErr) && rpcErr.Code == stdiorpc.CodeInvalidParams:
 			failed = true
 			fmt.Fprintf(os.Stderr, "%q is not accepted as a name.\n", name)
 		default:

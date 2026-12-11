@@ -1,7 +1,9 @@
-use src::greeting::{greet_checked, GreetError, GreetParams, GreetResult};
+use std::convert::Infallible;
+
 use src::rpc_method;
+use src::rpcgreet::{greet_valid, GreetParams, GreetResult};
 
 rpc_method! {
     /// Greet the given name.
-    greet(GreetParams) -> GreetResult, GreetError = greet_checked;
+    greet(GreetParams) -> GreetResult, Infallible = greet_valid;
 }

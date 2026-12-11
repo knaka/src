@@ -25,13 +25,7 @@
           "$ref": "#/components/schemas/GreetResult"
         }
       },
-      "summary": "Greet the given name.",
-      "errors": [
-        {
-          "code": 1,
-          "message": "Not accepted as a name"
-        }
-      ]
+      "summary": "Greet the given name."
     }
   ],
   "components": {

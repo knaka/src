@@ -35,12 +35,6 @@ type GreetParams struct {
 	Name string `json:"name"`
 }
 
-// The codes of the errors that greet returns, as *stdiorpc.Error.
-const (
-	// Not accepted as a name.
-	GreetErrorNotAcceptedAsAName int64 = 1
-)
-
 // Greet calls greet.
 //
 // Greet the given name.
