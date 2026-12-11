@@ -332,3 +332,7 @@ task_rs__rpc__call() {
 task_rs__foo() {
   ./mise run rs:rpc:call greet '{"name":"Alice"}'
 }
+
+task_rs__test() {
+  mise exec -- cargo test --bin "$@"
+}

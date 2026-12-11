@@ -28,7 +28,7 @@ inventory = "~0.3.25"
 # automod - Rust https://docs.rs/automod/latest/automod/ Takes in every file of a directory as a module, so that adding a file is enough.
 automod = "~1.0.17"
 # “This library provides anyhow::Error, a trait object based error type for easy idiomatic error handling in Rust applications.” // anyhow - Rust https://docs.rs/anyhow/latest/anyhow/
-anyhow = { version = "~1.0.66", features = ["backtrace"] }
+anyhow = { version = "~1.0.99", features = ["backtrace"] }
 # subcommand = "~0.1.2"
 # rustc_version = "0.4.1"
 # rustc_version_runtime = "0.3.0"

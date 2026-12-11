@@ -191,3 +191,19 @@ shift
 set -o nounset -o errexit
 task_rs__foo "$@"
 '''
+
+[tasks."rs:test"]
+description=''''''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-rs.sh:task_rs__test
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-rs.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_rs__test "$@"
+'''
