@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 mod server;
-pub use server::{serve, DISCOVER_METHOD};
+pub use server::{default_concurrency, serve, serve_concurrently, DISCOVER_METHOD};
 
 /// The version of the OpenRPC specification the document follows.
 pub const OPENRPC_VERSION: &str = "1.3.2";

@@ -3,7 +3,7 @@ use std::io;
 use clap::{Parser, Subcommand};
 
 use src::greeting::{greet_checked, GreetError, GreetParams, GreetResult};
-use src::rpc::{openrpc_document, serve};
+use src::rpc::{default_concurrency, openrpc_document, serve_concurrently};
 use src::rpc_methods;
 
 #[derive(Parser)]
@@ -22,8 +22,12 @@ enum Commands {
     },
     /// Print the OpenRPC document of the methods this worker exports
     Schema,
-    /// Serve the methods as JSON-RPC 2.0 over stdin and stdout, framed with Content-Length headers, until stdin ends
-    Rpc,
+    /// Serve the methods as JSON-RPC 2.0 over stdin and stdout, framed with Content-Length headers, until stdin ends. Requests are handled concurrently, and responses may come in another order.
+    Rpc {
+        /// The number of requests to handle at once [default: the number of CPUs]
+        #[arg(long)]
+        concurrency: Option<usize>,
+    },
 }
 
 /// The methods this worker exports over RPC.
@@ -53,8 +57,10 @@ fn main() {
         Commands::Schema => {
             println!("{}", serde_json::to_string_pretty(&document()).unwrap());
         }
-        Commands::Rpc => {
-            if let Err(err) = serve(io::stdin().lock(), io::stdout().lock(), methods::dispatch, &document()) {
+        Commands::Rpc { concurrency } => {
+            let concurrency = concurrency.unwrap_or_else(default_concurrency);
+            // Stdout, not its lock, which cannot be sent to the writing thread. Each response is written in one call.
+            if let Err(err) = serve_concurrently(io::stdin().lock(), io::stdout(), methods::dispatch, &document(), concurrency) {
                 eprintln!("Error: {}", err);
                 std::process::exit(1);
             }
