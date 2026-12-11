@@ -16,7 +16,7 @@ open Lean Lib.Rpc Lib.Greeting
 
 /-- The methods this worker exports over RPC. -/
 def methods : List Method := [
-  method "greet" "Greet the given name." greetChecked
+  totalMethod "greet" "Greet the given name." greetValid
 ]
 
 /-- The OpenRPC document of the methods this worker exports. -/
@@ -28,9 +28,9 @@ def usage : String :=
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["greet"] | ["greet", _] =>
-    match greetChecked { name := args[1]?.getD "World" } with
-    | .ok result =>
-      IO.println result.message
+    match ValidName.ofString? (args[1]?.getD "World") with
+    | .ok name =>
+      IO.println (greetValid { name }).message
       return 0
     | .error err =>
       IO.eprintln s!"Error: {err}"

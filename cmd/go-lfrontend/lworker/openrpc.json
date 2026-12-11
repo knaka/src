@@ -4,14 +4,13 @@
    "result":
    {"schema": {"$ref": "#/components/schemas/GreetResult"}, "name": "result"},
    "params":
-   [{"schema": {"type": "string"},
+   [{"schema": {"type": "string", "pattern": "^[A-Z][a-z]+$"},
      "required": true,
      "name": "name",
      "description":
      "The name to greet: a capital letter followed by one or more lowercase letters."}],
    "paramStructure": "by-name",
-   "name": "greet",
-   "errors": [{"message": "Not accepted as a name", "code": 1}]}],
+   "name": "greet"}],
  "info": {"version": "0.1.0", "title": "lworker"},
  "components":
  {"schemas":

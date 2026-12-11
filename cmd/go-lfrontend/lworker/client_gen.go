@@ -31,14 +31,9 @@ func NewClient(rpc *stdiorpc.Client) *Client {
 // GreetParams are the params of greet.
 type GreetParams struct {
 	// The name to greet: a capital letter followed by one or more lowercase letters.
+	// Pattern: ^[A-Z][a-z]+$
 	Name string `json:"name"`
 }
-
-// The codes of the errors that greet returns, as *stdiorpc.Error.
-const (
-	// Not accepted as a name.
-	GreetErrorNotAcceptedAsAName int64 = 1
-)
 
 // Greet calls greet.
 //

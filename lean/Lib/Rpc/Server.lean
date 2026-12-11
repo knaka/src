@@ -54,6 +54,11 @@ class RpcErrors (ε : Type) where
   specs : List ErrorSpec
   toRpcError : ε → RpcError
 
+/-- The error type of a method that cannot fail. -/
+instance : RpcErrors Empty where
+  specs := []
+  toRpcError err := nomatch err
+
 /-- A method that a worker exports, with its description and its handler. -/
 structure Method where
   name : String
@@ -84,6 +89,11 @@ def method {π ρ ε : Type} [FromJson π] [JsonSchema π] [ToJson ρ] [JsonSche
     match handler params with
     | .ok result => pure (toJson result)
     | .error err => throw (RpcErrors.toRpcError err)
+
+/-- The method `name`, as `method`, whose handler cannot fail once the params have been read. -/
+def totalMethod {π ρ : Type} [FromJson π] [JsonSchema π] [ToJson ρ] [JsonSchema ρ]
+    (name summary : String) (handler : π → ρ) : Method :=
+  method (ε := Empty) name summary fun params => .ok (handler params)
 
 /-- The OpenRPC document of `methods`. -/
 def openrpcDocument (title version : String) (methods : List Method) : Json := Id.run do
