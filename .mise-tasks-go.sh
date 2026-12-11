@@ -129,3 +129,7 @@ task_go__test() {
   fi
   go test "$@"
 }
+
+task_go__rpc__greet() {
+  go run ./cmd/go-frontend/ --worker="./.target/debug/rs-worker$EXE_EXT" "$@"
+}

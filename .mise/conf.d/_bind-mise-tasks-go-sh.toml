@@ -63,3 +63,19 @@ shift
 set -o nounset -o errexit
 task_go__test "$@"
 '''
+
+[tasks."go:rpc:greet"]
+description=''''''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__rpc__greet
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__rpc__greet "$@"
+'''

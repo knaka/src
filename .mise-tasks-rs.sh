@@ -36,7 +36,8 @@ setup_5e1fdfc() {
   fi
   # When listing, the toolchain version specified in `rust-toolchain.toml` is installed automatically and the activity is output to stderr while the toolchain list is printed to stdout.
   rustup toolchain list >/dev/null
-  local cargo_path="$(rustup which cargo)"
+  local cargo_path
+  cargo_path="$(rustup which cargo)"
   export PATH="${cargo_path%/*}:$PATH"
 }
 
