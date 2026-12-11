@@ -19,6 +19,10 @@ prettyplease = "~0.2"
 # list_files_macro = "^0.1.0"
 clap = { version = "~4.5.1", features = ["derive"] }
 regex = "~1.13.2"
+serde = { version = "~1.0.230", features = ["derive"] }
+serde_json = { version = "~1.0.157", features = ["preserve_order"] }
+# schemars - Rust https://docs.rs/schemars/latest/schemars/
+schemars = "~1.2.3"
 # “This library provides anyhow::Error, a trait object based error type for easy idiomatic error handling in Rust applications.” // anyhow - Rust https://docs.rs/anyhow/latest/anyhow/
 anyhow = { version = "~1.0.66", features = ["backtrace"] }
 # subcommand = "~0.1.2"

@@ -240,3 +240,54 @@ task_rs__install() {
     put_shim_e2c48a5
   done
 }
+
+# The npm packages that rs:openrpc:validate runs, pinned to versions known to work together, and where it installs them, apart from the project's own node_modules.
+openrpc_validate_pkgs_3c1e8a4="@open-rpc/meta-schema@1.14.9 @json-schema-tools/meta-schema@1.8.3 ajv@8.20.0 ajv-formats@3.0.1"
+openrpc_validate_dir_3c1e8a4=./.cache/openrpc-validate
+
+# Validate the OpenRPC document read from stdin against the OpenRPC meta-schema. "$1" is the directory the packages are installed in.
+# The OpenRPC meta-schema refers to the JSON Schema meta-schema at https://meta.json-schema.tools, with and without the trailing slash, so it is registered under both. Both name a meta-schema of their own that ajv does not know, hence `validateSchema: false`.
+# shellcheck disable=SC2016 # JavaScript, not to be expanded by the shell.
+openrpc_validate_js_3c1e8a4='
+const { createRequire } = require("module");
+const req = createRequire(require("path").resolve(process.argv[1], "node_modules") + "/");
+const Ajv = req("ajv");
+const addFormats = req("ajv-formats");
+const ajv = new Ajv({ strict: false, allErrors: true, validateSchema: false });
+addFormats(ajv);
+const { $id, ...jsonSchemaMeta } = req("@json-schema-tools/meta-schema").default;
+ajv.addSchema(jsonSchemaMeta, "https://meta.json-schema.tools/");
+ajv.addSchema(jsonSchemaMeta, "https://meta.json-schema.tools");
+const validate = ajv.compile(req("@open-rpc/meta-schema").openrpcDocument);
+if (validate(JSON.parse(require("fs").readFileSync(0, "utf8")))) {
+  process.exit(0);
+}
+for (const message of new Set(validate.errors.map((e) => `${e.instancePath || "/"}: ${e.message}`))) {
+  console.error(message);
+}
+process.exit(1);
+'
+
+# [bin_name] Validate the OpenRPC document that a Rust worker prints with its `schema` subcommand against the OpenRPC meta-schema. The worker defaults to rs-worker.
+task_rs__openrpc__validate() {
+  local bin_name="${1:-rs-worker}"
+  local stamp_path="$openrpc_validate_dir_3c1e8a4"/.installed
+  # Install the packages again only when the pinned list changes.
+  if ! test -r "$stamp_path" || test "$(cat "$stamp_path")" != "$openrpc_validate_pkgs_3c1e8a4"
+  then
+    mkdir -p "$openrpc_validate_dir_3c1e8a4"
+    # shellcheck disable=SC2086 # Split the list into the package arguments.
+    ./mise exec -- npm install --silent --no-audit --no-fund --prefix "$openrpc_validate_dir_3c1e8a4" $openrpc_validate_pkgs_3c1e8a4 || return
+    printf "%s\n" "$openrpc_validate_pkgs_3c1e8a4" >"$stamp_path"
+  fi
+  task_rs__incbuild "$bin_name" || return
+  local doc
+  doc="$(./.target/debug/"$bin_name$EXE_EXT" schema)" || return
+  if printf "%s\n" "$doc" | ./mise exec -- node --eval "$openrpc_validate_js_3c1e8a4" "$openrpc_validate_dir_3c1e8a4"
+  then
+    echo "$bin_name: the OpenRPC document is valid." >&2
+  else
+    echo "$bin_name: the OpenRPC document is invalid." >&2
+    return 1
+  fi
+}

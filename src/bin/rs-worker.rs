@@ -1,7 +1,8 @@
 use clap::{Parser, Subcommand};
-use regex::Regex;
 
-use src::greeting::greet;
+use src::greeting::{greet_checked, GreetError, GreetParams, GreetResult};
+use src::rpc::openrpc_document;
+use src::rpc_methods;
 
 #[derive(Parser)]
 struct Cli {
@@ -17,20 +18,58 @@ enum Commands {
         #[arg(default_value = "World")]
         name: String,
     },
+    /// Print the OpenRPC document of the methods this worker exports
+    Schema,
 }
 
-/// The pattern a name must match as a whole.
-const NAME_PATTERN: &str = "^[A-Z][a-z]+$";
+/// The methods this worker exports over RPC.
+mod methods {
+    use super::*;
+
+    rpc_methods! {
+        /// Greet the given name.
+        greet(GreetParams) -> GreetResult, GreetError = greet_checked;
+    }
+}
 
 fn main() {
     match Cli::parse().command {
-        Commands::Greet { name } => {
-            let name_re = Regex::new(NAME_PATTERN).unwrap();
-            if !name_re.is_match(&name) {
-                eprintln!("Error: {:?} is not accepted as a name: it must match /{}/", name, NAME_PATTERN);
+        Commands::Greet { name } => match greet_checked(GreetParams { name }) {
+            Ok(result) => println!("{}", result.message),
+            Err(err) => {
+                eprintln!("Error: {}", err);
                 std::process::exit(1);
             }
-            println!("{}", greet(&name));
+        },
+        Commands::Schema => {
+            let document = openrpc_document(
+                env!("CARGO_BIN_NAME"),
+                env!("CARGO_PKG_VERSION"),
+                methods::openrpc_methods,
+            );
+            println!("{}", serde_json::to_string_pretty(&document).unwrap());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::methods::dispatch;
+    use serde_json::json;
+
+    #[test]
+    fn dispatch_greet() {
+        assert_eq!(
+            dispatch("greet", json!({ "name": "Alice" })).unwrap(),
+            json!({ "message": "Hello, Alice!" })
+        );
+    }
+
+    #[test]
+    fn dispatch_errors() {
+        assert_eq!(dispatch("greet", json!({ "name": "alice" })).unwrap_err().code, 1);
+        assert_eq!(dispatch("greet", json!({})).unwrap_err().code, -32602);
+        assert_eq!(dispatch("greet", json!({ "name": "Alice", "x": 1 })).unwrap_err().code, -32602);
+        assert_eq!(dispatch("nope", json!({})).unwrap_err().code, -32601);
     }
 }
