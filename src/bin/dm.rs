@@ -37,7 +37,7 @@ fn dump_file(input_stream: impl Read, writer: &mut dyn Write, colored: bool) -> 
             .map(|byte| format!("{byte:02X}"))
             .collect::<Vec<_>>()
             .join(" ");
-        let ascii = line
+        let asciis = line
             .iter()
             .map(|&byte| {
                 if byte.is_ascii_graphic() {
@@ -51,7 +51,7 @@ fn dump_file(input_stream: impl Read, writer: &mut dyn Write, colored: bool) -> 
         let padding = " ".repeat(BYTES_PER_LINE - line.len());
         writeln!(
             writer,
-            "{addr:08X} | {hexes:<HEXES_WIDTH$} | {ascii}{padding}"
+            "{addr:08X} | {hexes:<HEXES_WIDTH$} | {asciis}{padding}"
         )?;
     }
     Ok(())
