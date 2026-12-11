@@ -37,7 +37,6 @@ anyhow = { version = "~1.0.99", features = ["backtrace"] }
 # ctor - crates.io: Rust Package Registry https://crates.io/crates/ctor
 # ctor = "~0.2.8"
 # termcolor = "~1.1.3"
-atty = "~0.2.14"
 # wasm-bindgen = "0.2.84"
 # The `console_error_panic_hook` crate provides better debugging of panics by
 # logging them with `console.error`. This is great for development, but requires

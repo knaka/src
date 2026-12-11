@@ -334,5 +334,5 @@ task_rs__foo() {
 }
 
 task_rs__test() {
-  mise exec -- cargo test --bin "$@"
+  ./mise exec -- cargo test --bin "$@"
 }

@@ -1,6 +1,6 @@
 use std::env::set_var;
 use std::fs::File;
-use std::io::{self, BufReader, Read, Write};
+use std::io::{self, BufReader, IsTerminal, Read, Write};
 
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -11,45 +11,55 @@ const CH_NOT_PRINTABLE: char = '.';
 const ESC_SEQ_RED: &str = "\x1b[31m";
 const ESC_SEQ_RESET: &str = "\x1b[0m";
 
+/// The width of the hexadecimal column: two digits for each byte, with a space between.
+const HEXES_WIDTH: usize = BYTES_PER_LINE * 3 - 1;
+
 fn dump_file(input_stream: impl Read, writer: &mut dyn Write, colored: bool) -> Result<()> {
     let mut reader = BufReader::new(input_stream);
-    let mut buf = vec![0; BYTES_PER_LINE];
-    let mut addr = 0;
-    loop {
-        let bytes_read = reader.read(&mut buf)?;
-        if bytes_read == 0 {
+    let mut line = Vec::with_capacity(BYTES_PER_LINE);
+    let not_printable = if colored {
+        format!("{ESC_SEQ_RED}{CH_NOT_PRINTABLE}{ESC_SEQ_RESET}")
+    } else {
+        CH_NOT_PRINTABLE.to_string()
+    };
+    for addr in (0..).step_by(BYTES_PER_LINE) {
+        line.clear();
+        // Read up to a full line, as a single read() may return fewer bytes before the end, such as from a pipe.
+        reader
+            .by_ref()
+            .take(BYTES_PER_LINE as u64)
+            .read_to_end(&mut line)?;
+        if line.is_empty() {
             break;
         }
-        let mut hexes = Vec::new();
-        let mut readable = String::new();
-        for i in 0..BYTES_PER_LINE {
-            if i < bytes_read {
-                hexes.push(format!("{:02X}", buf[i]));
-                if buf[i].is_ascii_graphic() {
-                    readable.push(buf[i] as char);
+        let hexes = line
+            .iter()
+            .map(|byte| format!("{byte:02X}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let ascii = line
+            .iter()
+            .map(|&byte| {
+                if byte.is_ascii_graphic() {
+                    char::from(byte).to_string()
                 } else {
-                    if colored {
-                        readable.push_str(ESC_SEQ_RED);
-                        readable.push(CH_NOT_PRINTABLE);
-                        readable.push_str(ESC_SEQ_RESET);
-                    } else {
-                        readable.push(CH_NOT_PRINTABLE);
-                    }
+                    not_printable.clone()
                 }
-            } else {
-                hexes.push("  ".to_string());
-                readable.push(' ');
-            }
-        }
-        writeln!(writer, "{:08X} | {} | {}", addr, hexes.join(" "), readable)?;
-        addr += BYTES_PER_LINE;
+            })
+            .collect::<String>();
+        // Padded apart, as the width in a format would count the characters of the escape sequences, which take no room on the screen.
+        let padding = " ".repeat(BYTES_PER_LINE - line.len());
+        writeln!(
+            writer,
+            "{addr:08X} | {hexes:<HEXES_WIDTH$} | {ascii}{padding}"
+        )?;
     }
     Ok(())
 }
 
 const STDIN_FILENAME: &str = "-";
 
-/// What dm_entry reads, writes and how, given by main, or by the tests.
+/// What `dm_entry` reads, writes and how, given by `main`, or by the tests.
 struct DmParams<'a> {
     stdin: &'a mut dyn Read,
     stdout: &'a mut dyn Write,
@@ -73,7 +83,7 @@ fn dm_entry(params: DmParams) -> Result<()> {
         let input: &mut dyn Read = if file == STDIN_FILENAME {
             &mut *params.stdin
         } else {
-            opened_file = File::open(&file).context("8493036")?;
+            opened_file = File::open(file).context("8493036")?;
             &mut opened_file
         };
         dump_file(input, params.stdout, params.colored)?;
@@ -97,7 +107,7 @@ fn main() -> Result<()> {
     match dm_entry(DmParams {
         stdin: &mut io::stdin().lock(),
         stdout: &mut io::stdout().lock(),
-        colored: atty::is(atty::Stream::Stdout),
+        colored: io::stdout().is_terminal(),
         _verbose: cmdline.verbose,
         files: cmdline.files,
     }) {
@@ -117,14 +127,13 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
-    fn dump(stdin: &[u8], colored: bool, files: &[&str]) -> Result<String> {
-        let mut stdin = stdin;
+    fn dump(mut stdin: &[u8], colored: bool, files: &[&str]) -> Result<String> {
         let mut stdout = Vec::new();
         dm_entry(DmParams {
             stdin: &mut stdin,
             stdout: &mut stdout,
             colored,
-            files: files.iter().map(|file| file.to_string()).collect(),
+            files: files.iter().map(ToString::to_string).collect(),
             _verbose: true,
         })?;
         Ok(String::from_utf8(stdout)?)
@@ -142,6 +151,36 @@ mod tests {
     fn breaks_lines_every_16_bytes() {
         assert_eq!(
             dump(b"0123456789abcdefg", false, &["-"]).unwrap(),
+            concat!(
+                "00000000 | 30 31 32 33 34 35 36 37 38 39 61 62 63 64 65 66 | 0123456789abcdef\n",
+                "00000010 | 67                                              | g               \n",
+            ),
+        );
+    }
+
+    /// A reader that gives one byte at each read(), as a slow pipe may.
+    struct Trickle<'a>(&'a [u8]);
+
+    impl Read for Trickle<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            let Some((&first, rest)) = self.0.split_first() else {
+                return Ok(0);
+            };
+            if buf.is_empty() {
+                return Ok(0);
+            }
+            buf[0] = first;
+            self.0 = rest;
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn fills_lines_from_short_reads() {
+        let mut stdout = Vec::new();
+        dump_file(Trickle(b"0123456789abcdefg"), &mut stdout, false).unwrap();
+        assert_eq!(
+            String::from_utf8(stdout).unwrap(),
             concat!(
                 "00000000 | 30 31 32 33 34 35 36 37 38 39 61 62 63 64 65 66 | 0123456789abcdef\n",
                 "00000010 | 67                                              | g               \n",
