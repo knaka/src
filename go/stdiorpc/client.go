@@ -1,6 +1,6 @@
-// Package stdiorpc calls a worker, a child process that serves JSON-RPC 2.0 over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes.
+// Package stdiorpc speaks JSON-RPC 2.0 between a frontend and a worker, a child process that serves it over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes.
 //
-// Calls can be made concurrently: they are told apart by their request IDs, so the worker may answer them in any order.
+// Client is the frontend's side: calls can be made concurrently, as they are told apart by their request IDs, so the worker may answer them in any order. Server is the worker's side: it handles requests concurrently and describes its methods, declared with NewMethod, in an OpenRPC document generated from their Go types.
 package stdiorpc
 
 import (
@@ -207,8 +207,12 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
-			if errors.Is(err, io.EOF) && atStart && line == "" {
-				return nil, io.EOF
+			if errors.Is(err, io.EOF) {
+				if atStart && line == "" {
+					return nil, io.EOF
+				}
+				// Not io.EOF, which would be taken for the input ending between messages.
+				err = io.ErrUnexpectedEOF
 			}
 			return nil, fmt.Errorf("reading the headers: %w", err)
 		}
@@ -233,6 +237,10 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 	}
 	body := make([]byte, length)
 	if _, err := io.ReadFull(r, body); err != nil {
+		if errors.Is(err, io.EOF) {
+			// ReadFull tells io.EOF when no byte was read, but the message has started.
+			err = io.ErrUnexpectedEOF
+		}
 		return nil, fmt.Errorf("reading the body: %w", err)
 	}
 	return body, nil

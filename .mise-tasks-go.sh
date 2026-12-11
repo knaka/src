@@ -42,7 +42,8 @@ task_go__incbuild() {
   local name
   for name in "$@"
   do
-    incbuild ${force_opt-} "$go_bin_dir_path"/"$name$EXE_EXT" ./cmd/"$name" -- _ || return
+    # ./go holds the packages that the commands share, such as go/stdiorpc, and go.mod and go.sum the versions of the modules they depend on.
+    incbuild ${force_opt-} "$go_bin_dir_path"/"$name$EXE_EXT" ./cmd/"$name" ./go go.mod go.sum -- _ || return
   done
 }
 
