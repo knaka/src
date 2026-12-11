@@ -140,6 +140,38 @@ task_go__rrpc__greet() {
   sh ./bin/go-run.sh ./cmd/go-rfrontend/ -- --worker="./.target/debug/rworker$EXE_EXT" "$@"
 }
 
+# The Rust library as a static library for cgo, built in a target directory of its own so as not to be rebuilt in turn with the library that the Rust binaries link in.
+rslib_path_8e2c5d1=./.target/cgo/debug/libsrc.a
+
+# Build the Rust library as a static library for cgo, .target/cgo/debug/libsrc.a, and write its C header, cmd-sandbox/cgreet/greeting.h. Each is left as it is if it is up to date.
+task_go__rslib() {
+  ./mise exec -- cargo rustc --quiet --lib --crate-type staticlib --target-dir ./.target/cgo || return
+  local header_path=./cmd-sandbox/cgreet/greeting.h
+  _() {
+    ./mise exec -- cbindgen --quiet --config ./cmd-sandbox/cgreet/cbindgen.toml --output "$header_path" .
+  }
+  # Not every time, as a newer header would make go:cgreet build again.
+  incbuild "$header_path" ./src Cargo.toml ./cmd-sandbox/cgreet/cbindgen.toml -- _
+}
+
+# [--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C interface.
+task_go__cgreet() {
+  task_go__rslib || return
+  local go_bin_path=./.build/go/cgreet"$EXE_EXT"
+  _() {
+    ./mise exec -- go build -o "$go_bin_path" ./cmd-sandbox/cgreet
+  }
+  # Relinked when the library changes, which go build does not see.
+  incbuild "$go_bin_path" ./cmd-sandbox/cgreet "$rslib_path_8e2c5d1" -- _ || return
+  "$go_bin_path" "$@"
+}
+
+# Run the tests of cgreet, which calls the Rust library through cgo.
+task_go__cgreet__test() {
+  task_go__rslib || return
+  ./mise exec -- go test "$@" ./cmd-sandbox/cgreet
+}
+
 # RPC call from Go frontend to Lean worker.
 task_go__lrpc__greet() {
   ./mise lean:incbuild lworker

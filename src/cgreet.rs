@@ -1,15 +1,6 @@
 //! `greeting` for C, and for whatever calls C functions, such as Go through cgo. Strings are NUL-terminated UTF-8.
 //!
-//! ```c
-//! #include <stdbool.h>
-//!
-//! // Return a greeting to name, whatever it is, to be freed with greeting_free; NULL if name is NULL or not UTF-8.
-//! char *greeting_greet(const char *name);
-//! // Whether name is accepted as a name; false if it is NULL or not UTF-8.
-//! bool greeting_is_valid_name(const char *name);
-//! // Free a string that this library returned. Does nothing for NULL.
-//! void greeting_free(char *s);
-//! ```
+//! The task go:rslib writes the C declarations of the functions to cmd-sandbox/cgreet/greeting.h with cbindgen, from the signatures and the doc comments here.
 //!
 //! The functions are exported only from a library built as a staticlib or a cdylib.
 

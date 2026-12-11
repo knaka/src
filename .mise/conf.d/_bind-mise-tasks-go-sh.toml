@@ -80,6 +80,54 @@ set -o nounset -o errexit
 task_go__rrpc__greet "$@"
 '''
 
+[tasks."go:rslib"]
+description='''Build the Rust library as a static library for cgo, .target/cgo/debug/libsrc.a, and write its C header, cmd-sandbox/cgreet/greeting.h. Each is left as it is if it is up to date.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__rslib
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__rslib "$@"
+'''
+
+[tasks."go:cgreet"]
+description='''[--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C interface.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__cgreet
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__cgreet "$@"
+'''
+
+[tasks."go:cgreet:test"]
+description='''Run the tests of cgreet, which calls the Rust library through cgo.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__cgreet__test
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__cgreet__test "$@"
+'''
+
 [tasks."go:lrpc:greet"]
 description='''RPC call from Go frontend to Lean worker.'''
 run='''
