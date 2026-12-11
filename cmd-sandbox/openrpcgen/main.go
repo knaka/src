@@ -6,6 +6,8 @@
 //	    Run the worker with its `schema` subcommand and write the OpenRPC document it prints to <file>.
 //	openrpcgen client -schema <file> -package <name> -o <file>
 //	    Generate the client from the OpenRPC document in -schema.
+//	openrpcgen id -schema <file> [-length <n>] [-canonical]
+//	    Print the protocol ID of the OpenRPC document in -schema ("-" for the standard input): a hash of the methods and schemas without descriptions and other annotations, and without info. Workers that speak the same protocol have the same ID, whatever their titles and versions are.
 //
 // Only the part of JSON Schema that the workers' generators emit is turned into Go types: objects, scalars, arrays, $ref, and nullable types. Anything else becomes json.RawMessage.
 package main
@@ -33,13 +35,15 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: openrpcgen schema|client [flags]")
+		return errors.New("usage: openrpcgen schema|client|id [flags]")
 	}
 	switch args[0] {
 	case "schema":
 		return runSchema(args[1:])
 	case "client":
 		return runClient(args[1:])
+	case "id":
+		return runID(args[1:])
 	default:
 		return fmt.Errorf("unknown subcommand: %s", args[0])
 	}
