@@ -65,7 +65,7 @@ task_go__test "$@"
 '''
 
 [tasks."go:rpc:greet"]
-description=''''''
+description='''RPC call from Go.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__rpc__greet

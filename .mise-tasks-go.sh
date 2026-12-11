@@ -130,6 +130,11 @@ task_go__test() {
   go test "$@"
 }
 
+# RPC call from Go. 
 task_go__rpc__greet() {
-  go run ./cmd/go-frontend/ --worker="./.target/debug/rs-worker$EXE_EXT" "$@"
+  ./mise rs:incbuild rs-worker
+  cd ./cmd/go-frontend/ || return
+  go generate ./...
+  cd "$OLDPWD" || return
+  sh ./bin/go-run.sh ./cmd/go-frontend/ -- --worker="./.target/debug/rs-worker$EXE_EXT" "$@"
 }
