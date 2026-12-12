@@ -65,8 +65,15 @@ name = "rs-glibfrontend"
 path = "src/rs-glibfrontend/main.rs"
 required-features = ["gworker-lib"]
 
+# Calls go/gmast as rgmast does, through bindings that cabigen generates, which go:rfront:gen:run builds into .build/go/libgmastcabi.a, and so is built only with the feature "gmastgen".
+[[bin]]
+name = "rgmastgen"
+path = "src/rgmastgen/main.rs"
+required-features = ["gmastgen"]
+
 [features]
 gmast = []
+gmastgen = []
 gworker-lib = []
 
 # [lib]

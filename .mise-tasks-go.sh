@@ -207,3 +207,26 @@ task_go__rfront__run() {
   ./mise exec -- cargo rustc --quiet --bin rgmast --features gmast -- -L native="$PWD"/"${gmast_lib_path_5b7e3a2%/*}" || return
   "$rs_bin_path" "$@"
 }
+
+# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through bindings that cabigen generates from the source of go/gmast: the C interface, cmd-sandbox/gmastcabi/, and the Rust wrapper, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or cabigen changes.
+task_go__rfront__gen__run() {
+  local cabi_dir_path=./cmd-sandbox/gmastcabi
+  local rs_gen_path=./src/rgmastgen/gmast_gen.rs
+  _() {
+    ./mise exec -- go run ./cmd-sandbox/cabigen -pkg ./go/gmast -go-out "$cabi_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
+  }
+  incbuild "$cabi_dir_path"/main.go ./go/gmast ./cmd-sandbox/cabigen -- _ || return
+  local lib_path=./.build/go/libgmastcabi.a
+  _() {
+    ./mise exec -- go build -buildmode=c-archive -o "$lib_path" "$cabi_dir_path"
+  }
+  incbuild "$lib_path" ./go/gmast "$cabi_dir_path" go.mod go.sum -- _ || return
+  local rs_bin_path=./.target/debug/rgmastgen"$EXE_EXT"
+  # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes, as in go:rfront:run.
+  _() {
+    rm -f "$rs_bin_path"
+  }
+  incbuild "$rs_bin_path" "$lib_path" -- _ || return
+  ./mise exec -- cargo rustc --quiet --bin rgmastgen --features gmastgen -- -L native="$PWD"/"${lib_path%/*}" || return
+  "$rs_bin_path" "$@"
+}
