@@ -26,6 +26,30 @@ Usage: task [--env=MISE_ENV] [--env="ENV_VAR=VAL"] <task> [args...]
 EOF
 }
 
+strgsub_93d9cfe() {
+  local result=
+  local s="$1"
+  local from="$2"
+  test -z "$from" && result_db1c0eb="$s" && return
+  local to="$3"
+  while test -n "$s"
+  do
+    local left="${s%%"$from"*}"
+    test "$left" = "$s" && result="$result$s" && break
+    result="$result$left$to"
+    s="${s#*"$from"}"
+  done
+  # shellcheck disable=SC2034
+  result_db1c0eb="$result"
+}
+
+strgsub() {
+  local var_name_d99288a=
+  test "${1-}" = "-v" && var_name_d99288a="$2" && shift 2
+  strgsub_93d9cfe "$@"
+  eval "$var_name_d99288a=\$result_db1c0eb"
+}
+
 task() {
   local show_help=false
   OPTIND=1; while getopts _-:E: OPT
@@ -113,6 +137,8 @@ task() {
     (*)
       local task="$1"
       shift
+      task="${task#task_}"
+      strgsub -v task "$task" __ :
       set -- run "$task" -- "$@"
       exec "$APPDIR"/mise "$@"
       ;;
