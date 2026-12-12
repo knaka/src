@@ -16,7 +16,7 @@ func generateFrom(t *testing.T, doc string) string {
 		t.Fatal(err)
 	}
 	g := &generator{doc: &d, buf: &bytes.Buffer{}}
-	src, err := g.generate("openrpc.json", "client", "example.com/rpcworker")
+	src, err := g.generate("openrpc.json", "client", "example.com/crosscall")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestGenerateAStreamingMethod(t *testing.T) {
 	for _, want := range []string{
 		"\t\"iter\"\n",
 		"func (c *Client) Greet(ctx context.Context, params GreetParams) iter.Seq2[GreetResult, error] {",
-		`return rpcworker.CallStream[GreetResult](ctx, c.RPC, "greet", params)`,
+		`return crosscall.CallStream[GreetResult](ctx, c.RPC, "greet", params)`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("the client lacks %q:\n%s", want, src)

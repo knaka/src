@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	"github.com/knaka/src/cmd/go-lfrontend/lworker"
-	"github.com/knaka/src/go/rpcworker"
+	"github.com/knaka/src/go/crosscall"
 )
 
 func main() {
@@ -35,7 +35,7 @@ func run(args []string) (err error) {
 	if len(names) == 0 {
 		names = []string{"World"}
 	}
-	rpc, err := rpcworker.Start(*workerPath, "rpc")
+	rpc, err := crosscall.Start(*workerPath, "rpc")
 	if err != nil {
 		return err
 	}
@@ -59,12 +59,12 @@ func run(args []string) (err error) {
 
 	failed := false
 	for i, name := range names {
-		var rpcErr *rpcworker.Error
+		var rpcErr *crosscall.Error
 		switch {
 		case errs[i] == nil:
 			fmt.Println(results[i].Message)
 		// lworker refuses a name it does not accept as it reads the params, as the pattern in the schema says.
-		case errors.As(errs[i], &rpcErr) && rpcErr.Code == rpcworker.CodeInvalidParams:
+		case errors.As(errs[i], &rpcErr) && rpcErr.Code == crosscall.CodeInvalidParams:
 			failed = true
 			fmt.Fprintf(os.Stderr, "%q is not accepted as a name.\n", name)
 		default:

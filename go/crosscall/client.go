@@ -1,7 +1,9 @@
-// Package rpcworker speaks JSON-RPC 2.0 between a frontend and a worker, a child process that serves it over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes.
+// Package crosscall calls functions across the boundary of a process or a language, between a frontend and a worker it owns, as if they were its own: the calls go as JSON-RPC 2.0 messages, which the frontend's client, generated from the worker's OpenRPC document, hides.
+//
+// The worker is a child process that serves the calls over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes. Or it is linked into the frontend as a library, and handles each message in a function call (Server.Handle).
 //
 // Client is the frontend's side: calls can be made concurrently, as they are told apart by their request IDs, so the worker may answer them in any order. CallStream takes the items of a streaming method, which come before its response as notifications. Server is the worker's side: it handles requests concurrently and describes its methods, declared with NewMethod and NewStreamMethod, in an OpenRPC document generated from their Go types.
-package rpcworker
+package crosscall
 
 import (
 	"bufio"
@@ -33,7 +35,7 @@ func (e *Error) Error() string {
 }
 
 // ErrClosed is returned by calls made after the connection to the worker has ended.
-var ErrClosed = errors.New("rpcworker: the connection to the worker has ended")
+var ErrClosed = errors.New("crosscall: the connection to the worker has ended")
 
 type request struct {
 	JSONRPC string `json:"jsonrpc"`
@@ -249,7 +251,7 @@ func CallStream[I any](ctx context.Context, c *Client, method string, params any
 			for _, raw := range items {
 				var item I
 				if err := json.Unmarshal(raw, &item); err != nil {
-					yield(zero, fmt.Errorf("rpcworker: an item of %s: %w", method, err))
+					yield(zero, fmt.Errorf("crosscall: an item of %s: %w", method, err))
 					return
 				}
 				count++
@@ -270,11 +272,11 @@ func CallStream[I any](ctx context.Context, c *Client, method string, params any
 			}
 			var result StreamResult
 			if err := json.Unmarshal(resp.Result, &result); err != nil {
-				yield(zero, fmt.Errorf("rpcworker: the result of %s: %w", method, err))
+				yield(zero, fmt.Errorf("crosscall: the result of %s: %w", method, err))
 				return
 			}
 			if result.Count != count {
-				yield(zero, fmt.Errorf("rpcworker: %d items of %s have come, but the worker tells it has sent %d", count, method, result.Count))
+				yield(zero, fmt.Errorf("crosscall: %d items of %s have come, but the worker tells it has sent %d", count, method, result.Count))
 			}
 			return
 		}

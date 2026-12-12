@@ -1,4 +1,4 @@
-package rpcworker
+package crosscall
 
 import (
 	"bufio"

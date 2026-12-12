@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/knaka/src/go/rpcworker"
+	"github.com/knaka/src/go/crosscall"
 )
 
 func TestNamePatternTagAgrees(t *testing.T) {
@@ -23,7 +23,7 @@ func TestGreetChecked(t *testing.T) {
 	}
 	for _, name := range []string{"alice", "A", "ALICE", "Al1ce", "Élise", "xAlice", ""} {
 		_, err := greetChecked(context.Background(), GreetParams{Name: name})
-		var rpcErr *rpcworker.Error
+		var rpcErr *crosscall.Error
 		if !errors.As(err, &rpcErr) || rpcErr.Code != errInvalidName.Code {
 			t.Errorf("greetChecked(%q) = %v, want the invalid name error", name, err)
 		}
@@ -54,7 +54,7 @@ func TestGreetEach(t *testing.T) {
 
 func TestGreetEachStopsAtAnInvalidName(t *testing.T) {
 	messages, err := collect("Alice", "bob", "Carol")
-	var rpcErr *rpcworker.Error
+	var rpcErr *crosscall.Error
 	if !reflect.DeepEqual(messages, []string{"Hello, Alice!"}) || !errors.As(err, &rpcErr) || rpcErr.Code != errInvalidName.Code {
 		t.Errorf("greetEach(Alice, bob, Carol) = %q, %v, want one greeting and the invalid name error", messages, err)
 	}

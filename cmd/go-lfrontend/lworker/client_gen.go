@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/knaka/src/go/rpcworker"
+	"github.com/knaka/src/go/crosscall"
 )
 
 var _ json.RawMessage
@@ -20,11 +20,11 @@ type GreetResult struct {
 
 // Client calls the methods of lworker.
 type Client struct {
-	RPC *rpcworker.Client
+	RPC *crosscall.Client
 }
 
 // NewClient returns a client that calls the methods over rpc.
-func NewClient(rpc *rpcworker.Client) *Client {
+func NewClient(rpc *crosscall.Client) *Client {
 	return &Client{RPC: rpc}
 }
 

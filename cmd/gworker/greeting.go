@@ -7,7 +7,7 @@ import (
 	"iter"
 	"regexp"
 
-	"github.com/knaka/src/go/rpcworker"
+	"github.com/knaka/src/go/crosscall"
 )
 
 // greet returns a greeting to name.
@@ -34,12 +34,12 @@ type GreetResult struct {
 func (GreetResult) SchemaDescription() string { return "The result of greet." }
 
 // The errors of greet.
-var errInvalidName = rpcworker.ErrorSpec{Code: 1, Message: "Not accepted as a name"}
+var errInvalidName = crosscall.ErrorSpec{Code: 1, Message: "Not accepted as a name"}
 
 // invalidNameError is the error for a name that does not match namePattern.
-func invalidNameError(name string) *rpcworker.Error {
+func invalidNameError(name string) *crosscall.Error {
 	data, _ := json.Marshal(fmt.Sprintf("%q is not accepted as a name: it must match /%s/", name, namePattern))
-	return &rpcworker.Error{Code: errInvalidName.Code, Message: errInvalidName.Message, Data: data}
+	return &crosscall.Error{Code: errInvalidName.Code, Message: errInvalidName.Message, Data: data}
 }
 
 // greetChecked returns a greeting to params.Name, which must match namePattern.

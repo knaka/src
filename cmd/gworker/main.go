@@ -22,20 +22,20 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/knaka/src/go/rpcworker"
+	"github.com/knaka/src/go/crosscall"
 )
 
 const version = "0.1.0"
 
 // methods are the methods this worker exports over RPC.
-var methods = []rpcworker.Method{
-	rpcworker.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
-	rpcworker.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
+var methods = []crosscall.Method{
+	crosscall.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
+	crosscall.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
 }
 
 // newServer returns the server of the methods, for `gworker rpc` and for the frontends that link the worker in as a library, through clib.go.
-func newServer() (*rpcworker.Server, error) {
-	return rpcworker.NewServer("gworker", version, methods...)
+func newServer() (*crosscall.Server, error) {
+	return crosscall.NewServer("gworker", version, methods...)
 }
 
 func main() {
@@ -47,9 +47,9 @@ func main() {
 
 const usage = "usage: gworker greet [<name>...] | gworker schema | gworker rpc [--concurrency=<n>]"
 
-// cliError turns err into the error to show on the command line: the detail of a *rpcworker.Error, if it has one.
+// cliError turns err into the error to show on the command line: the detail of a *crosscall.Error, if it has one.
 func cliError(err error) error {
-	var rpcErr *rpcworker.Error
+	var rpcErr *crosscall.Error
 	if errors.As(err, &rpcErr) {
 		var detail string
 		if json.Unmarshal(rpcErr.Data, &detail) == nil {
