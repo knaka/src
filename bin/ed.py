@@ -76,21 +76,24 @@ def prompt_confirm(message: str, default: str = "n") -> bool:
   print(response, file=sys.stderr)
   return response in ("y", "yes")
 
+DOC_ROOT: Final = HOME / "MyDrive" / "doc"
+SRC_ROOT: Final = HOME / "repos" / "github.com" / "knaka" / "src"
+AYUTAYAWEB_ROOT: Final = HOME / "repos" / "github.com" / "knaka" / "ayutayaweb"
+AYUTAYASVC_ROOT: Final = HOME / "repos" / "github.com" / "knaka" / "ayutayasvc"
+
+# The directories that are opened without asking for confirmation, as they are meant to be opened as they are.
+KNOWN_ROOTS: Final = (SRC_ROOT, DOC_ROOT, AYUTAYAWEB_ROOT, AYUTAYASVC_ROOT)
+
 def make_workspace(arg: Path) -> Path | None:
   """Create a .code-workspace file for the directory and return its path."""
   color = subcolor = None
 
-  doc_root = HOME / "MyDrive" / "doc"
-  src_root = HOME / "repos" / "github.com" / "knaka" / "src"
-  ayutayaweb_root = HOME / "repos" / "github.com" / "knaka" / "ayutayaweb"
-  ayutayasvc_root = HOME / "repos" / "github.com" / "knaka" / "ayutayasvc"
-
   # (prefix_or_exact_path, color, subcolor_or_None)
   rules: list[tuple[Path, str, str | None]] = [
-    (src_root,         BBLUE, None),
-    (doc_root,         BYELLOW, None),
-    (ayutayaweb_root,  BGREEN, None),
-    (ayutayasvc_root,  BMAGENTA, None),
+    (SRC_ROOT,         BBLUE, None),
+    (DOC_ROOT,         BYELLOW, None),
+    (AYUTAYAWEB_ROOT,  BGREEN, None),
+    (AYUTAYASVC_ROOT,  BMAGENTA, None),
   ]
 
   for prefix, c, sc in rules:
@@ -180,11 +183,12 @@ def edit(
     if arg.exists():
       if arg.is_dir():
         # Directory
-        if not dir:
+        real = arg.resolve()
+        # Compared resolved, as real is, in case a root is reached through a symbolic link.
+        if not dir and real not in {root.resolve() for root in KNOWN_ROOTS}:
           print(f"{arg} is a directory. ", end="", file=sys.stderr)
           if not prompt_confirm("Open?", "n"):
             sys.exit(0)
-        real = arg.resolve()
         ws = make_workspace(real)
         to_open.append(ws if ws is not None else real)
 
