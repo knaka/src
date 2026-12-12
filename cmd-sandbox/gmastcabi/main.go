@@ -24,6 +24,7 @@ import (
 	lib "github.com/knaka/src/go/gmast"
 )
 
+// Keep the imports used, whatever is bound.
 var (
 	_ = fmt.Sprint
 	_ cgo.Handle

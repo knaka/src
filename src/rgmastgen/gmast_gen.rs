@@ -109,6 +109,7 @@ pub fn new(path: &str) -> Result<Document, Error> {
     unsafe { take_error(err) }?;
     Ok(Document::from_handle(out0))
 }
+
 /// A handle of the Go value Document, released when it is dropped. Neither Send nor Sync, as the Go value is not known to be safe to share.
 pub struct Document {
     handle: usize,

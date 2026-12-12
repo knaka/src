@@ -4,7 +4,7 @@
 //
 // Usage:
 //
-//	crossbind-go -pkg <pattern> -prefix <prefix> -go-out <file> -rust-out <file> -link <name>
+//	crossbind-go --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file> --rust-binding-file <file> [--rust-binding-link <name>]
 //
 // The package is read from its source and type-checked, without being built or run: the C export has to exist when the archive is built, and reflection cannot list the functions of a package anyway.
 //
@@ -27,6 +27,7 @@ import (
 	"go/types"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -42,45 +43,63 @@ func main() {
 
 func run(args []string) error {
 	fs := flag.NewFlagSet("crossbind-go", flag.ContinueOnError)
-	pattern := fs.String("pkg", "", "the package to bind, as `go build` takes it")
-	prefix := fs.String("prefix", "", "the prefix of the C functions, the package name by default")
-	goOut := fs.String("go-out", "", "the file to write the C export to, the main.go of a package of its own")
-	rustOut := fs.String("rust-out", "", "the file to write the binding of Rust to")
-	link := fs.String("link", "", "the name of the static library that the binding of Rust links, lib<name>.a, the prefix by default")
+	var pattern string
+	// The flag package has no aliases, so --callee-pkg is another flag with the same variable.
+	fs.StringVar(&pattern, "callee-package", "", "the package of the callee, a `pattern` as go build takes it")
+	fs.StringVar(&pattern, "callee-pkg", "", "the same as --callee-package")
+	prefix := fs.String("cexport-prefix", "", "the prefix of the C functions of the C export, the package name by default")
+	cexportMainFile := fs.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
+	rustBindingFile := fs.String("rust-binding-file", "", "the file to write the binding of Rust to")
+	link := fs.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
 		return err
 	}
-	if *pattern == "" || *goOut == "" || *rustOut == "" {
-		return errors.New("-pkg, -go-out and -rust-out are required")
+	if pattern == "" || *cexportMainFile == "" || *rustBindingFile == "" {
+		return errors.New("--callee-package, --cexport-main-file and --rust-binding-file are required")
 	}
-	api, err := load(*pattern, *prefix, func(format string, args ...any) {
+	api, err := load(pattern, *prefix, func(format string, args ...any) {
 		fmt.Fprintf(os.Stderr, "crossbind-go: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err
 	}
 	if *link == "" {
-		*link = api.prefix
+		dir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
+		if err != nil {
+			return err
+		}
+		*link = filepath.Base(dir)
 	}
 	goSrc, err := generateGo(api)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(*goOut, goSrc, 0o644); err != nil {
+	if err := writeFile(*cexportMainFile, goSrc); err != nil {
 		return err
 	}
-	if err := os.WriteFile(*rustOut, generateRust(api, *link), 0o644); err != nil {
+	if err := writeFile(*rustBindingFile, generateRust(api, *link)); err != nil {
 		return err
 	}
 	// As openrpcgen does: the Rust code is laid out close to rustfmt's, and finished by it where it is at hand.
 	if _, err := exec.LookPath("rustfmt"); err == nil {
-		cmd := exec.Command("rustfmt", "--edition", "2021", *rustOut)
+		cmd := exec.Command("rustfmt", "--edition", "2021", *rustBindingFile)
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("formatting %s with rustfmt: %w", *rustOut, err)
+			return fmt.Errorf("formatting %s with rustfmt: %w", *rustBindingFile, err)
 		}
 	}
 	return nil
+}
+
+// writeFile writes data to the file at path, making the directories it is in if they are not there.
+func writeFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
 }
 
 // The API of the package, as far as it can be bound.

@@ -211,9 +211,13 @@ task_go__rfront__run() {
 # [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.
 task_go__rfront__gen__run() {
   local cexport_dir_path=./cmd-sandbox/gmastcabi
-  local rs_gen_path=./src/rgmastgen/gmast_gen.rs
+  local rust_binding_file=./src/rgmastgen/gmast_gen.rs
   _() {
-    ./mise exec -- go run ./cmd/crossbind-go -pkg ./go/gmast -go-out "$cexport_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
+    ./mise exec -- go run ./cmd/crossbind-go \
+      --callee-package=./go/gmast/ \
+      --cexport-main-file="$cexport_dir_path"/main.go \
+      --rust-binding-file="$rust_binding_file" \
+      #nop
   }
   incbuild "$cexport_dir_path"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
   local lib_path=./.build/go/libgmastcabi.a
