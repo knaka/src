@@ -132,14 +132,14 @@ impl Drop for {{.Name}} {
 {{- /* A function of the callee, a method of one of its struct types, or the getter of a field of one, which calls its C function. */}}
 {{- define "function" -}}
 {{comment "///" .Doc}}
-pub fn {{.Name}}{{.Generics}}({{join .Params ", "}}){{with .Ret}} -> {{.}}{{end}} {
+pub fn {{.Name}}{{.Generics}}({{join .Params ", "}}){{with .ReturnType}} -> {{.}}{{end}} {
 {{- range .Trampolines}}
 {{include "trampoline" . | indent 4}}
 {{- end}}
 {{- range .Locals}}
     {{.}}
 {{- end}}
-{{- if .HasErr}}
+{{- if .ReturnsError}}
     let err = unsafe { {{.Call}} };
     unsafe { take_error(err) }?;
     Ok({{or .Value "()"}})
@@ -157,7 +157,7 @@ pub fn {{.Name}}{{.Generics}}({{join .Params ", "}}){{with .Ret}} -> {{.}}{{end}
 unsafe extern "C" fn {{.Name}}<F: FnMut({{join .ArgTypes ", "}})>({{join .Params ", "}}) {
     // SAFETY: data is the closure that the call below lends, alive during the call, and the strings and bytes are lent by the callee for this call.
     let f = unsafe { &mut *data.cast::<F>() };
-{{- range .Convs}}
+{{- range .Conversions}}
     {{.}}
 {{- end}}
     f({{join .Args ", "}});

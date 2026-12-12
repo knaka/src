@@ -72,8 +72,8 @@ func main() {}
 {{- end}}
 //
 //export {{.CName}}
-func {{.CName}}({{join .Params ", "}}) {{if .HasErr}}(errOut *C.char) {{end}}{
-{{- if .HasErr}}
+func {{.CName}}({{join .Params ", "}}) {{if .ReturnsError}}(errOut *C.char) {{end}}{
+{{- if .ReturnsError}}
 	defer (func() {
 		if r := recover(); r != nil {
 			errOut = C.CString(fmt.Sprint("panic: ", r))
@@ -86,7 +86,7 @@ func {{.CName}}({{join .Params ", "}}) {{if .HasErr}}(errOut *C.char) {{end}}{
 	}
 {{- end}}
 	{{if .Results}}{{join .Results ", "}} := {{end}}{{.Call}}
-{{- if .HasErr}}
+{{- if .ReturnsError}}
 	if err != nil {
 		return C.CString(err.Error())
 	}
@@ -94,7 +94,7 @@ func {{.CName}}({{join .Params ", "}}) {{if .HasErr}}(errOut *C.char) {{end}}{
 {{- range .Stores}}
 	{{.}}
 {{- end}}
-{{- if .HasErr}}
+{{- if .ReturnsError}}
 	return nil
 {{- end}}
 }

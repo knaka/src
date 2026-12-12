@@ -10,22 +10,24 @@ import (
 //   - join, strings.Join.
 //   - comment, which turns text into lines of comment that start with the prefix, such as "//" or "///".
 //   - include, which executes the template of a name with data to a string, to be piped to another function.
-//   - indent, which puts n spaces before each line that is not empty.
+//   - indent, which puts width spaces before each line that is not empty.
 func newTemplate(name, text string) *template.Template {
-	t := template.New(name)
-	t.Funcs(template.FuncMap{
+	tmpl := template.New(name)
+	tmpl.Funcs(template.FuncMap{
 		"join":    strings.Join,
 		"comment": comment,
+		// A closure, as it executes the templates of tmpl itself.
 		"include": func(name string, data any) (string, error) {
-			var b strings.Builder
-			err := t.ExecuteTemplate(&b, name, data)
-			return b.String(), err
+			var out strings.Builder
+			err := tmpl.ExecuteTemplate(&out, name, data)
+			return out.String(), err
 		},
 		"indent": indent,
 	})
-	return template.Must(t.Parse(text))
+	return template.Must(tmpl.Parse(text))
 }
 
+// comment turns text into lines of comment that start with prefix, with no spaces after a prefix of a blank line.
 func comment(prefix, text string) string {
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
@@ -39,8 +41,9 @@ func comment(prefix, text string) string {
 	return strings.Join(lines, "\n")
 }
 
-func indent(n int, text string) string {
-	pad := strings.Repeat(" ", n)
+// indent puts width spaces before each line of text that is not empty.
+func indent(width int, text string) string {
+	pad := strings.Repeat(" ", width)
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
 		if line != "" {

@@ -42,16 +42,15 @@ func main() {
 }
 
 func run(args []string) error {
-	fs := flag.NewFlagSet("crossbind-go", flag.ContinueOnError)
+	flags := flag.NewFlagSet("crossbind-go", flag.ContinueOnError)
 	var calleePkgPattern string
-	// The flag package has no aliases, so --callee-pkg is another flag with the same variable.
-	fs.StringVar(&calleePkgPattern, "callee-package", "", "the package of the callee, a `pattern` as go build takes it")
-	// fs.StringVar(&calleePkgPattern, "callee-pkg", "", "the same as --callee-package")
-	prefix := fs.String("cexport-prefix", "", "the prefix of the C functions of the C export, the package name by default")
-	cexportMainFile := fs.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
-	rustBindingFile := fs.String("rust-binding-file", "", "the file to write the binding of Rust to")
-	link := fs.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
-	if err := fs.Parse(args); err != nil {
+	flags.StringVar(&calleePkgPattern, "callee-package", "", "the package of the callee, a `pattern` as go build takes it")
+	// flags.StringVar(&calleePkgPattern, "callee-pkg", "", "the same as --callee-package")
+	cexportPrefix := flags.String("cexport-prefix", "", "the prefix of the C functions of the C export, the package name by default")
+	cexportMainFile := flags.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
+	rustBindingFile := flags.String("rust-binding-file", "", "the file to write the binding of Rust to")
+	rustBindingLink := flags.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
+	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
@@ -60,34 +59,34 @@ func run(args []string) error {
 	if calleePkgPattern == "" || *cexportMainFile == "" || *rustBindingFile == "" {
 		return errors.New("--callee-package, --cexport-main-file and --rust-binding-file are required")
 	}
-	api, err := load(calleePkgPattern, *prefix, func(format string, args ...any) {
+	pkgAPI, err := load(calleePkgPattern, *cexportPrefix, func(format string, args ...any) {
 		fmt.Fprintf(os.Stderr, "crossbind-go: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err
 	}
-	if *link == "" {
-		dir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
+	if *rustBindingLink == "" {
+		cexportDir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
 		if err != nil {
 			return err
 		}
-		*link = filepath.Base(dir)
+		*rustBindingLink = filepath.Base(cexportDir)
 	}
-	cexportSrc, err := generateCExport(api)
+	cexportSrc, err := generateCExport(pkgAPI)
 	if err != nil {
 		return err
 	}
 	if err := writeFile(*cexportMainFile, cexportSrc); err != nil {
 		return err
 	}
-	if err := writeFile(*rustBindingFile, generateRustBinding(api, *link)); err != nil {
+	if err := writeFile(*rustBindingFile, generateRustBinding(pkgAPI, *rustBindingLink)); err != nil {
 		return err
 	}
 	// As openrpcgen does: the Rust code is laid out close to rustfmt's, and finished by it where it is at hand.
 	if _, err := exec.LookPath("rustfmt"); err == nil {
-		cmd := exec.Command("rustfmt", "--edition", "2021", *rustBindingFile)
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
+		rustfmt := exec.Command("rustfmt", "--edition", "2021", *rustBindingFile)
+		rustfmt.Stderr = os.Stderr
+		if err := rustfmt.Run(); err != nil {
 			return fmt.Errorf("formatting %s with rustfmt: %w", *rustBindingFile, err)
 		}
 	}
@@ -102,58 +101,74 @@ func writeFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// The API of the package, as far as it can be bound.
+// The API of the package, as far as it can be bound: what load finds, and what the generators write the C export and the binding of.
 
+// api is all that is bound of the package.
 type api struct {
+	// pkgPath is the import path of the package, which the C export imports.
 	pkgPath string
+	// prefix is put before the name of each C function of the C export, so that the names of several packages do not clash.
 	prefix  string
 	funcs   []*function
 	handles []*handleType
 }
 
+// handleType is an exported struct type of the package, whose values the caller holds as handles.
 type handleType struct {
-	obj     *types.TypeName
-	name    string
-	doc     string
+	typeName *types.TypeName
+	name     string
+	doc      string
+	// fields are bound as getters, read only.
 	fields  []*field
 	methods []*function
 }
 
+// field is an exported field of a handle type.
 type field struct {
+	name      string
+	doc       string
+	valueType valueType
+}
+
+// function is an exported function of the package, or a method of a handle type.
+type function struct {
 	name string
 	doc  string
-	t    valueType
-}
-
-type function struct {
-	name    string
-	doc     string
-	recv    *handleType
-	params  []param
+	// receiver is the handle type of a method, nil for a function.
+	receiver *handleType
+	params   []param
+	// results are the results other than an error.
 	results []valueType
-	hasErr  bool
+	// returnsError tells that the last result is an error.
+	returnsError bool
 }
 
-// cName is the name of the C function that calls f.
-func (f *function) cName(prefix string) string {
-	if f.recv != nil {
-		return prefix + "_" + f.recv.name + "_" + f.name
+// cName is the name of the C function that calls boundFunc: <prefix>_<Function>, or <prefix>_<Type>_<Method> for a method.
+func (boundFunc *function) cName(prefix string) string {
+	if boundFunc.receiver != nil {
+		return prefix + "_" + boundFunc.receiver.name + "_" + boundFunc.name
 	}
-	return prefix + "_" + f.name
+	return prefix + "_" + boundFunc.name
 }
 
 type param struct {
-	name string
-	t    valueType
+	name      string
+	valueType valueType
 }
 
+// kind is the way that a value crosses to the caller.
 type kind int
 
 const (
+	// kindScalar is a bool or a number, passed as it is.
 	kindScalar kind = iota
+	// kindString is a string, passed as a pointer and a length.
 	kindString
+	// kindBytes is a []byte, passed as a pointer and a length.
 	kindBytes
+	// kindHandle is a value of a handle type, passed as a handle of runtime/cgo.
 	kindHandle
+	// kindCallback is a function, passed as a C function and a pointer to its data.
 	kindCallback
 )
 
@@ -179,14 +194,17 @@ var scalars = map[types.BasicKind]scalar{
 	types.Float64: {"float64", "float64", "double", "f64"},
 }
 
+// valueType is how a value of a Go type crosses to the caller: its kind, and what the kind needs to know.
 type valueType struct {
-	kind   kind
+	kind kind
+	// scalar is the types of a kindScalar.
 	scalar scalar
+	// handle is the handle type of a kindHandle.
 	handle *handleType
 	// pointer tells a handle of *T from one of T.
 	pointer bool
-	// callback is the parameters of a callback.
-	callback []valueType
+	// callbackParams are the parameters of a kindCallback.
+	callbackParams []valueType
 }
 
 // load reads the package from its source and collects what can be bound, warning of what cannot.
@@ -232,7 +250,7 @@ func load(pattern, prefix string, warn func(format string, args ...any)) (*api, 
 			warn("skipping type %s: only struct types are bound", name)
 			continue
 		}
-		handle := &handleType{obj: typeName, name: name, doc: docs[typeName]}
+		handle := &handleType{typeName: typeName, name: name, doc: docs[typeName]}
 		handles[typeName] = handle
 		pkgAPI.handles = append(pkgAPI.handles, handle)
 	}
@@ -256,7 +274,7 @@ func load(pattern, prefix string, warn func(format string, args ...any)) (*api, 
 	// The fields and the methods of each handle type.
 	for _, handle := range pkgAPI.handles {
 		// Both assertions hold, as the loop above made handle types only of named struct types.
-		named := handle.obj.Type().(*types.Named)
+		named := handle.typeName.Type().(*types.Named)
 		structType := named.Underlying().(*types.Struct)
 		// The exported fields, which are bound as getters. Embedded fields are passed over, as are those of types that are not supported.
 		for structField := range structType.Fields() {
@@ -273,7 +291,7 @@ func load(pattern, prefix string, warn func(format string, args ...any)) (*api, 
 				warn("skipping field %s.%s: %v", handle.name, structField.Name(), err)
 				continue
 			}
-			handle.fields = append(handle.fields, &field{name: structField.Name(), doc: docs[structField], t: fieldType})
+			handle.fields = append(handle.fields, &field{name: structField.Name(), doc: docs[structField], valueType: fieldType})
 		}
 		// The exported methods. The method set of *T holds the methods of both T and *T, as a handle holds a pointer either way, and the methods promoted from embedded fields too.
 		methodSet := types.NewMethodSet(types.NewPointer(named))
@@ -298,12 +316,12 @@ func load(pattern, prefix string, warn func(format string, args ...any)) (*api, 
 // collectDocs maps the declared objects of the package to their doc comments.
 func collectDocs(pkg *packages.Package) map[types.Object]string {
 	docs := map[types.Object]string{}
-	// recordDoc records the doc comment of the object that id declares: the first of groups that is there, as where go/ast puts the comment depends on how the declaration is written.
-	recordDoc := func(id *ast.Ident, groups ...*ast.CommentGroup) {
-		for _, g := range groups {
-			if g != nil {
-				if obj := pkg.TypesInfo.Defs[id]; obj != nil {
-					docs[obj] = strings.TrimSpace(g.Text())
+	// recordDoc records the doc comment of the object that ident declares: the first of groups that is there, as where go/ast puts the comment depends on how the declaration is written.
+	recordDoc := func(ident *ast.Ident, groups ...*ast.CommentGroup) {
+		for _, group := range groups {
+			if group != nil {
+				if object := pkg.TypesInfo.Defs[ident]; object != nil {
+					docs[object] = strings.TrimSpace(group.Text())
 				}
 				return
 			}
@@ -320,20 +338,20 @@ func collectDocs(pkg *packages.Package) map[types.Object]string {
 			// A generic declaration: one with import, const, var or type, of one spec or of several in parentheses; only the type specs are of interest. The doc comment of an unparenthesized type declaration goes to the GenDecl, not to its TypeSpec, so both are tried.
 			case *ast.GenDecl:
 				for _, spec := range decl.Specs {
-					ts, ok := spec.(*ast.TypeSpec)
+					typeSpec, ok := spec.(*ast.TypeSpec)
 					if !ok {
 						continue
 					}
 					// The doc comment of the type, whatever kind of type it is.
-					recordDoc(ts.Name, ts.Doc, decl.Doc)
-					structType, ok := ts.Type.(*ast.StructType)
+					recordDoc(typeSpec.Name, typeSpec.Doc, decl.Doc)
+					structType, ok := typeSpec.Type.(*ast.StructType)
 					if !ok {
 						continue
 					}
 					// The doc comments of the fields of a struct type: the comment above a field, or else the one at the end of its line. A field of several names, such as X, Y int, gives its comment to each of them, and an embedded field, which has no names, is passed over.
-					for _, f := range structType.Fields.List {
-						for _, name := range f.Names {
-							recordDoc(name, f.Doc, f.Comment)
+					for _, astField := range structType.Fields.List {
+						for _, name := range astField.Names {
+							recordDoc(name, astField.Doc, astField.Comment)
 						}
 					}
 				}
@@ -345,97 +363,103 @@ func collectDocs(pkg *packages.Package) map[types.Object]string {
 
 // typeMapper maps the Go types of the package to how they cross to the caller, valueType, and the functions and methods whose types all cross to what is bound of them.
 type typeMapper struct {
+	// pkg is the package, against which the names of types in warnings are written.
 	pkg     *types.Package
 	handles map[*types.TypeName]*handleType
 }
 
+// errorType is the predeclared type error, which a last result may be.
 var errorType = types.Universe.Lookup("error").Type()
 
-// mapFunc maps the Go function or method fn, of the handle type recv if it is a method, to the function that is bound of it, if all the types of its signature can go across.
-func (tm *typeMapper) mapFunc(fn *types.Func, recv *handleType, doc string) (*function, error) {
-	sig := fn.Signature()
-	if sig.TypeParams().Len() > 0 || sig.RecvTypeParams().Len() > 0 {
+// mapFunc maps the Go function or method goFunc, of the handle type receiver if it is a method, to the function that is bound of it, if all the types of its signature can go across.
+func (mapper *typeMapper) mapFunc(goFunc *types.Func, receiver *handleType, doc string) (*function, error) {
+	signature := goFunc.Signature()
+	if signature.TypeParams().Len() > 0 || signature.RecvTypeParams().Len() > 0 {
 		return nil, errors.New("generic functions are not bound")
 	}
-	if sig.Variadic() {
+	if signature.Variadic() {
 		return nil, errors.New("variadic functions are not bound")
 	}
-	f := &function{name: fn.Name(), doc: doc, recv: recv}
-	for i := range sig.Params().Len() {
-		p := sig.Params().At(i)
-		t, err := tm.mapType(p.Type(), true)
+	boundFunc := &function{name: goFunc.Name(), doc: doc, receiver: receiver}
+	for i := range signature.Params().Len() {
+		goParam := signature.Params().At(i)
+		// A parameter may be a callback.
+		paramType, err := mapper.mapType(goParam.Type(), true)
 		if err != nil {
 			return nil, fmt.Errorf("parameter %d: %w", i, err)
 		}
-		name := p.Name()
+		// A parameter without a name, or with the blank one, gets one, as the C export and the binding need to name it.
+		name := goParam.Name()
 		if name == "" || name == "_" {
 			name = fmt.Sprintf("arg%d", i)
 		}
-		f.params = append(f.params, param{name: name, t: t})
+		boundFunc.params = append(boundFunc.params, param{name: name, valueType: paramType})
 	}
-	results := sig.Results()
-	for i := range results.Len() {
-		rt := results.At(i).Type()
-		if types.Identical(rt, errorType) {
-			if i != results.Len()-1 {
+	goResults := signature.Results()
+	for i := range goResults.Len() {
+		goResultType := goResults.At(i).Type()
+		if types.Identical(goResultType, errorType) {
+			if i != goResults.Len()-1 {
 				return nil, errors.New("an error is bound only as the last result")
 			}
-			f.hasErr = true
+			boundFunc.returnsError = true
 			continue
 		}
-		t, err := tm.mapType(rt, false)
+		resultType, err := mapper.mapType(goResultType, false)
 		if err != nil {
 			return nil, fmt.Errorf("result %d: %w", i, err)
 		}
-		f.results = append(f.results, t)
+		boundFunc.results = append(boundFunc.results, resultType)
 	}
-	return f, nil
+	return boundFunc, nil
 }
 
-// mapType tells how t goes across, if it can.
-func (tm *typeMapper) mapType(t types.Type, callbackOK bool) (valueType, error) {
-	t = types.Unalias(t)
-	switch t := t.(type) {
+// mapType tells how goType goes across, if it can. callbackOK tells whether it may be a function, which only a parameter may be.
+func (mapper *typeMapper) mapType(goType types.Type, callbackOK bool) (valueType, error) {
+	goType = types.Unalias(goType)
+	switch goType := goType.(type) {
 	case *types.Basic:
-		if t.Kind() == types.String {
+		if goType.Kind() == types.String {
 			return valueType{kind: kindString}, nil
 		}
-		if s, ok := scalars[t.Kind()]; ok {
-			return valueType{kind: kindScalar, scalar: s}, nil
+		if scalarTypes, ok := scalars[goType.Kind()]; ok {
+			return valueType{kind: kindScalar, scalar: scalarTypes}, nil
 		}
 	case *types.Slice:
-		if b, ok := types.Unalias(t.Elem()).(*types.Basic); ok && b.Kind() == types.Uint8 {
+		// Only []byte, of the slices.
+		if elemType, ok := types.Unalias(goType.Elem()).(*types.Basic); ok && elemType.Kind() == types.Uint8 {
 			return valueType{kind: kindBytes}, nil
 		}
 	case *types.Named:
-		if h, ok := tm.handles[t.Obj()]; ok {
-			return valueType{kind: kindHandle, handle: h}, nil
+		if handle, ok := mapper.handles[goType.Obj()]; ok {
+			return valueType{kind: kindHandle, handle: handle}, nil
 		}
 	case *types.Pointer:
-		if named, ok := types.Unalias(t.Elem()).(*types.Named); ok {
-			if h, ok := tm.handles[named.Obj()]; ok {
-				return valueType{kind: kindHandle, handle: h, pointer: true}, nil
+		if named, ok := types.Unalias(goType.Elem()).(*types.Named); ok {
+			if handle, ok := mapper.handles[named.Obj()]; ok {
+				return valueType{kind: kindHandle, handle: handle, pointer: true}, nil
 			}
 		}
 	case *types.Signature:
 		if !callbackOK {
 			return valueType{}, errors.New("a function is bound only as a parameter")
 		}
-		if t.Results().Len() > 0 || t.Variadic() {
+		if goType.Results().Len() > 0 || goType.Variadic() {
 			return valueType{}, errors.New("a callback with results or variadic is not bound")
 		}
-		cb := valueType{kind: kindCallback}
-		for i := range t.Params().Len() {
-			p, err := tm.mapType(t.Params().At(i).Type(), false)
+		callback := valueType{kind: kindCallback}
+		for i := range goType.Params().Len() {
+			// A callback does not take a callback.
+			callbackParam, err := mapper.mapType(goType.Params().At(i).Type(), false)
 			if err != nil {
 				return valueType{}, fmt.Errorf("callback parameter %d: %w", i, err)
 			}
-			if p.kind == kindHandle {
+			if callbackParam.kind == kindHandle {
 				return valueType{}, errors.New("a handle is not passed to a callback yet")
 			}
-			cb.callback = append(cb.callback, p)
+			callback.callbackParams = append(callback.callbackParams, callbackParam)
 		}
-		return cb, nil
+		return callback, nil
 	}
-	return valueType{}, fmt.Errorf("the type %s is not supported", types.TypeString(t, types.RelativeTo(tm.pkg)))
+	return valueType{}, fmt.Errorf("the type %s is not supported", types.TypeString(goType, types.RelativeTo(mapper.pkg)))
 }

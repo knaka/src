@@ -31,6 +31,7 @@ type cexportCallback struct {
 	Params, Args []string
 }
 
+// cexportHandle is the C functions of a handle type: the one that releases a handle, the getters of the fields, and the methods.
 type cexportHandle struct {
 	Name string
 	// CPrefix is the prefix of the C functions of the type.
@@ -39,6 +40,7 @@ type cexportHandle struct {
 	Methods []cexportFunction
 }
 
+// cexportFunction is the C function that calls a Go function or method.
 type cexportFunction struct {
 	CName string
 	// Callee is the Go function or method that it calls, for its doc comment.
@@ -46,45 +48,50 @@ type cexportFunction struct {
 	Params      []string
 	// Closures are the Go functions that call the callbacks, to be passed for them.
 	Closures []cexportClosure
-	// Results are the variables that the call assigns, err among them if HasErr.
+	// Results are the variables that the call assigns, err among them if ReturnsError.
 	Results []string
 	Call    string
-	HasErr  bool
+	// ReturnsError tells that the Go function returns an error, whose message the C function returns.
+	ReturnsError bool
 	// Stores are the statements that store the results through the out parameters.
 	Stores []string
 }
 
+// cexportClosure is the Go function, passed for a callback, that calls the C function of the callback through the C function CType_call of the preamble.
 type cexportClosure struct {
 	Name, CType  string
 	Params, Args []string
 }
 
+// cexportField is the C function that reads a field of a handle type.
 type cexportField struct {
 	CName, Name, Handle, Doc string
 	Outs, Stores             []string
 }
 
+// generateCExport writes the C export of pkgAPI, formatted as gofmt does.
 func generateCExport(pkgAPI *api) ([]byte, error) {
 	file := &cexportFile{PkgPath: pkgAPI.pkgPath, Prefix: pkgAPI.prefix}
-	for _, f := range pkgAPI.funcs {
-		file.Funcs = append(file.Funcs, file.function(f))
+	for _, boundFunc := range pkgAPI.funcs {
+		file.Funcs = append(file.Funcs, file.function(boundFunc))
 	}
-	for _, h := range pkgAPI.handles {
-		ch := cexportHandle{Name: h.name, CPrefix: pkgAPI.prefix + "_" + h.name}
-		for _, fl := range h.fields {
-			ch.Fields = append(ch.Fields, cexportField{
-				CName:  ch.CPrefix + "_" + fl.name,
-				Name:   fl.name,
-				Handle: h.name,
-				Doc:    fl.doc,
-				Outs:   goOuts(fl.t, "out0"),
-				Stores: goStore(fl.t, "out0", "v"),
+	for _, handle := range pkgAPI.handles {
+		exportHandle := cexportHandle{Name: handle.name, CPrefix: pkgAPI.prefix + "_" + handle.name}
+		for _, boundField := range handle.fields {
+			exportHandle.Fields = append(exportHandle.Fields, cexportField{
+				CName:  exportHandle.CPrefix + "_" + boundField.name,
+				Name:   boundField.name,
+				Handle: handle.name,
+				Doc:    boundField.doc,
+				Outs:   goOutParams(boundField.valueType, "out0"),
+				// v is the variable that the template reads the field into.
+				Stores: goStore(boundField.valueType, "out0", "v"),
 			})
 		}
-		for _, m := range h.methods {
-			ch.Methods = append(ch.Methods, file.function(m))
+		for _, method := range handle.methods {
+			exportHandle.Methods = append(exportHandle.Methods, file.function(method))
 		}
-		file.Handles = append(file.Handles, ch)
+		file.Handles = append(file.Handles, exportHandle)
 	}
 	var out bytes.Buffer
 	if err := cexportTemplate.Execute(&out, file); err != nil {
@@ -97,9 +104,9 @@ func generateCExport(pkgAPI *api) ([]byte, error) {
 	return src, nil
 }
 
-// goParams is the parameters of a C function for an argument of type t.
-func goParams(t valueType, name, cbType string) []string {
-	switch t.kind {
+// goParams is the parameters of a C function for an argument of the type argType, named name. callbackCType is the C type of a callback, declared in the preamble.
+func goParams(argType valueType, name, callbackCType string) []string {
+	switch argType.kind {
 	case kindString:
 		return []string{name + " *C.char", name + "_len C.size_t"}
 	case kindBytes:
@@ -107,15 +114,15 @@ func goParams(t valueType, name, cbType string) []string {
 	case kindHandle:
 		return []string{name + " uintptr"}
 	case kindCallback:
-		return []string{name + " C." + cbType, name + "_data unsafe.Pointer"}
+		return []string{name + " C." + callbackCType, name + "_data unsafe.Pointer"}
 	default:
-		return []string{name + " " + t.scalar.cexportType}
+		return []string{name + " " + argType.scalar.cexportType}
 	}
 }
 
-// goOuts is the parameters of a C function that take a result of type t.
-func goOuts(t valueType, name string) []string {
-	switch t.kind {
+// goOutParams is the parameters of a C function that take a result of the type resultType, the pointers that it is stored through.
+func goOutParams(resultType valueType, name string) []string {
+	switch resultType.kind {
 	case kindString:
 		return []string{name + " **C.char", name + "_len *C.size_t"}
 	case kindBytes:
@@ -123,129 +130,136 @@ func goOuts(t valueType, name string) []string {
 	case kindHandle:
 		return []string{name + " *uintptr"}
 	default:
-		return []string{name + " *" + t.scalar.cexportType}
+		return []string{name + " *" + resultType.scalar.cexportType}
 	}
 }
 
-// goStore is the statements that store the result val through the parameters name.
-func goStore(t valueType, name, val string) []string {
-	switch t.kind {
+// goStore is the statements that store the result value, of the type resultType, through the out parameters name. A string or bytes is copied to memory of C, which the caller releases with <prefix>_free, and a value of a handle type is put in a new handle.
+func goStore(resultType valueType, name, value string) []string {
+	switch resultType.kind {
 	case kindString:
-		return []string{fmt.Sprintf("*%s = (*C.char)(C.CBytes([]byte(%s)))", name, val), fmt.Sprintf("*%s_len = C.size_t(len(%s))", name, val)}
+		return []string{fmt.Sprintf("*%s = (*C.char)(C.CBytes([]byte(%s)))", name, value), fmt.Sprintf("*%s_len = C.size_t(len(%s))", name, value)}
 	case kindBytes:
-		return []string{fmt.Sprintf("*%s = C.CBytes(%s)", name, val), fmt.Sprintf("*%s_len = C.size_t(len(%s))", name, val)}
+		return []string{fmt.Sprintf("*%s = C.CBytes(%s)", name, value), fmt.Sprintf("*%s_len = C.size_t(len(%s))", name, value)}
 	case kindHandle:
-		if t.pointer {
-			return []string{fmt.Sprintf("*%s = uintptr(cgo.NewHandle(%s))", name, val)}
+		if resultType.pointer {
+			return []string{fmt.Sprintf("*%s = uintptr(cgo.NewHandle(%s))", name, value)}
 		}
-		return []string{fmt.Sprintf("*%s = uintptr(cgo.NewHandle(&%s))", name, val)}
+		// A handle of T holds a pointer to a copy of the value, so that methods of *T can be called on it too.
+		return []string{fmt.Sprintf("*%s = uintptr(cgo.NewHandle(&%s))", name, value)}
 	default:
-		if t.scalar.cexportType != t.scalar.goType {
-			return []string{fmt.Sprintf("*%s = %s(%s)", name, t.scalar.cexportType, val)}
+		if resultType.scalar.cexportType != resultType.scalar.goType {
+			return []string{fmt.Sprintf("*%s = %s(%s)", name, resultType.scalar.cexportType, value)}
 		}
-		return []string{fmt.Sprintf("*%s = %s", name, val)}
+		return []string{fmt.Sprintf("*%s = %s", name, value)}
 	}
 }
 
-// goHandle is the expression of the value that the handle h holds, as T or as *T.
-func goHandle(t valueType, h string) string {
-	value := fmt.Sprintf("cgo.Handle(%s).Value().(*lib.%s)", h, t.handle.name)
-	if t.pointer {
+// goHandle is the expression of the value that the handle in the variable handleVar holds, as T or as *T as handleArgType tells.
+func goHandle(handleArgType valueType, handleVar string) string {
+	value := fmt.Sprintf("cgo.Handle(%s).Value().(*lib.%s)", handleVar, handleArgType.handle.name)
+	if handleArgType.pointer {
 		return value
 	}
 	return "*" + value
 }
 
-// cbParams is the C parameters of a callback for a value of type t.
-func cbParams(t valueType, name string) []string {
-	switch t.kind {
+// callbackCParams is the C parameters of a callback for a value of the type callbackParamType, named name.
+func callbackCParams(callbackParamType valueType, name string) []string {
+	switch callbackParamType.kind {
 	case kindString:
 		return []string{"const char *" + name, "size_t " + name + "_len"}
 	case kindBytes:
 		return []string{"const void *" + name, "size_t " + name + "_len"}
 	default:
-		return []string{t.scalar.cType + " " + name}
+		return []string{callbackParamType.scalar.cType + " " + name}
 	}
 }
 
-// cbArgs is the arguments of the call of a callback for the Go value name. A string or bytes is lent to the callback for the call, which cgo allows as its memory holds no Go pointers.
-func cbArgs(t valueType, name string) []string {
-	switch t.kind {
+// callbackCArgs is the arguments of the call of a callback for the Go value in the variable name. A string or bytes is lent to the callback for the call, which cgo allows as its memory holds no Go pointers.
+func callbackCArgs(callbackParamType valueType, name string) []string {
+	switch callbackParamType.kind {
 	case kindString:
 		return []string{"(*C.char)(unsafe.Pointer(unsafe.StringData(" + name + ")))", "C.size_t(len(" + name + "))"}
 	case kindBytes:
 		return []string{"unsafe.Pointer(unsafe.SliceData(" + name + "))", "C.size_t(len(" + name + "))"}
 	default:
-		return []string{"C." + t.scalar.cType + "(" + name + ")"}
+		return []string{"C." + callbackParamType.scalar.cType + "(" + name + ")"}
 	}
 }
 
-// callback declares the C type cbType of a callback of type t, and returns the Go function that calls the callback that the parameters name and name_data give.
-func (file *cexportFile) callback(t valueType, cbType, name string) cexportClosure {
-	cb := cexportCallback{Type: cbType, Params: []string{"void *data"}, Args: []string{"data"}}
-	closure := cexportClosure{Name: name + "_go", CType: cbType, Args: []string{name, name + "_data"}}
-	for i, p := range t.callback {
-		pname := fmt.Sprintf("x%d", i)
-		for _, cp := range cbParams(p, pname) {
-			cb.Params = append(cb.Params, cp)
-			cb.Args = append(cb.Args, cp[strings.LastIndexAny(cp, " *")+1:])
+// callback declares the C type callbackCType of a callback of the type callbackType, and returns the Go function that calls the callback that the parameters name and name_data give.
+func (file *cexportFile) callback(callbackType valueType, callbackCType, name string) cexportClosure {
+	// The C function gets the data of the callback first, which the binding gives to find the closure.
+	callbackDecl := cexportCallback{Type: callbackCType, Params: []string{"void *data"}, Args: []string{"data"}}
+	closure := cexportClosure{Name: name + "_go", CType: callbackCType, Args: []string{name, name + "_data"}}
+	for i, callbackParamType := range callbackType.callbackParams {
+		paramName := fmt.Sprintf("x%d", i)
+		for _, cParam := range callbackCParams(callbackParamType, paramName) {
+			callbackDecl.Params = append(callbackDecl.Params, cParam)
+			// The name of the parameter, after its type, such as x0_len in size_t x0_len, or x0 in const char *x0.
+			callbackDecl.Args = append(callbackDecl.Args, cParam[strings.LastIndexAny(cParam, " *")+1:])
 		}
-		goType := p.scalar.goType
-		switch p.kind {
+		goType := callbackParamType.scalar.goType
+		switch callbackParamType.kind {
 		case kindString:
 			goType = "string"
 		case kindBytes:
 			goType = "[]byte"
 		}
-		closure.Params = append(closure.Params, pname+" "+goType)
-		closure.Args = append(closure.Args, cbArgs(p, pname)...)
+		closure.Params = append(closure.Params, paramName+" "+goType)
+		closure.Args = append(closure.Args, callbackCArgs(callbackParamType, paramName)...)
 	}
-	file.Callbacks = append(file.Callbacks, cb)
+	file.Callbacks = append(file.Callbacks, callbackDecl)
 	return closure
 }
 
-func (file *cexportFile) function(f *function) cexportFunction {
-	cf := cexportFunction{CName: f.cName(file.Prefix), Doc: f.doc, HasErr: f.hasErr}
-	target := "lib." + f.name
-	cf.Callee = target
-	if f.recv != nil {
-		cf.Params = append(cf.Params, "recv uintptr")
-		cf.Callee = fmt.Sprintf("(*lib.%s).%s", f.recv.name, f.name)
-		target = "cgo.Handle(recv).Value()." + cf.Callee
+// function is the C function that calls boundFunc.
+func (file *cexportFile) function(boundFunc *function) cexportFunction {
+	exportFunc := cexportFunction{CName: boundFunc.cName(file.Prefix), Doc: boundFunc.doc, ReturnsError: boundFunc.returnsError}
+	// target is the Go expression of the function that is called.
+	target := "lib." + boundFunc.name
+	exportFunc.Callee = target
+	if boundFunc.receiver != nil {
+		exportFunc.Params = append(exportFunc.Params, "recv uintptr")
+		exportFunc.Callee = fmt.Sprintf("(*lib.%s).%s", boundFunc.receiver.name, boundFunc.name)
+		target = "cgo.Handle(recv).Value()." + exportFunc.Callee
 	}
 	var args []string
-	for _, p := range f.params {
-		name := "arg_" + p.name
-		cbType := cf.CName + "_" + p.name + "_fn"
-		cf.Params = append(cf.Params, goParams(p.t, name, cbType)...)
-		switch p.t.kind {
+	for _, boundParam := range boundFunc.params {
+		name := "arg_" + boundParam.name
+		callbackCType := exportFunc.CName + "_" + boundParam.name + "_fn"
+		exportFunc.Params = append(exportFunc.Params, goParams(boundParam.valueType, name, callbackCType)...)
+		// The Go value of the argument, from its C parameters.
+		switch boundParam.valueType.kind {
 		case kindString:
 			args = append(args, fmt.Sprintf("C.GoStringN(%s, C.int(%s_len))", name, name))
 		case kindBytes:
 			args = append(args, fmt.Sprintf("C.GoBytes(%s, C.int(%s_len))", name, name))
 		case kindHandle:
-			args = append(args, goHandle(p.t, name))
+			args = append(args, goHandle(boundParam.valueType, name))
 		case kindCallback:
-			closure := file.callback(p.t, cbType, name)
-			cf.Closures = append(cf.Closures, closure)
+			closure := file.callback(boundParam.valueType, callbackCType, name)
+			exportFunc.Closures = append(exportFunc.Closures, closure)
 			args = append(args, closure.Name)
 		default:
-			if p.t.scalar.cexportType != p.t.scalar.goType {
-				args = append(args, fmt.Sprintf("%s(%s)", p.t.scalar.goType, name))
+			if boundParam.valueType.scalar.cexportType != boundParam.valueType.scalar.goType {
+				args = append(args, fmt.Sprintf("%s(%s)", boundParam.valueType.scalar.goType, name))
 			} else {
 				args = append(args, name)
 			}
 		}
 	}
-	for i, r := range f.results {
-		out := fmt.Sprintf("out%d", i)
-		cf.Params = append(cf.Params, goOuts(r, out)...)
-		cf.Results = append(cf.Results, fmt.Sprintf("r%d", i))
-		cf.Stores = append(cf.Stores, goStore(r, out, fmt.Sprintf("r%d", i))...)
+	for i, resultType := range boundFunc.results {
+		outName := fmt.Sprintf("out%d", i)
+		resultVar := fmt.Sprintf("r%d", i)
+		exportFunc.Params = append(exportFunc.Params, goOutParams(resultType, outName)...)
+		exportFunc.Results = append(exportFunc.Results, resultVar)
+		exportFunc.Stores = append(exportFunc.Stores, goStore(resultType, outName, resultVar)...)
 	}
-	if f.hasErr {
-		cf.Results = append(cf.Results, "err")
+	if boundFunc.returnsError {
+		exportFunc.Results = append(exportFunc.Results, "err")
 	}
-	cf.Call = fmt.Sprintf("%s(%s)", target, strings.Join(args, ", "))
-	return cf
+	exportFunc.Call = fmt.Sprintf("%s(%s)", target, strings.Join(args, ", "))
+	return exportFunc
 }

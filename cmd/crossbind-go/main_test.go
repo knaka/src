@@ -10,6 +10,7 @@ import (
 	"testing"
 )
 
+// TestRustName checks how Go names become Rust names: snake_case, with acronyms kept as words, and keywords made raw or, where they cannot be, suffixed.
 func TestRustName(t *testing.T) {
 	for name, want := range map[string]string{
 		"New":        "new",
@@ -27,30 +28,32 @@ func TestRustName(t *testing.T) {
 	}
 }
 
+// loadFixture loads testdata/fixture, with the warnings that it gives.
 func loadFixture(t *testing.T) (*api, []string) {
 	t.Helper()
 	var warnings []string
-	a, err := load("./testdata/fixture", "", func(format string, args ...any) {
+	pkgAPI, err := load("./testdata/fixture", "", func(format string, args ...any) {
 		warnings = append(warnings, fmt.Sprintf(format, args...))
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return a, warnings
+	return pkgAPI, warnings
 }
 
+// TestLoadBindsWhatItSupportsAndSkipsTheRest checks what is bound of the fixture, functions in the order of their names, then each type with its fields in the order of their declarations and its methods in the order of their names, and that each of the rest is warned of.
 func TestLoadBindsWhatItSupportsAndSkipsTheRest(t *testing.T) {
-	a, warnings := loadFixture(t)
+	pkgAPI, warnings := loadFixture(t)
 	var bound []string
-	for _, f := range a.funcs {
-		bound = append(bound, f.name)
+	for _, boundFunc := range pkgAPI.funcs {
+		bound = append(bound, boundFunc.name)
 	}
-	for _, h := range a.handles {
-		for _, fl := range h.fields {
-			bound = append(bound, h.name+"."+fl.name)
+	for _, handle := range pkgAPI.handles {
+		for _, boundField := range handle.fields {
+			bound = append(bound, handle.name+"."+boundField.name)
 		}
-		for _, m := range h.methods {
-			bound = append(bound, h.name+"."+m.name+"()")
+		for _, method := range handle.methods {
+			bound = append(bound, handle.name+"."+method.name+"()")
 		}
 	}
 	want := []string{"Merge", "NewCounter", "Panics", "Reverse", "Upper", "Counter.Name", "Counter.Total", "Counter.Ratio", "Counter.Raw", "Counter.Flag", "Counter.Add()", "Counter.Copy()", "Counter.Describe()", "Counter.Each()"}
@@ -58,7 +61,7 @@ func TestLoadBindsWhatItSupportsAndSkipsTheRest(t *testing.T) {
 		t.Errorf("bound %v\nwant  %v", bound, want)
 	}
 	for _, skipped := range []string{"type Kind", "func Identity", "func KindOf", "func Keys", "func Sum", "field Counter.Peer", "field Counter.Tags"} {
-		if !slices.ContainsFunc(warnings, func(w string) bool { return strings.HasPrefix(w, "skipping "+skipped+":") }) {
+		if !slices.ContainsFunc(warnings, func(warning string) bool { return strings.HasPrefix(warning, "skipping "+skipped+":") }) {
 			t.Errorf("no warning of %s in %q", skipped, warnings)
 		}
 	}
@@ -73,30 +76,31 @@ func TestCExportAndBindingWork(t *testing.T) {
 	if err != nil {
 		t.Skip("no rustc")
 	}
-	a, _ := loadFixture(t)
+	pkgAPI, _ := loadFixture(t)
 	// Inside the module, so that the C export can import the fixture.
 	cexportDir, err := os.MkdirTemp("testdata", "cexport-")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(cexportDir) })
-	cexportSrc, err := generateCExport(a)
+	cexportSrc, err := generateCExport(pkgAPI)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cexportDir, "main.go"), cexportSrc, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The static library, the binding and the caller, built here.
 	out := t.TempDir()
 	run := func(name string, args ...string) {
 		t.Helper()
-		cmd := exec.Command(name, args...)
-		if output, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%s: %v\n%s", strings.Join(cmd.Args, " "), err, output)
+		command := exec.Command(name, args...)
+		if output, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", strings.Join(command.Args, " "), err, output)
 		}
 	}
 	run("go", "build", "-buildmode=c-archive", "-o", filepath.Join(out, "libfixture.a"), "./"+filepath.ToSlash(cexportDir))
-	if err := os.WriteFile(filepath.Join(out, "fixture_gen.rs"), generateRustBinding(a, "fixture"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "fixture_gen.rs"), generateRustBinding(pkgAPI, "fixture"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	mainRS, err := os.ReadFile(filepath.Join("testdata", "main.rs"))
@@ -106,9 +110,9 @@ func TestCExportAndBindingWork(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(out, "main.rs"), mainRS, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	bin := filepath.Join(out, "main")
-	run(rustc, "--edition", "2021", "-L", "native="+out, "-o", bin, filepath.Join(out, "main.rs"))
-	output, err := exec.Command(bin).CombinedOutput()
+	callerBin := filepath.Join(out, "main")
+	run(rustc, "--edition", "2021", "-L", "native="+out, "-o", callerBin, filepath.Join(out, "main.rs"))
+	output, err := exec.Command(callerBin).CombinedOutput()
 	if err != nil || strings.TrimSpace(string(output)) != "ok" {
 		t.Fatalf("%v\n%s", err, output)
 	}
