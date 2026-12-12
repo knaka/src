@@ -175,6 +175,30 @@ touch_iso() {
   touch -d "$mtime" "$@"
 }
 
+# Touch files, setting their modification time to the given UNIX epoch seconds.
+# Usage: touch_epoch --mtime=<epoch> <file>...
+# Example: touch_epoch --mtime=1704078000 file.txt
+touch_epoch() {
+  local mtime_epoch=
+  OPTIND=1; while getopts _-:d: OPT
+  do
+    test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
+    case "$OPT" in
+      (d|mtime) mtime_epoch="$OPTARG";;
+      (?) return 1;;
+      (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
+    esac
+  done
+  shift $((OPTIND-1))
+
+  if is_macos
+  then
+    touch_iso --mtime="$(epoch_to_iso "$mtime_epoch")" "$@"
+  else
+    touch -d @"$mtime_epoch" "$@"
+  fi
+}
+
 last_mod_iso_print_bb54c05() {
   local file="$1"
   if is_macos

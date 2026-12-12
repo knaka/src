@@ -20,6 +20,7 @@ docker_build_if_outdated() {
     || test "$created_at" -lt "$mtime"
   then
     docker build --quiet --tag "$image" --file "$dockerfile" . >&2 || return
+    touch_epoch --mtime=$((created_at-1)) "$dockerfile"
   fi
 }
 
