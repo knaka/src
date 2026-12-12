@@ -2,10 +2,9 @@
 //
 // Usage:
 //
-//	gworker greet [<name>]
+//	gworker greet [<name>...]
 //	    Greet the given name, World by default.
-//	gworker greet_each [<name>...]
-//	    Greet each of the given names in turn, one per line, as the method greetEach streams them, and stop at the first name that is not accepted.
+//	    Given more than one, greet each in turn, one per line, as the method greetEach streams them, and stop at the first name that is not accepted.
 //	gworker schema
 //	    Print the OpenRPC document of the methods this worker exports.
 //	gworker rpc [--concurrency=<n>]
@@ -39,7 +38,7 @@ func main() {
 	}
 }
 
-const usage = "usage: gworker greet [<name>] | gworker greet_each [<name>...] | gworker schema | gworker rpc [--concurrency=<n>]"
+const usage = "usage: gworker greet [<name>...] | gworker schema | gworker rpc [--concurrency=<n>]"
 
 // cliError turns err into the error to show on the command line: the detail of a *rpcworker.Error, if it has one.
 func cliError(err error) error {
@@ -64,7 +63,14 @@ func run(args []string) error {
 	switch args[0] {
 	case "greet":
 		if len(args) > 2 {
-			return errors.New(usage)
+			fmt.Println("Greeting by iteration.")
+			for result, err := range greetEach(context.Background(), GreetEachParams{Names: args[1:]}) {
+				if err != nil {
+					return cliError(err)
+				}
+				fmt.Println(result.Message)
+			}
+			return nil
 		}
 		name := "World"
 		if len(args) == 2 {
@@ -75,14 +81,6 @@ func run(args []string) error {
 			return cliError(err)
 		}
 		fmt.Println(result.Message)
-		return nil
-	case "greet_each":
-		for result, err := range greetEach(context.Background(), GreetEachParams{Names: args[1:]}) {
-			if err != nil {
-				return cliError(err)
-			}
-			fmt.Println(result.Message)
-		}
 		return nil
 	case "schema":
 		doc, err := json.MarshalIndent(server.Document(), "", "  ")
