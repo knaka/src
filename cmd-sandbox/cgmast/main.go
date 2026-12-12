@@ -1,4 +1,4 @@
-// Exports go/gmast through a C interface, built with `go build -buildmode=c-archive` into a static library, libgmast.a, with its header, libgmast.h, which go:rfront:run links into the Rust program src/rgmast.rs.
+// The C export of go/gmast, written by hand, built with `go build -buildmode=c-archive` into a static library, libgmast.a, with its header, libgmast.h, which go:rfront:run links into the Rust program src/rgmast.rs.
 //
 // A Go pointer may not be kept on the C side, so a document is handed out as a handle of runtime/cgo, an integer, which gmast_free_doc releases. Each function that can fail returns NULL, or an error message to be released with gmast_free_string.
 package main

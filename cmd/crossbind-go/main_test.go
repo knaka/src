@@ -64,27 +64,27 @@ func TestLoadBindsWhatItSupportsAndSkipsTheRest(t *testing.T) {
 	}
 }
 
-// TestBindingsWork builds the C interface of testdata/fixture into a static library, links it with testdata/main.rs, which calls each binding through the Rust wrapper, and runs it.
-func TestBindingsWork(t *testing.T) {
+// TestCExportAndBindingWork builds the C export of testdata/fixture into a static library, links it with testdata/main.rs, a caller that calls each function of the fixture through the binding, and runs it.
+func TestCExportAndBindingWork(t *testing.T) {
 	if testing.Short() {
-		t.Skip("builds a c-archive and a Rust program")
+		t.Skip("builds a c-archive and a caller of Rust")
 	}
 	rustc, err := exec.LookPath("rustc")
 	if err != nil {
 		t.Skip("no rustc")
 	}
 	a, _ := loadFixture(t)
-	// Inside the module, so that the C interface can import the fixture.
-	cabiDir, err := os.MkdirTemp("testdata", "cabi-")
+	// Inside the module, so that the C export can import the fixture.
+	cexportDir, err := os.MkdirTemp("testdata", "cexport-")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(cabiDir) })
+	t.Cleanup(func() { os.RemoveAll(cexportDir) })
 	goSrc, err := generateGo(a)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cabiDir, "main.go"), goSrc, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cexportDir, "main.go"), goSrc, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out := t.TempDir()
@@ -95,7 +95,7 @@ func TestBindingsWork(t *testing.T) {
 			t.Fatalf("%s: %v\n%s", strings.Join(cmd.Args, " "), err, output)
 		}
 	}
-	run("go", "build", "-buildmode=c-archive", "-o", filepath.Join(out, "libfixture.a"), "./"+filepath.ToSlash(cabiDir))
+	run("go", "build", "-buildmode=c-archive", "-o", filepath.Join(out, "libfixture.a"), "./"+filepath.ToSlash(cexportDir))
 	if err := os.WriteFile(filepath.Join(out, "fixture_gen.rs"), generateRust(a, "fixture"), 0o644); err != nil {
 		t.Fatal(err)
 	}

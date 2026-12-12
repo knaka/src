@@ -1,4 +1,4 @@
-//! `greeting` for C, and for whatever calls C functions, such as Go through cgo. Strings are NUL-terminated UTF-8.
+//! The C export of `greeting`, for whatever calls C functions, such as Go through cgo. Strings are NUL-terminated UTF-8.
 //!
 //! The task go:rslib writes the C declarations of the functions to cmd-sandbox/cgreet/greeting.h with cbindgen, from the signatures and the doc comments here.
 //!

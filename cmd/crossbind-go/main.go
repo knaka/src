@@ -1,20 +1,20 @@
-// Main package. crossbind generates the bindings of a library of one language for a program of another that links it in as a static library, so that the program calls its functions as its own: the C interface of the library, in the language of the library, and the wrapper that calls it, in the language of the program. The calls go through the C ABI, which the bindings hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
+// Main package. crossbind-go is the crossbind tool for a callee of Go. The crossbind tools, one for the language of each callee, let a caller of one language link in a callee of another as a static library and call its functions as its own, by generating two pieces of code: the C export, in the language of the callee, which exports the functions that the callee exports in its own language again as C functions, and the binding, in the language of the caller, which calls them. The calls go through the C ABI, which the C export and the binding hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
 //
-// For now, the library is a Go package, whose C interface is a main package of Go to be built with `go build -buildmode=c-archive`, and the program is of Rust.
+// Here the callee is a Go package, whose C export is a main package of Go to be built with `go build -buildmode=c-archive`. For now, the caller is of Rust.
 //
 // Usage:
 //
-//	crossbind -pkg <pattern> -prefix <prefix> -go-out <file> -rust-out <file> -link <name>
+//	crossbind-go -pkg <pattern> -prefix <prefix> -go-out <file> -rust-out <file> -link <name>
 //
-// The package is read from its source and type-checked, without being built or run: the C interface has to exist when the archive is built, and reflection cannot list the functions of a package anyway.
+// The package is read from its source and type-checked, without being built or run: the C export has to exist when the archive is built, and reflection cannot list the functions of a package anyway.
 //
 // The exported functions of the package, the exported methods of its exported struct types, and the exported fields of those types, read only, are bound if all their types are supported, and the others are skipped with a warning:
 //
 //   - bool, the integer types and the floating-point types, the integers as wide as they are on a 64-bit platform.
 //   - string and []byte, copied each way, except to a callback, which borrows them for the call.
-//   - An exported struct type of the package, T or *T, which the other side holds as a handle (runtime/cgo.Handle) that it releases. A handle of T holds a copy of the value.
-//   - A function with no results and parameters of the types above other than handles, as a callback, which the other side gives as a C function with a pointer to its data.
-//   - An error as the last result, which becomes the message of the error that the other side returns. A panic of such a function is returned as an error too.
+//   - An exported struct type of the package, T or *T, which the caller holds as a handle (runtime/cgo.Handle) that it releases. A handle of T holds a copy of the value.
+//   - A function with no results and parameters of the types above other than handles, as a callback, which the caller gives as a C function with a pointer to its data.
+//   - An error as the last result, which becomes the message of the error that the binding returns. A panic of such a function is returned as an error too.
 //
 // Each C function takes its results through pointers after its arguments, and returns the error message, to be released with <prefix>_free, or NULL, if the Go function returns an error. Named types other than the struct types, maps, other slices, interfaces, channels, generics, and variadic functions are not supported yet.
 package main
@@ -35,18 +35,18 @@ import (
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintf(os.Stderr, "crossbind: %v\n", err)
+		fmt.Fprintf(os.Stderr, "crossbind-go: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	fs := flag.NewFlagSet("crossbind", flag.ContinueOnError)
+	fs := flag.NewFlagSet("crossbind-go", flag.ContinueOnError)
 	pattern := fs.String("pkg", "", "the package to bind, as `go build` takes it")
 	prefix := fs.String("prefix", "", "the prefix of the C functions, the package name by default")
-	goOut := fs.String("go-out", "", "the file to write the C interface to, the main.go of a package of its own")
-	rustOut := fs.String("rust-out", "", "the file to write the Rust wrapper to")
-	link := fs.String("link", "", "the name of the static library that the Rust wrapper links, lib<name>.a, the prefix by default")
+	goOut := fs.String("go-out", "", "the file to write the C export to, the main.go of a package of its own")
+	rustOut := fs.String("rust-out", "", "the file to write the binding of Rust to")
+	link := fs.String("link", "", "the name of the static library that the binding of Rust links, lib<name>.a, the prefix by default")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -54,7 +54,7 @@ func run(args []string) error {
 		return errors.New("-pkg, -go-out and -rust-out are required")
 	}
 	api, err := load(*pattern, *prefix, func(format string, args ...any) {
-		fmt.Fprintf(os.Stderr, "crossbind: "+format+"\n", args...)
+		fmt.Fprintf(os.Stderr, "crossbind-go: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err
@@ -138,9 +138,9 @@ const (
 	kindCallback
 )
 
-// scalar is how a basic type of Go goes across: as exportType in the C functions, which cgo declares with its own names, cType in the callbacks, and rustType in Rust.
+// scalar is how a basic type of Go goes across: as cexportType in the C export, whose C functions cgo declares with its own names, cType in the callbacks, and rustType in Rust.
 type scalar struct {
-	goType, exportType, cType, rustType string
+	goType, cexportType, cType, rustType string
 }
 
 var scalars = map[types.BasicKind]scalar{

@@ -1,4 +1,4 @@
-//! Walk a Markdown document with the Go library go/gmast, linked in statically through its C interface, cmd-sandbox/cgmast, which go:rfront:run builds into .build/go/libgmast.a.
+//! Walk a Markdown document with the Go library go/gmast, linked in statically through its C export, cmd-sandbox/cgmast, which go:rfront:run builds into .build/go/libgmast.a.
 //!
 //! Built only with the feature "gmast", which go:rfront:run turns on, so that `cargo build` does not need the Go library.
 

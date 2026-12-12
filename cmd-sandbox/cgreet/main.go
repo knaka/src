@@ -1,4 +1,4 @@
-// Main package. cgreet greets a name by calling the Rust library, through the C interface in src/cgreet.rs, linked in statically with cgo.
+// Main package. cgreet greets a name by calling the Rust library, through its C export in src/cgreet.rs, linked in statically with cgo.
 //
 // Usage:
 //

@@ -97,7 +97,7 @@ task_go__rslib "$@"
 '''
 
 [tasks."go:cgreet"]
-description='''[--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C interface.'''
+description='''[--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C export.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__cgreet
@@ -161,7 +161,7 @@ task_go__gfront__run "$@"
 '''
 
 [tasks."go:rfront:run"]
-description='''[path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C interface.'''
+description='''[path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C export.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__rfront__run
@@ -177,7 +177,7 @@ task_go__rfront__run "$@"
 '''
 
 [tasks."go:rfront:gen:run"]
-description='''[path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through bindings that crossbind generates from the source of go/gmast: the C interface, cmd-sandbox/gmastcabi/, and the Rust wrapper, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind changes.'''
+description='''[path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__rfront__gen__run

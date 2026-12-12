@@ -155,7 +155,7 @@ task_go__rslib() {
   incbuild "$header_path" ./src Cargo.toml ./cmd-sandbox/cgreet/cbindgen.toml -- _
 }
 
-# [--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C interface.
+# [--unchecked] [name] Greet from Go by calling the Rust library, linked in statically through its C export.
 task_go__cgreet() {
   task_go__rslib || return
   local go_bin_path=./.build/go/cgreet"$EXE_EXT"
@@ -187,10 +187,10 @@ task_go__gfront__run() {
   go run ./cmd-sandbox/ggmast/main.go
 }
 
-# The Go library go/gmast as a static library with a C interface, built from cmd-sandbox/cgmast, with its header beside it.
+# The Go library go/gmast as a static library with a C export, built from cmd-sandbox/cgmast, with its header beside it.
 gmast_lib_path_5b7e3a2=./.build/go/libgmast.a
 
-# [path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C interface.
+# [path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C export.
 task_go__rfront__run() {
   _() {
     ./mise exec -- go build -buildmode=c-archive -o "$gmast_lib_path_5b7e3a2" ./cmd-sandbox/cgmast
@@ -208,19 +208,19 @@ task_go__rfront__run() {
   "$rs_bin_path" "$@"
 }
 
-# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through bindings that crossbind generates from the source of go/gmast: the C interface, cmd-sandbox/gmastcabi/, and the Rust wrapper, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind changes.
+# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.
 task_go__rfront__gen__run() {
-  local cabi_dir_path=./cmd-sandbox/gmastcabi
+  local cexport_dir_path=./cmd-sandbox/gmastcabi
   local rs_gen_path=./src/rgmastgen/gmast_gen.rs
   _() {
-    ./mise exec -- go run ./cmd-sandbox/crossbind -pkg ./go/gmast -go-out "$cabi_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
+    ./mise exec -- go run ./cmd/crossbind-go -pkg ./go/gmast -go-out "$cexport_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
   }
-  incbuild "$cabi_dir_path"/main.go ./go/gmast ./cmd-sandbox/crossbind -- _ || return
+  incbuild "$cexport_dir_path"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
   local lib_path=./.build/go/libgmastcabi.a
   _() {
-    ./mise exec -- go build -buildmode=c-archive -o "$lib_path" "$cabi_dir_path"
+    ./mise exec -- go build -buildmode=c-archive -o "$lib_path" "$cexport_dir_path"
   }
-  incbuild "$lib_path" ./go/gmast "$cabi_dir_path" go.mod go.sum -- _ || return
+  incbuild "$lib_path" ./go/gmast "$cexport_dir_path" go.mod go.sum -- _ || return
   local rs_bin_path=./.target/debug/rgmastgen"$EXE_EXT"
   # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes, as in go:rfront:run.
   _() {

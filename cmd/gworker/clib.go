@@ -1,6 +1,6 @@
 //go:build clib
 
-// The C interface of the worker, for a frontend that links it in as a static library, built with `go build -buildmode=c-archive -tags clib`, rather than running it as a process. Behind the tag, so that the worker itself is built without cgo.
+// The C export of the worker, for a frontend that links it in as a static library, built with `go build -buildmode=c-archive -tags clib`, rather than running it as a process. Behind the tag, so that the worker itself is built without cgo.
 //
 // The frontend hands each JSON-RPC message to gworker_call, which returns the response. The notifications of the call, such as the items of a streaming method, are passed to the callback before it returns. The messages are NUL-terminated strings of JSON, which has no NUL in it. src/rpc/linked.rs is the frontend's side.
 
