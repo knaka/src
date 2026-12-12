@@ -176,11 +176,11 @@ set -o nounset -o errexit
 task_go__rfront__run "$@"
 '''
 
-[tasks."go:rfront:gen:run"]
+[tasks."go:rcaller:run"]
 description='''[path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.'''
 run='''
 #!/usr/bin/env sh
-# ./.mise-tasks-go.sh:task_go__rfront__gen__run
+# ./.mise-tasks-go.sh:task_go__rcaller__run
 set -- "$PWD" "$@"
 cd "$MISE_PROJECT_ROOT"/"." || exit 1
 set -- _SCRDIR "$PWD" "$@"
@@ -189,5 +189,5 @@ shift 2
 cd "$1" || exit 1
 shift
 set -o nounset -o errexit
-task_go__rfront__gen__run "$@"
+task_go__rcaller__run "$@"
 '''
