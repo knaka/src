@@ -1,4 +1,4 @@
-// Package fixture is what the tests of cabigen bind: something of each kind that it binds, and some that it skips.
+// Package fixture is what the tests of crossbind bind: something of each kind that it binds, and some that it skips.
 package fixture
 
 import (

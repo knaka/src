@@ -1,4 +1,4 @@
-// The program that the test of cabigen links with the bindings of testdata/fixture, to call each of them.
+// The program that the test of crossbind links with the bindings of testdata/fixture, to call each of them.
 
 #[path = "fixture_gen.rs"]
 mod fixture_gen;

@@ -1,4 +1,4 @@
-//! Walk a Markdown document with the Go library go/gmast, as src/rgmast.rs does, but through bindings that cabigen generates instead of ones written by hand: the C interface cmd-sandbox/gmastcabi/, which go:rfront:gen:run builds into .build/go/libgmastcabi.a, and the wrapper gmast_gen.rs.
+//! Walk a Markdown document with the Go library go/gmast, as src/rgmast.rs does, but through bindings that crossbind generates instead of ones written by hand: the C interface cmd-sandbox/gmastcabi/, which go:rfront:gen:run builds into .build/go/libgmastcabi.a, and the wrapper gmast_gen.rs.
 //!
 //! Built only with the feature "gmastgen", which go:rfront:gen:run turns on, so that `cargo build` does not need the Go library.
 

@@ -208,14 +208,14 @@ task_go__rfront__run() {
   "$rs_bin_path" "$@"
 }
 
-# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through bindings that cabigen generates from the source of go/gmast: the C interface, cmd-sandbox/gmastcabi/, and the Rust wrapper, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or cabigen changes.
+# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through bindings that crossbind generates from the source of go/gmast: the C interface, cmd-sandbox/gmastcabi/, and the Rust wrapper, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind changes.
 task_go__rfront__gen__run() {
   local cabi_dir_path=./cmd-sandbox/gmastcabi
   local rs_gen_path=./src/rgmastgen/gmast_gen.rs
   _() {
-    ./mise exec -- go run ./cmd-sandbox/cabigen -pkg ./go/gmast -go-out "$cabi_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
+    ./mise exec -- go run ./cmd-sandbox/crossbind -pkg ./go/gmast -go-out "$cabi_dir_path"/main.go -rust-out "$rs_gen_path" -link gmastcabi
   }
-  incbuild "$cabi_dir_path"/main.go ./go/gmast ./cmd-sandbox/cabigen -- _ || return
+  incbuild "$cabi_dir_path"/main.go ./go/gmast ./cmd-sandbox/crossbind -- _ || return
   local lib_path=./.build/go/libgmastcabi.a
   _() {
     ./mise exec -- go build -buildmode=c-archive -o "$lib_path" "$cabi_dir_path"

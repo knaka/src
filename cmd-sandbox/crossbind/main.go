@@ -1,8 +1,10 @@
-// Main package. cabigen generates the bindings of a Go package for a program of another language that links it in as a static library: the C interface, a main package of Go to be built with `go build -buildmode=c-archive`, and the wrapper of the other language that calls it, for now of Rust.
+// Main package. crossbind generates the bindings of a library of one language for a program of another that links it in as a static library, so that the program calls its functions as its own: the C interface of the library, in the language of the library, and the wrapper that calls it, in the language of the program. The calls go through the C ABI, which the bindings hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
+//
+// For now, the library is a Go package, whose C interface is a main package of Go to be built with `go build -buildmode=c-archive`, and the program is of Rust.
 //
 // Usage:
 //
-//	cabigen -pkg <pattern> -prefix <prefix> -go-out <file> -rust-out <file> -link <name>
+//	crossbind -pkg <pattern> -prefix <prefix> -go-out <file> -rust-out <file> -link <name>
 //
 // The package is read from its source and type-checked, without being built or run: the C interface has to exist when the archive is built, and reflection cannot list the functions of a package anyway.
 //
@@ -33,13 +35,13 @@ import (
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintf(os.Stderr, "cabigen: %v\n", err)
+		fmt.Fprintf(os.Stderr, "crossbind: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	fs := flag.NewFlagSet("cabigen", flag.ContinueOnError)
+	fs := flag.NewFlagSet("crossbind", flag.ContinueOnError)
 	pattern := fs.String("pkg", "", "the package to bind, as `go build` takes it")
 	prefix := fs.String("prefix", "", "the prefix of the C functions, the package name by default")
 	goOut := fs.String("go-out", "", "the file to write the C interface to, the main.go of a package of its own")
@@ -52,7 +54,7 @@ func run(args []string) error {
 		return errors.New("-pkg, -go-out and -rust-out are required")
 	}
 	api, err := load(*pattern, *prefix, func(format string, args ...any) {
-		fmt.Fprintf(os.Stderr, "cabigen: "+format+"\n", args...)
+		fmt.Fprintf(os.Stderr, "crossbind: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err
