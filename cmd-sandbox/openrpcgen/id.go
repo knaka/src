@@ -118,7 +118,7 @@ func protocolMethod(m any) any {
 				out = append(out, protocolDescriptor(p))
 			}
 			return out
-		case "result":
+		case "result", "x-item":
 			return protocolDescriptor(value)
 		case "errors":
 			list, _ := value.([]any)
@@ -130,7 +130,8 @@ func protocolMethod(m any) any {
 			return out
 		}
 		return value
-	}, "name", "params", "result", "errors", "paramStructure")
+		// x-item describes the items of a streaming method, which go over the wire as its result does.
+	}, "name", "params", "result", "x-item", "errors", "paramStructure")
 }
 
 func protocolDescriptor(d any) any {

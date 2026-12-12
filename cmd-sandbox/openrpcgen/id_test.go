@@ -80,6 +80,23 @@ func TestIDFollowsTheProtocol(t *testing.T) {
 	}
 }
 
+func TestIDFollowsTheItemsOfAStream(t *testing.T) {
+	base := mustCanonical(t, baseDoc)
+	withItem := func(schema string) string {
+		return strings.Replace(baseDoc, `"errors": [`, `"x-item": {"name": "item", "description": "A greeting.", "schema": `+schema+`}, "errors": [`, 1)
+	}
+	stream := mustCanonical(t, withItem(`{"type": "string"}`))
+	if stream == base {
+		t.Error("x-item left the canonical form as it was")
+	}
+	if mustCanonical(t, withItem(`{"type": "integer"}`)) == stream {
+		t.Error("the schema of x-item left the canonical form as it was")
+	}
+	if mustCanonical(t, strings.Replace(withItem(`{"type": "string"}`), `"description": "A greeting."`, `"description": "Other."`, 1)) != stream {
+		t.Error("the description of x-item changed the canonical form")
+	}
+}
+
 func TestCanonicalForm(t *testing.T) {
 	got := mustCanonical(t, baseDoc)
 	want := `{"components":{"schemas":{"GreetResult":{"properties":{"description":{"enum":[{"description":"data"}],"type":"string"},"message":{"type":"string"}},"required":["message"],"type":"object"}}},"methods":[{"errors":[{"code":1,"message":"Not accepted as a name"}],"name":"greet","paramStructure":"by-name","params":[{"name":"name","required":true,"schema":{"pattern":"^[A-Z][a-z]+$","type":"string"}}],"result":{"name":"result","schema":{"$ref":"#/components/schemas/GreetResult"}}}]}`
