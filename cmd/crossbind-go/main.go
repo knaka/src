@@ -1,10 +1,12 @@
 // Main package. crossbind-go is the crossbind tool for a callee of Go. The crossbind tools, one for the language of each callee, let a caller of one language link in a callee of another as a static library and call its functions as its own, by generating two pieces of code: the C export, in the language of the callee, which exports the functions that the callee exports in its own language again as C functions, and the binding, in the language of the caller, which calls them. The calls go through the C ABI, which the C export and the binding hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
 //
-// Here the callee is a Go package, whose C export is a main package of Go to be built with `go build -buildmode=c-archive`. For now, the caller is of Rust.
+// Here the callee is a Go package, whose C export is a main package of Go to be built with `go build -buildmode=c-archive`. The caller is of Rust or of Lean 4, whose binding is a .lean file of declarations with a .c file of C glue, as Lean calls C only through functions that take its own objects.
 //
 // Usage:
 //
-//	crossbind-go --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file> --rust-binding-file <file> [--rust-binding-link <name>]
+//	crossbind-go --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file>
+//	    [--rust-binding-file <file> [--rust-binding-link <name>]]
+//	    [--lean-binding-file <file> [--lean-binding-c-file <file>] [--lean-binding-namespace <namespace>]]
 //
 // The package is read from its source and type-checked, without being built or run: the C export has to exist when the archive is built, and reflection cannot list the functions of a package anyway.
 //
@@ -30,6 +32,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -50,27 +53,26 @@ func run(args []string) error {
 	cexportMainFile := flags.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
 	rustBindingFile := flags.String("rust-binding-file", "", "the file to write the binding of Rust to")
 	rustBindingLink := flags.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
+	leanBindingFile := flags.String("lean-binding-file", "", "the file to write the binding of Lean 4 to, a .lean file")
+	leanBindingCFile := flags.String("lean-binding-c-file", "", "the file to write the C glue of the binding of Lean 4 to; the binding file with the extension .c by default")
+	leanBindingNamespace := flags.String("lean-binding-namespace", "", "the Lean `namespace` of the binding of Lean 4; the package name, capitalized, by default")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
 		return err
 	}
-	if calleePkgPattern == "" || *cexportMainFile == "" || *rustBindingFile == "" {
-		return errors.New("--callee-package, --cexport-main-file and --rust-binding-file are required")
+	if calleePkgPattern == "" || *cexportMainFile == "" {
+		return errors.New("--callee-package and --cexport-main-file are required")
+	}
+	if *rustBindingFile == "" && *leanBindingFile == "" {
+		return errors.New("--rust-binding-file or --lean-binding-file, or both, are required")
 	}
 	pkgAPI, err := load(calleePkgPattern, *cexportPrefix, func(format string, args ...any) {
 		fmt.Fprintf(os.Stderr, "crossbind-go: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err
-	}
-	if *rustBindingLink == "" {
-		cexportDir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
-		if err != nil {
-			return err
-		}
-		*rustBindingLink = filepath.Base(cexportDir)
 	}
 	cexportSrc, err := generateCExport(pkgAPI)
 	if err != nil {
@@ -79,18 +81,51 @@ func run(args []string) error {
 	if err := writeFile(*cexportMainFile, cexportSrc); err != nil {
 		return err
 	}
-	if err := writeFile(*rustBindingFile, generateRustBinding(pkgAPI, *rustBindingLink)); err != nil {
-		return err
+	if *rustBindingFile != "" {
+		if *rustBindingLink == "" {
+			cexportDir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
+			if err != nil {
+				return err
+			}
+			*rustBindingLink = filepath.Base(cexportDir)
+		}
+		if err := writeFile(*rustBindingFile, generateRustBinding(pkgAPI, *rustBindingLink)); err != nil {
+			return err
+		}
+		// As openrpcgen does: the Rust code is laid out close to rustfmt's, and finished by it where it is at hand.
+		if _, err := exec.LookPath("rustfmt"); err == nil {
+			rustfmt := exec.Command("rustfmt", "--edition", "2021", *rustBindingFile)
+			rustfmt.Stderr = os.Stderr
+			if err := rustfmt.Run(); err != nil {
+				return fmt.Errorf("formatting %s with rustfmt: %w", *rustBindingFile, err)
+			}
+		}
 	}
-	// As openrpcgen does: the Rust code is laid out close to rustfmt's, and finished by it where it is at hand.
-	if _, err := exec.LookPath("rustfmt"); err == nil {
-		rustfmt := exec.Command("rustfmt", "--edition", "2021", *rustBindingFile)
-		rustfmt.Stderr = os.Stderr
-		if err := rustfmt.Run(); err != nil {
-			return fmt.Errorf("formatting %s with rustfmt: %w", *rustBindingFile, err)
+	if *leanBindingFile != "" {
+		if *leanBindingCFile == "" {
+			*leanBindingCFile = strings.TrimSuffix(*leanBindingFile, filepath.Ext(*leanBindingFile)) + ".c"
+		}
+		if *leanBindingNamespace == "" {
+			*leanBindingNamespace = capitalize(pkgAPI.pkgName)
+		}
+		leanSrc, glueSrc := generateLeanBinding(pkgAPI, *leanBindingNamespace)
+		if err := writeFile(*leanBindingFile, leanSrc); err != nil {
+			return err
+		}
+		if err := writeFile(*leanBindingCFile, glueSrc); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// capitalize puts the first letter of name in upper case, as gmast becomes Gmast.
+func capitalize(name string) string {
+	runes := []rune(name)
+	if len(runes) > 0 {
+		runes[0] = unicode.ToUpper(runes[0])
+	}
+	return string(runes)
 }
 
 // writeFile writes data to the file at path, making the directories it is in if they are not there.
@@ -107,6 +142,8 @@ func writeFile(path string, data []byte) error {
 type api struct {
 	// pkgPath is the import path of the package, which the C export imports.
 	pkgPath string
+	// pkgName is the name of the package.
+	pkgName string
 	// prefix is put before the name of each C function of the C export, so that the names of several packages do not clash.
 	prefix  string
 	funcs   []*function
@@ -224,7 +261,7 @@ func load(pattern, prefix string, warn func(format string, args ...any)) (*api, 
 	if prefix == "" {
 		prefix = pkg.Name
 	}
-	pkgAPI := &api{pkgPath: pkg.PkgPath, prefix: prefix}
+	pkgAPI := &api{pkgPath: pkg.PkgPath, pkgName: pkg.Name, prefix: prefix}
 	docs := collectDocs(pkg)
 	// The scope of the package, which holds the objects declared at its top level.
 	scope := pkg.Types.Scope()

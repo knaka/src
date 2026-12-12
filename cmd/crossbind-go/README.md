@@ -11,7 +11,7 @@ Calls go through the C ABI, but neither the library nor the program sees it: the
 
 | Tool | Library (callee) | Programs (callers) | Status |
 |---|---|---|---|
-| `crossbind-go` | Go | Rust | Experimental |
+| `crossbind-go` | Go | Rust, Lean 4 | Experimental |
 | `crossbind-rust` | Rust | — | Planned |
 | `crossbind-lean` | Lean 4 | — | Planned |
 
@@ -26,15 +26,15 @@ Each tool is written in the language it reads, so that it can use that language'
 
 ## crossbind-go
 
-`crossbind-go` reads a Go package and generates its C export, a `main` package to be built with `go build -buildmode=c-archive`, and its binding in Rust.
+`crossbind-go` reads a Go package and generates its C export, a `main` package to be built with `go build -buildmode=c-archive`, and its binding in Rust, in Lean 4, or in both.
 
 The package is read from source and type-checked with `golang.org/x/tools/go/packages`. It is never built or run by the tool. This is required, not merely convenient: the C export has to exist before the archive can be built, and reflection cannot list a package's functions.
 
 ### Requirements
 
 - Go, which `crossbind-go` uses to load the package, and to build the C export into a static library.
-- Rust 1.82 or later for the caller.
-- `rustfmt`, optional. If it is on `PATH`, the binding is formatted with it. Otherwise the binding is laid out like rustfmt output, except for long lines.
+- For a caller in Rust: Rust 1.82 or later. `rustfmt` is optional. If it is on `PATH`, the binding is formatted with it. Otherwise the binding is laid out like rustfmt output, except for long lines.
+- For a caller in Lean: Lean 4 with Lake. The binding was tested with Lean v4.36.0.
 
 ### Install
 
@@ -124,32 +124,79 @@ fn main() {
 
 The binding declares the library with `#[link(name = "counter", kind = "static")]`, so nothing else is needed.
 
+#### Lean
+
+Generate the binding in Lean instead, or as well, with `--lean-binding-file`:
+
+```sh
+crossbind-go \
+  --callee-package ./counter \
+  --cexport-main-file ./cexport/counter/main.go \
+  --lean-binding-file ./Counter.lean
+```
+
+Lean calls C only through functions that take and return Lean objects, so the binding is two files: `Counter.lean`, which declares the functions in the namespace `Counter`, and `Counter.c`, the C glue that converts between Lean objects and C values. Every function is in `IO`:
+
+```lean
+import Counter
+
+def main : IO Unit := do
+  let c ← Counter.new "apples"
+  discard <| c.add 3
+  IO.println (← c.total)
+  try discard <| c.add (-1) catch err => IO.println err
+  c.each 2 fun i name => IO.println s!"{i}: {name}"
+```
+
+In `lakefile.lean`, compile the C glue with `leanc` and link it and the library into the executable. A Lake executable can import the binding's module only from a library:
+
+```lean
+input_file libcounter where
+  path := "build/libcounter.a"
+
+target counterGlue pkg : System.FilePath := do
+  let srcJob ← inputTextFile <| pkg.dir / "Counter.c"
+  buildO (pkg.buildDir / "c" / "Counter.o") srcJob #[] #["-fPIC"] (← getLeanc)
+
+lean_lib Counter
+
+@[default_target]
+lean_exe demo where
+  root := `Main
+  moreLinkObjs := #[counterGlue, libcounter]
+```
+
+Because the library is an `input_file`, Lake links the executable again when the library changes.
+
 ### Options
 
 | Option | Meaning |
 |---|---|
-| `--callee-package <pattern>` | The package to bind, as `go build` takes it. `--callee-pkg` is an alias. Required. |
+| `--callee-package <pattern>` | The package to bind, as `go build` takes it. Required. |
 | `--cexport-main-file <file>` | Where to write the C export: the `main.go` of a package of its own. Required. |
-| `--rust-binding-file <file>` | Where to write the binding in Rust. Required. |
 | `--cexport-prefix <prefix>` | The prefix of the C functions. Defaults to the package name. |
-| `--rust-binding-link <name>` | The name of the static library, `lib<name>.a`, that the binding links. Defaults to the name of the C export's directory, so set it only if you name the library differently when you build it. |
+| `--rust-binding-file <file>` | Where to write the binding in Rust. |
+| `--rust-binding-link <name>` | The name of the static library, `lib<name>.a`, that the binding in Rust links. Defaults to the name of the C export's directory, so set it only if you name the library differently when you build it. |
+| `--lean-binding-file <file>` | Where to write the binding in Lean, a `.lean` file. |
+| `--lean-binding-c-file <file>` | Where to write the C glue of the binding in Lean. Defaults to the binding's path with the extension `.c`. |
+| `--lean-binding-namespace <namespace>` | The namespace of the binding in Lean. Defaults to the package name, capitalized. |
 
-Missing directories of the output files are created.
+At least one of `--rust-binding-file` and `--lean-binding-file` is required. Missing directories of the output files are created.
 
 ### What is bound
 
 The package's exported functions, the exported methods of its exported struct types, and the exported fields of those types are bound, as long as all their types are supported. The fields are bound as read-only getters. Everything else is skipped with a warning.
 
-| Go | Rust | Notes |
-|---|---|---|
-| `bool`, integer and floating-point types | `bool`, `i8` … `u64`, `f32`, `f64` | `int`, `uint` and `uintptr` are 64-bit. |
-| `string` | `&str` in, `String` out | Copied each way. Bytes that are not UTF-8 are replaced. |
-| `[]byte` | `&[u8]` in, `Vec<u8>` out | Copied each way. |
-| An exported struct type `T` or `*T` | A handle type `T` | A handle of `T` holds its own copy of the value. A handle of `*T` shares the pointer. Released when the Rust value is dropped. |
-| `func(...)` with supported parameters, other than handles, and no results | `impl FnMut(...)` | A callback. Strings and bytes passed to it are borrowed for the call, not copied. |
-| A last result of type `error` | `Result<_, Error>` | The error message becomes `Error`. A panic in such a function is recovered and returned as an error. |
+| Go | Rust | Lean | Notes |
+|---|---|---|---|
+| `bool`, integer and floating-point types | `bool`, `i8` … `u64`, `f32`, `f64` | `Bool`, `Int8` … `UInt64`, `Float32`, `Float` | `int`, `uint` and `uintptr` are 64-bit. |
+| `string` | `&str` in, `String` out | `String` | Copied each way. Bytes that are not UTF-8 are replaced. |
+| `[]byte` | `&[u8]` in, `Vec<u8>` out | `ByteArray` | Copied each way. |
+| An exported struct type `T` or `*T` | A handle type `T` | An opaque type `T` | A handle of `T` holds its own copy of the value. A handle of `*T` shares the pointer. Released when the Rust value is dropped, or when Lean frees the object. |
+| `func(...)` with supported parameters, other than handles, and no results | `impl FnMut(...)` | `... → IO Unit` | A callback. In Rust, strings and bytes passed to it are borrowed for the call, not copied. Lean copies them. |
+| A last result of type `error` | `Result<_, Error>` | An `IO` error | The error message becomes `Error`, or an `IO.userError`. A panic in such a function is recovered and returned as an error. |
 
-A function with several results returns a tuple.
+A function with several results returns a tuple. In Lean, every function is in `IO`, whether it returns an error or not, since a Go function may have side effects. If a callback throws, the callback is not called again, and the error is thrown when the Go function returns.
 
 Not supported yet: named types other than the struct types, maps, other slices, interfaces, channels, generics, and variadic functions.
 
@@ -165,7 +212,9 @@ Each Go function becomes a C function named `<prefix>_<Function>`, and each meth
 
 - **Strings and bytes** cross as a pointer and a length, so a NUL in the middle survives. Results are allocated with `C.malloc` and released by the binding with `<prefix>_free`.
 - **Struct values** stay in Go. They cross as `runtime/cgo.Handle`, an integer that the binding releases with `<prefix>_<Type>_free`.
-- **Callbacks** cross as a C function pointer plus a pointer to the closure's data. The binding generates the C function as a trampoline, generic over the closure type.
+- **Callbacks** cross as a C function pointer plus a pointer to the closure's data. The binding in Rust generates the C function as a trampoline, generic over the closure type. In Lean, the C glue has a trampoline for each callback parameter, which applies the Lean closure.
+
+The binding in Lean declares each function as an `@[extern]` `opaque`, implemented by the C glue. The C glue calls the C export, and converts between Lean objects and C values. A handle is a Lean external object, whose finalizer releases the handle.
 
 The generated code is meant to be kept in your repository, and generated again when the callee changes.
 

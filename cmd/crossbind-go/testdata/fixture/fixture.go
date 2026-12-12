@@ -72,6 +72,11 @@ func Upper(s string) string {
 	return strings.ToUpper(s)
 }
 
+// Invalid returns a string that is not UTF-8.
+func Invalid() string {
+	return "a\xffb"
+}
+
 // Panics panics.
 func Panics() error {
 	panic("boom")

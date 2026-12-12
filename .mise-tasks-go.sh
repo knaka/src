@@ -211,7 +211,8 @@ task_go__rfront__run() {
 cexport_dir_path_ad14cf6=./cmd-sandbox/gmastcabi
 lib_path_d4b23c2=./.build/go/libgmastcabi.a
 
-task_go__sandboxlib__build() {
+# Build the C export of go/gmast into the static library, after a caller task has generated the C export again if needed, so that the library is built from the C export as it is now.
+build_gmastcabi_lib_7c2e9a4() {
   _() {
     ./mise exec -- go build -buildmode=c-archive -o "$lib_path_d4b23c2" "$cexport_dir_path_ad14cf6"
   }
@@ -219,7 +220,6 @@ task_go__sandboxlib__build() {
 }
 
 # [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.
-#MISE depends=["go:sandboxlib:build"]
 task_go__rcaller__run() {
   local rust_binding_file=./src/rgmastgen/gmast_gen.rs
   _() {
@@ -230,6 +230,7 @@ task_go__rcaller__run() {
       #nop
   }
   incbuild "$cexport_dir_path_ad14cf6"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
+  build_gmastcabi_lib_7c2e9a4 || return
   local rs_bin_path=./.target/debug/rgmastgen"$EXE_EXT"
   # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes, as in go:rfront:run.
   _() {
@@ -238,4 +239,23 @@ task_go__rcaller__run() {
   incbuild "$rs_bin_path" "$lib_path_d4b23c2" -- _ || return
   ./mise exec -- cargo rustc --quiet --bin rgmastgen --features gmastgen -- -L native="$PWD"/"${lib_path_d4b23c2%/*}" || return
   "$rs_bin_path" "$@"
+}
+
+# [path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/lgmastgen/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind-go changes.
+task_go__lcaller__run() {
+  local lean_binding_file=./lean/lgmastgen/LGmastGen/Gmast.lean
+  _() {
+    ./mise exec -- go run ./cmd/crossbind-go \
+      --callee-package=./go/gmast/ \
+      --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
+      --lean-binding-file="$lean_binding_file" \
+      #nop
+  }
+  incbuild "$lean_binding_file" ./go/gmast ./cmd/crossbind-go -- _ || return
+  build_gmastcabi_lib_7c2e9a4 || return
+  # elan, which gives lake(1), as lean:setup installs it.
+  test -x "${ELAN_HOME:-$HOME/.elan}"/bin/lake || ./mise run lean:setup || return
+  # Unlike Cargo, Lake sees the Go library, an input of lakefile.lean, and links the executable again when it changes.
+  ./mise exec -- lake build --quiet lgmastgen || return
+  ./.lake/build/bin/lgmastgen"$EXE_EXT" "$@"
 }

@@ -27,3 +27,27 @@ lean_lib Lib where
   globs := #[.andSubmodules `Lib]
 
 lean_exes_in_lean_bin
+
+/--
+The static library that go:lcaller:run builds from the C export of go/gmast, cmd-sandbox/gmastcabi/, which lgmastgen links in. As an input, so that Lake links the executable again when the library changes.
+-/
+input_file libgmastcabi where
+  path := ".build/go/libgmastcabi.a"
+
+/-- The C glue of the binding of go/gmast that crossbind-go generates, compiled with leanc, which finds the headers of Lean and of the C library that comes with it. -/
+target lgmastgenGlue pkg : System.FilePath := do
+  let srcJob ← inputTextFile <| pkg.dir / "lean" / "lgmastgen" / "LGmastGen" / "Gmast.c"
+  buildO (pkg.buildDir / "c" / "lgmastgen" / "Gmast.o") srcJob #[] #["-fPIC"] (← getLeanc)
+
+/-- The binding of go/gmast in Lean that crossbind-go generates, as a library, as Lake finds the modules that an executable imports only in libraries. -/
+lean_lib LGmastGenBinding where
+  srcDir := "lean/lgmastgen"
+  roots := #[`LGmastGen.Gmast]
+
+/--
+Walk a Markdown document with the Go library go/gmast through the C export and the binding of Lean that crossbind-go generates, as src/rgmastgen/ does from Rust. Not a default target, as it needs the Go library, which go:lcaller:run builds before it builds this.
+-/
+lean_exe lgmastgen where
+  srcDir := "lean/lgmastgen"
+  root := `LGmastGen
+  moreLinkObjs := #[lgmastgenGlue, libgmastcabi]

@@ -40,6 +40,8 @@ fn main() {
     // A NUL goes through, as strings go with their lengths.
     assert_eq!(upper("h\u{e9}llo\0x"), "H\u{c9}LLO\0X");
     assert_eq!(upper(""), "");
+    // Bytes that are not UTF-8 are replaced.
+    assert_eq!(invalid(), "a\u{fffd}b");
     assert_eq!(panics().unwrap_err().0, "panic: boom");
     println!("ok");
 }
