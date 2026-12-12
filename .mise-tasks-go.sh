@@ -241,9 +241,9 @@ task_go__rcaller__run() {
   "$rs_bin_path" "$@"
 }
 
-# [path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/lgmastgen/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind-go changes.
+# [path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind-go changes.
 task_go__lcaller__run() {
-  local lean_binding_file=./lean/lgmastgen/LGmastGen/Gmast.lean
+  local lean_binding_file=./lean/LGmastGen/Gmast.lean
   _() {
     ./mise exec -- go run ./cmd/crossbind-go \
       --callee-package=./go/gmast/ \
