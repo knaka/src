@@ -208,29 +208,34 @@ task_go__rfront__run() {
   "$rs_bin_path" "$@"
 }
 
+cexport_dir_path_ad14cf6=./cmd-sandbox/gmastcabi
+lib_path_d4b23c2=./.build/go/libgmastcabi.a
+
+task_go__sandboxlib__build() {
+  _() {
+    ./mise exec -- go build -buildmode=c-archive -o "$lib_path_d4b23c2" "$cexport_dir_path_ad14cf6"
+  }
+  incbuild "$lib_path_d4b23c2" ./go/gmast "$cexport_dir_path_ad14cf6" go.mod go.sum -- _ || return
+}
+
 # [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.
+#MISE depends=["go:sandboxlib:build"]
 task_go__rcaller__run() {
-  local cexport_dir_path=./cmd-sandbox/gmastcabi
   local rust_binding_file=./src/rgmastgen/gmast_gen.rs
   _() {
     ./mise exec -- go run ./cmd/crossbind-go \
       --callee-package=./go/gmast/ \
-      --cexport-main-file="$cexport_dir_path"/main.go \
+      --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
       --rust-binding-file="$rust_binding_file" \
       #nop
   }
-  incbuild "$cexport_dir_path"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
-  local lib_path=./.build/go/libgmastcabi.a
-  _() {
-    ./mise exec -- go build -buildmode=c-archive -o "$lib_path" "$cexport_dir_path"
-  }
-  incbuild "$lib_path" ./go/gmast "$cexport_dir_path" go.mod go.sum -- _ || return
+  incbuild "$cexport_dir_path_ad14cf6"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
   local rs_bin_path=./.target/debug/rgmastgen"$EXE_EXT"
   # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes, as in go:rfront:run.
   _() {
     rm -f "$rs_bin_path"
   }
-  incbuild "$rs_bin_path" "$lib_path" -- _ || return
-  ./mise exec -- cargo rustc --quiet --bin rgmastgen --features gmastgen -- -L native="$PWD"/"${lib_path%/*}" || return
+  incbuild "$rs_bin_path" "$lib_path_d4b23c2" -- _ || return
+  ./mise exec -- cargo rustc --quiet --bin rgmastgen --features gmastgen -- -L native="$PWD"/"${lib_path_d4b23c2%/*}" || return
   "$rs_bin_path" "$@"
 }
