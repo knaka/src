@@ -177,7 +177,7 @@ task_rs__rpc__call "$@"
 '''
 
 [tasks."rs:grpc:greet"]
-description='''[--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend. With --stream, in a single call of greetEach, whose greetings come one by one.'''
+description='''[--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend, which runs gworker as a process. With --stream, in a single call of greetEach, whose greetings come one by one.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-rs.sh:task_rs__grpc__greet
@@ -190,6 +190,22 @@ cd "$1" || exit 1
 shift
 set -o nounset -o errexit
 task_rs__grpc__greet "$@"
+'''
+
+[tasks."rs:glib:greet"]
+description='''[--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-glibfrontend, the Rust frontend, which links gworker in as a static library and calls its methods as functions. With --stream, in a single call of greetEach.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-rs.sh:task_rs__glib__greet
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-rs.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_rs__glib__greet "$@"
 '''
 
 [tasks."rs:foo"]

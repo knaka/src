@@ -1,4 +1,4 @@
-//! The frontend's side: a connection to a worker, a child process that serves JSON-RPC 2.0 over its stdin and stdout, framed with Content-Length headers, as `serve` does.
+//! The frontend's side: a connection to a worker, a child process that serves JSON-RPC 2.0 over its stdin and stdout, framed with Content-Length headers, as `serve` does, or a worker linked into the program, which handles each message in a function call.
 //!
 //! Calls can be made from several threads at once over the one connection, as they are told apart by their request IDs. The items of a streaming method come before its response as notifications of `ITEM_METHOD`, carrying the ID of the request, and `call_stream` yields them.
 
@@ -74,10 +74,20 @@ enum Event {
     Response(Result<Value, RpcError>),
 }
 
-/// The state shared by the client, its streams and its reading thread.
+/// A function that handles a JSON-RPC message for a worker linked into the program, passing each message of the worker, the notifications of the call and then its response, to the function it is given, before it returns.
+pub type Handler = dyn Fn(&[u8], &mut dyn FnMut(&[u8])) + Send + Sync;
+
+/// Where the requests go.
+enum Link {
+    /// To the worker's stdin, which is taken away when the client is closed. A thread reads the messages of the worker from its stdout.
+    Pipe(Mutex<Option<Box<dyn Write + Send>>>),
+    /// To a worker linked in, each request on a thread of its own, so that the items of a streaming method can be taken while it runs.
+    Linked(Arc<Handler>),
+}
+
+/// The state shared by the client, its streams and its threads.
 struct Shared {
-    /// The worker's stdin, taken away when the client is closed.
-    writer: Mutex<Option<Box<dyn Write + Send>>>,
+    link: Link,
     calls: Mutex<Calls>,
 }
 
@@ -89,10 +99,25 @@ struct Calls {
 }
 
 impl Shared {
+    fn new(link: Link) -> Arc<Self> {
+        Arc::new(Shared {
+            link,
+            calls: Mutex::new(Calls {
+                next_id: 0,
+                pending: HashMap::new(),
+                closed: false,
+            }),
+        })
+    }
+
     /// Send a request for `method` with `params`, and return its ID and where its events come.
     ///
     /// The events are queued without limit, so that reading never waits for a caller, who may make other calls while it goes through the items of a stream.
-    fn send(&self, method: &str, params: Value) -> Result<(u64, Receiver<Event>), ClientError> {
+    fn send(
+        self: &Arc<Self>,
+        method: &str,
+        params: Value,
+    ) -> Result<(u64, Receiver<Event>), ClientError> {
         let (tx, rx) = mpsc::channel();
         let id = {
             let mut calls = self.calls.lock().unwrap();
@@ -105,9 +130,22 @@ impl Shared {
             id
         };
         let request = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params });
-        let written = match self.writer.lock().unwrap().as_mut() {
-            Some(writer) => write_message(writer, &request).map_err(ClientError::Io),
-            None => Err(ClientError::Closed),
+        let written = match &self.link {
+            Link::Pipe(writer) => match writer.lock().unwrap().as_mut() {
+                Some(writer) => write_message(writer, &request).map_err(ClientError::Io),
+                None => Err(ClientError::Closed),
+            },
+            Link::Linked(handler) => {
+                let handler = Arc::clone(handler);
+                let shared = Arc::clone(self);
+                let request = request.to_string();
+                thread::spawn(move || {
+                    handler(request.as_bytes(), &mut |message| shared.deliver(message));
+                    // Should the worker not respond, the call is told that no response will come.
+                    shared.forget(id);
+                });
+                Ok(())
+            }
         };
         if let Err(err) = written {
             self.forget(id);
@@ -120,54 +158,65 @@ impl Shared {
         self.calls.lock().unwrap().pending.remove(&id);
     }
 
-    /// Read the messages of the worker until its stdout ends: hand each response to the call waiting for it, and each item of a streaming method to the call it belongs to. Then fail the calls still waiting.
+    /// Read the messages of the worker until its stdout ends, and deliver each. Then fail the calls still waiting.
     fn read_loop(&self, reader: impl Read) {
         let mut reader = BufReader::new(reader);
         while let Ok(Some(body)) = read_message(&mut reader) {
-            let Ok(message) = serde_json::from_slice::<Value>(&body) else {
-                continue;
-            };
-            if let Some(method) = message.get("method") {
-                // Notifications other than the items are not expected, and dropped.
-                if method != ITEM_METHOD {
-                    continue;
-                }
-                let params = &message["params"];
-                let Some(id) = params["id"].as_u64() else {
-                    continue;
-                };
-                if let Some(tx) = self.calls.lock().unwrap().pending.get(&id) {
-                    let _ = tx.send(Event::Item(params["item"].clone()));
-                }
-                continue;
-            }
-            // A response without an ID answers a request the worker could not read, which this client does not send. Batches are not sent either.
-            let Some(id) = message["id"].as_u64() else {
-                continue;
-            };
-            let Some(tx) = self.calls.lock().unwrap().pending.remove(&id) else {
-                continue;
-            };
-            let response =
-                match message.get("error") {
-                    Some(error) => Err(serde_json::from_value(error.clone()).unwrap_or_else(
-                        |err| RpcError {
-                            code: RpcError::INTERNAL_ERROR,
-                            message: "Malformed error".to_string(),
-                            data: Some(Value::String(err.to_string())),
-                        },
-                    )),
-                    None => Ok(message.get("result").cloned().unwrap_or(Value::Null)),
-                };
-            let _ = tx.send(Event::Response(response));
+            self.deliver(&body);
         }
+        self.close();
+    }
+
+    /// Fail the calls still waiting, and any made from now on.
+    fn close(&self) {
         let mut calls = self.calls.lock().unwrap();
         calls.closed = true;
         calls.pending.clear();
     }
+
+    /// Hand a message of the worker to the call it belongs to: a response to the call waiting for it, and an item of a streaming method to the call of the method.
+    fn deliver(&self, body: &[u8]) {
+        let Ok(message) = serde_json::from_slice::<Value>(body) else {
+            return;
+        };
+        if let Some(method) = message.get("method") {
+            // Notifications other than the items are not expected, and dropped.
+            if method != ITEM_METHOD {
+                return;
+            }
+            let params = &message["params"];
+            let Some(id) = params["id"].as_u64() else {
+                return;
+            };
+            if let Some(tx) = self.calls.lock().unwrap().pending.get(&id) {
+                let _ = tx.send(Event::Item(params["item"].clone()));
+            }
+            return;
+        }
+        // A response without an ID answers a request the worker could not read, which this client does not send. Batches are not sent either.
+        let Some(id) = message["id"].as_u64() else {
+            return;
+        };
+        let Some(tx) = self.calls.lock().unwrap().pending.remove(&id) else {
+            return;
+        };
+        let response = match message.get("error") {
+            Some(error) => {
+                Err(
+                    serde_json::from_value(error.clone()).unwrap_or_else(|err| RpcError {
+                        code: RpcError::INTERNAL_ERROR,
+                        message: "Malformed error".to_string(),
+                        data: Some(Value::String(err.to_string())),
+                    }),
+                )
+            }
+            None => Ok(message.get("result").cloned().unwrap_or(Value::Null)),
+        };
+        let _ = tx.send(Event::Response(response));
+    }
 }
 
-/// A connection to a worker process.
+/// A connection to a worker, a process or one linked in.
 pub struct Client {
     shared: Arc<Shared>,
     child: Option<Child>,
@@ -191,14 +240,7 @@ impl Client {
 
     /// A client that reads the messages of the worker from `reader` and writes its requests to `writer`.
     pub fn over(reader: impl Read + Send + 'static, writer: impl Write + Send + 'static) -> Self {
-        let shared = Arc::new(Shared {
-            writer: Mutex::new(Some(Box::new(writer))),
-            calls: Mutex::new(Calls {
-                next_id: 0,
-                pending: HashMap::new(),
-                closed: false,
-            }),
-        });
+        let shared = Shared::new(Link::Pipe(Mutex::new(Some(Box::new(writer)))));
         let reading = {
             let shared = Arc::clone(&shared);
             thread::spawn(move || shared.read_loop(reader))
@@ -207,6 +249,15 @@ impl Client {
             shared,
             child: None,
             reading: Some(reading),
+        }
+    }
+
+    /// A client of a worker linked into the program, whose messages `handler` handles, as `Handler` tells. Calls can be made from several threads at once, and `handler` is called from them.
+    pub fn linked(handler: impl Fn(&[u8], &mut dyn FnMut(&[u8])) + Send + Sync + 'static) -> Self {
+        Client {
+            shared: Shared::new(Link::Linked(Arc::new(handler))),
+            child: None,
+            reading: None,
         }
     }
 
@@ -257,13 +308,17 @@ impl Client {
         }
     }
 
-    /// End the worker's stdin, which tells it to exit, and wait for it.
+    /// End the worker's stdin, which tells it to exit, and wait for it. A worker linked in is left as it is, and the calls still waiting fail.
     pub fn close(mut self) -> io::Result<()> {
         self.shut()
     }
 
     fn shut(&mut self) -> io::Result<()> {
-        self.shared.writer.lock().unwrap().take();
+        match &self.shared.link {
+            Link::Pipe(writer) => drop(writer.lock().unwrap().take()),
+            // The calls still running go on, and their results are dropped.
+            Link::Linked(_) => self.shared.close(),
+        }
         if let Some(reading) = self.reading.take() {
             let _ = reading.join();
         }
@@ -486,7 +541,10 @@ mod tests {
     #[test]
     fn calls_after_the_connection_has_ended() {
         let client = connect();
-        client.shared.writer.lock().unwrap().take();
+        let Link::Pipe(writer) = &client.shared.link else {
+            unreachable!()
+        };
+        writer.lock().unwrap().take();
         // Reading ends as the worker sees its input end.
         while !client.shared.calls.lock().unwrap().closed {
             thread::yield_now();
@@ -498,5 +556,59 @@ mod tests {
         let mut stream = client.call_stream::<_, Value>("count", &json!({}));
         assert!(matches!(stream.next(), Some(Err(ClientError::Closed))));
         assert!(stream.next().is_none());
+    }
+
+    /// A worker linked in, which echoes the params of each request as its result, after sending them as an item, and does not respond to "silent".
+    fn linked_echo() -> Client {
+        Client::linked(|request, deliver| {
+            let request: Value = serde_json::from_slice(request).unwrap();
+            if request["method"] == "silent" {
+                return;
+            }
+            let (id, params) = (&request["id"], &request["params"]);
+            let item = json!({ "jsonrpc": "2.0", "method": ITEM_METHOD, "params": { "id": id, "item": params } });
+            deliver(item.to_string().as_bytes());
+            deliver(
+                json!({ "jsonrpc": "2.0", "id": id, "result": params })
+                    .to_string()
+                    .as_bytes(),
+            );
+        })
+    }
+
+    #[test]
+    fn linked_calls_run_concurrently() {
+        let client = linked_echo();
+        thread::scope(|scope| {
+            for n in 0..8 {
+                let client = &client;
+                scope.spawn(move || {
+                    let result: i64 = client.call("echo", &n).unwrap();
+                    assert_eq!(result, n);
+                });
+            }
+        });
+    }
+
+    #[test]
+    fn a_linked_call_without_a_response_fails() {
+        let client = linked_echo();
+        let result = client.call::<_, Value>("silent", &json!({}));
+        assert!(matches!(result, Err(ClientError::Closed)));
+    }
+
+    #[test]
+    fn closing_a_linked_client_leaves_no_stream_waiting() {
+        let client = linked_echo();
+        let stream = client.call_stream::<_, Value>("echo", &json!({}));
+        let shared = Arc::clone(&client.shared);
+        client.close().unwrap();
+        assert!(shared.calls.lock().unwrap().closed);
+        // The items that came before the close are kept, and the stream ends, with Closed unless its response came first.
+        for item in stream {
+            if let Err(err) = item {
+                assert!(matches!(err, ClientError::Closed));
+            }
+        }
     }
 }

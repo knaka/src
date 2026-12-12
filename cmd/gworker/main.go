@@ -10,6 +10,8 @@
 //	gworker rpc [--concurrency=<n>]
 //	    Serve the methods as JSON-RPC 2.0 over stdin and stdout, framed with Content-Length headers, until stdin ends.
 //	    Requests are handled concurrently, up to <n> at once, the number of CPUs by default, and responses may come in another order.
+//
+// Built with the tag clib as a c-archive, it is a static library that serves the methods to the program it is linked into, through functions of C instead of a pipe (clib.go).
 package main
 
 import (
@@ -29,6 +31,11 @@ const version = "0.1.0"
 var methods = []rpcworker.Method{
 	rpcworker.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
 	rpcworker.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
+}
+
+// newServer returns the server of the methods, for `gworker rpc` and for the frontends that link the worker in as a library, through clib.go.
+func newServer() (*rpcworker.Server, error) {
+	return rpcworker.NewServer("gworker", version, methods...)
 }
 
 func main() {
@@ -56,7 +63,7 @@ func run(args []string) error {
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
-	server, err := rpcworker.NewServer("gworker", version, methods...)
+	server, err := newServer()
 	if err != nil {
 		return err
 	}

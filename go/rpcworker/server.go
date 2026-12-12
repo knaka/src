@@ -61,10 +61,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	)
 	// respond writes a message, a response or a notification, and returns why writing failed, if it has.
 	respond := func(response any) error {
-		body, err := json.Marshal(response)
-		if err != nil {
-			body, _ = json.Marshal(errorResponse(nil, newError(CodeInternalError, "Internal error", err.Error())))
-		}
+		body := marshalMessage(response)
 		// The header and the body in one write, so that the message is not split up even if w is unbuffered.
 		framed := append(fmt.Appendf(nil, "Content-Length: %d\r\n\r\n", len(body)), body...)
 		writeMu.Lock()
@@ -101,6 +98,33 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	}
 	wg.Wait()
 	return errors.Join(readErr, writeErr)
+}
+
+// Handle handles a single message, a request or a batch of them, in the caller's goroutine, for a worker that is linked into its frontend as a library rather than run as a process. It returns the response, or nil if there is none, as for a notification.
+//
+// Each notification that the methods send, such as the items of a streaming method, is passed to notify before Handle returns, in the caller's goroutine too. Calls of Handle can be made concurrently, as Serve handles requests.
+func (s *Server) Handle(ctx context.Context, message []byte, notify func(message []byte)) []byte {
+	var raw json.RawMessage
+	if err := json.Unmarshal(message, &raw); err != nil {
+		return marshalMessage(errorResponse(nil, newError(CodeParseError, "Parse error", err.Error())))
+	}
+	response, ok := s.handleMessage(ctx, raw, func(notification any) error {
+		notify(marshalMessage(notification))
+		return nil
+	})
+	if !ok {
+		return nil
+	}
+	return marshalMessage(response)
+}
+
+// marshalMessage marshals a message to send, or an internal error in its place if it cannot be.
+func marshalMessage(message any) []byte {
+	body, err := json.Marshal(message)
+	if err != nil {
+		body, _ = json.Marshal(errorResponse(nil, newError(CodeInternalError, "Internal error", err.Error())))
+	}
+	return body
 }
 
 type responseMessage struct {

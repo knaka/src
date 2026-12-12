@@ -329,11 +329,10 @@ task_rs__rpc__call() {
   printf "%s\n" "$response" | ./mise exec -- jq --exit-status 'has("error") | not' >/dev/null
 }
 
-# [--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend. With --stream, in a single call of greetEach, whose greetings come one by one.
-task_rs__grpc__greet() {
+# Generate the Rust client of gworker into the directory "$1" from the OpenRPC document that gworker prints, which goes there too, each when what it is made from has changed, as `go generate` does for the Go frontends. Both are kept in the repository.
+gen_gworker_client_7c41e9b() {
+  local gen_dir_path="$1"
   ./mise go:incbuild gworker || return
-  # The client that rs-gfrontend calls gworker with is generated from the OpenRPC document that gworker prints, as `go generate` does for the Go frontends. Both are kept in the repository.
-  local gen_dir_path=./src/bin/rs-gfrontend/gworker
   _() {
     ./mise exec -- go run ./cmd-sandbox/openrpcgen schema -worker ./.build/go/gworker"$EXE_EXT" -o "$gen_dir_path"/openrpc.json
   }
@@ -341,9 +340,33 @@ task_rs__grpc__greet() {
   _() {
     ./mise exec -- go run ./cmd-sandbox/openrpcgen rust-client -schema "$gen_dir_path"/openrpc.json -o "$gen_dir_path"/client_gen.rs
   }
-  incbuild "$gen_dir_path"/client_gen.rs "$gen_dir_path"/openrpc.json ./cmd-sandbox/openrpcgen -- _ || return
+  incbuild "$gen_dir_path"/client_gen.rs "$gen_dir_path"/openrpc.json ./cmd-sandbox/openrpcgen -- _
+}
+
+# [--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend, which runs gworker as a process. With --stream, in a single call of greetEach, whose greetings come one by one.
+task_rs__grpc__greet() {
+  gen_gworker_client_7c41e9b ./src/bin/rs-gfrontend/gworker || return
   task_rs__incbuild rs-gfrontend || return
   ./.target/debug/rs-gfrontend"$EXE_EXT" --worker=./.build/go/gworker"$EXE_EXT" "$@"
+}
+
+# [--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-glibfrontend, the Rust frontend, which links gworker in as a static library and calls its methods as functions. With --stream, in a single call of greetEach.
+task_rs__glib__greet() {
+  local lib_path=./.build/go/libgworker.a
+  _() {
+    ./mise exec -- go build -buildmode=c-archive -tags clib -o "$lib_path" ./cmd/gworker
+  }
+  incbuild "$lib_path" ./cmd/gworker ./go go.mod go.sum -- _ || return
+  gen_gworker_client_7c41e9b ./src/rs-glibfrontend/gworker || return
+  local rs_bin_path=./.target/debug/rs-glibfrontend"$EXE_EXT"
+  # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes. The changed files that incbuild passes are left alone.
+  _() {
+    rm -f "$rs_bin_path"
+  }
+  incbuild "$rs_bin_path" "$lib_path" -- _ || return
+  # The binary needs the feature "gworker-lib" (Cargo.toml), and the library is found in its directory. Nothing more is linked in on macOS, as with go:rfront:run.
+  ./mise exec -- cargo rustc --quiet --bin rs-glibfrontend --features gworker-lib -- -L native="$PWD"/"${lib_path%/*}" || return
+  "$rs_bin_path" "$@"
 }
 
 task_rs__foo() {

@@ -12,8 +12,10 @@ use serde_json::{json, Map, Value};
 pub use inventory;
 
 mod client;
+mod linked;
 mod server;
-pub use client::{Client, ClientError, Stream, ITEM_METHOD};
+pub use client::{Client, ClientError, Handler, Stream, ITEM_METHOD};
+pub use linked::{CallFn, FreeFn, NotifyFn};
 pub use server::{default_concurrency, serve, serve_concurrently, DISCOVER_METHOD};
 
 /// The version of the OpenRPC specification the document follows.

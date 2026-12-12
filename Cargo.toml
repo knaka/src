@@ -59,8 +59,15 @@ name = "rgmast"
 path = "src/rgmast.rs"
 required-features = ["gmast"]
 
+# Calls gworker, the Go worker, linked in as a static library, which rs:glib:greet builds into .build/go/libgworker.a, and so is built only with the feature "gworker-lib", as rgmast is.
+[[bin]]
+name = "rs-glibfrontend"
+path = "src/rs-glibfrontend/main.rs"
+required-features = ["gworker-lib"]
+
 [features]
 gmast = []
+gworker-lib = []
 
 # [lib]
 # crate-type = ["cdylib", "rlib"]
