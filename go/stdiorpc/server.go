@@ -59,7 +59,8 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		writeErr error
 		wg       sync.WaitGroup
 	)
-	respond := func(response any) {
+	// respond writes a message, a response or a notification, and returns why writing failed, if it has.
+	respond := func(response any) error {
 		body, err := json.Marshal(response)
 		if err != nil {
 			body, _ = json.Marshal(errorResponse(nil, newError(CodeInternalError, "Internal error", err.Error())))
@@ -71,6 +72,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		if writeErr == nil {
 			_, writeErr = w.Write(framed)
 		}
+		return writeErr
 	}
 	slots := make(chan struct{}, concurrency)
 
@@ -86,14 +88,14 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		}
 		var message json.RawMessage
 		if err := json.Unmarshal(body, &message); err != nil {
-			respond(errorResponse(nil, newError(CodeParseError, "Parse error", err.Error())))
+			_ = respond(errorResponse(nil, newError(CodeParseError, "Parse error", err.Error())))
 			continue
 		}
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer (func() { <-slots })()
-			if response, ok := s.handleMessage(ctx, message); ok {
-				respond(response)
+			if response, ok := s.handleMessage(ctx, message, respond); ok {
+				_ = respond(response)
 			}
 		})
 	}
@@ -118,7 +120,9 @@ func errorResponse(id json.RawMessage, err *Error) responseMessage {
 }
 
 // handleMessage handles a single request or a batch of them, whose requests are handled in turn, as their responses go out together in one array. It returns false if there is no response, as for notifications.
-func (s *Server) handleMessage(ctx context.Context, message json.RawMessage) (any, bool) {
+//
+// notify writes a notification at once, as for the items of a streaming method, which go out before the response, even in a batch.
+func (s *Server) handleMessage(ctx context.Context, message json.RawMessage, notify func(any) error) (any, bool) {
 	trimmed := bytesTrimSpace(message)
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		var requests []json.RawMessage
@@ -130,7 +134,7 @@ func (s *Server) handleMessage(ctx context.Context, message json.RawMessage) (an
 		}
 		var responses []any
 		for _, request := range requests {
-			if r, ok := s.handleRequest(ctx, request); ok {
+			if r, ok := s.handleRequest(ctx, request, notify); ok {
 				responses = append(responses, r)
 			}
 		}
@@ -139,7 +143,7 @@ func (s *Server) handleMessage(ctx context.Context, message json.RawMessage) (an
 		}
 		return responses, true
 	}
-	return s.handleRequest(ctx, message)
+	return s.handleRequest(ctx, message, notify)
 }
 
 func bytesTrimSpace(b []byte) []byte {
@@ -149,7 +153,13 @@ func bytesTrimSpace(b []byte) []byte {
 	return b
 }
 
-func (s *Server) handleRequest(ctx context.Context, raw json.RawMessage) (resp any, ok bool) {
+type notificationMessage struct {
+	JSONRPC string `json:"jsonrpc"`
+	Method  string `json:"method"`
+	Params  any    `json:"params"`
+}
+
+func (s *Server) handleRequest(ctx context.Context, raw json.RawMessage, notify func(any) error) (resp any, ok bool) {
 	var request map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &request); err != nil || request == nil {
 		return errorResponse(nil, newError(CodeInvalidRequest, "Invalid Request", "a request must be an object")), true
@@ -184,7 +194,13 @@ func (s *Server) handleRequest(ctx context.Context, raw json.RawMessage) (resp a
 	case !found:
 		rpcErr = newError(CodeMethodNotFound, "Method not found", methodName)
 	default:
-		result, rpcErr = s.call(ctx, m, params)
+		emit := func(item any) error {
+			if !hasID {
+				return nil
+			}
+			return notify(notificationMessage{JSONRPC: "2.0", Method: ItemMethod, Params: ItemParams{ID: id, Item: item}})
+		}
+		result, rpcErr = s.call(ctx, m, params, emit)
 	}
 	if !hasID {
 		return nil, false
@@ -196,13 +212,13 @@ func (s *Server) handleRequest(ctx context.Context, raw json.RawMessage) (resp a
 }
 
 // call calls m, and fails the request, not the worker, if it panics.
-func (s *Server) call(ctx context.Context, m *Method, params json.RawMessage) (result any, rpcErr *Error) {
+func (s *Server) call(ctx context.Context, m *Method, params json.RawMessage, emit func(any) error) (result any, rpcErr *Error) {
 	defer (func() {
 		if r := recover(); r != nil {
 			result, rpcErr = nil, newError(CodeInternalError, "Internal error", fmt.Sprint(r))
 		}
 	})()
-	return callMethod(ctx, m, params)
+	return callMethod(ctx, m, params, emit)
 }
 
 // resultOrNull keeps a nil result as null, which omitempty would drop.

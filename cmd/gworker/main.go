@@ -4,6 +4,8 @@
 //
 //	gworker greet [<name>]
 //	    Greet the given name, World by default.
+//	gworker greet_each [<name>...]
+//	    Greet each of the given names in turn, one per line, as the method greetEach streams them, and stop at the first name that is not accepted.
 //	gworker schema
 //	    Print the OpenRPC document of the methods this worker exports.
 //	gworker rpc [--concurrency=<n>]
@@ -27,6 +29,7 @@ const version = "0.1.0"
 // methods are the methods this worker exports over RPC.
 var methods = []stdiorpc.Method{
 	stdiorpc.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
+	stdiorpc.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
 }
 
 func main() {
@@ -36,7 +39,19 @@ func main() {
 	}
 }
 
-const usage = "usage: gworker greet [<name>] | gworker schema | gworker rpc [--concurrency=<n>]"
+const usage = "usage: gworker greet [<name>] | gworker greet_each [<name>...] | gworker schema | gworker rpc [--concurrency=<n>]"
+
+// cliError turns err into the error to show on the command line: the detail of a *stdiorpc.Error, if it has one.
+func cliError(err error) error {
+	var rpcErr *stdiorpc.Error
+	if errors.As(err, &rpcErr) {
+		var detail string
+		if json.Unmarshal(rpcErr.Data, &detail) == nil {
+			return errors.New(detail)
+		}
+	}
+	return err
+}
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -57,16 +72,17 @@ func run(args []string) error {
 		}
 		result, err := greetChecked(context.Background(), GreetParams{Name: name})
 		if err != nil {
-			var rpcErr *stdiorpc.Error
-			if errors.As(err, &rpcErr) {
-				var detail string
-				if json.Unmarshal(rpcErr.Data, &detail) == nil {
-					return errors.New(detail)
-				}
-			}
-			return err
+			return cliError(err)
 		}
 		fmt.Println(result.Message)
+		return nil
+	case "greet_each":
+		for result, err := range greetEach(context.Background(), GreetEachParams{Names: args[1:]}) {
+			if err != nil {
+				return cliError(err)
+			}
+			fmt.Println(result.Message)
+		}
 		return nil
 	case "schema":
 		doc, err := json.MarshalIndent(server.Document(), "", "  ")

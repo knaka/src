@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"regexp"
 
 	"github.com/knaka/src/go/stdiorpc"
@@ -47,4 +48,25 @@ func greetChecked(_ context.Context, params GreetParams) (GreetResult, error) {
 		return GreetResult{}, invalidNameError(params.Name)
 	}
 	return GreetResult{Message: greet(params.Name)}, nil
+}
+
+// GreetEachParams are the parameters of greetEach.
+type GreetEachParams struct {
+	Names []string `json:"names" description:"The names to greet, each a capital letter followed by one or more lowercase letters."`
+}
+
+// greetEach yields a greeting to each of params.Names in turn, and ends with the invalid name error at the first name that does not match namePattern, after the greetings to the names before it.
+func greetEach(ctx context.Context, params GreetEachParams) iter.Seq2[GreetResult, error] {
+	return func(yield func(GreetResult, error) bool) {
+		for _, name := range params.Names {
+			if err := ctx.Err(); err != nil {
+				yield(GreetResult{}, err)
+				return
+			}
+			result, err := greetChecked(ctx, GreetParams{Name: name})
+			if !yield(result, err) || err != nil {
+				return
+			}
+		}
+	}
 }
