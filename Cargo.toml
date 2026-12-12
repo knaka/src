@@ -53,6 +53,15 @@ anyhow = { version = "~1.0.99", features = ["backtrace"] }
 name = "rsmain"
 path = "src/main.rs"
 
+# Calls the Go library go/gmast, which go:rfront:run builds into .build/go/libgmast.a, and so is built only with the feature "gmast", which the task turns on, so that `cargo build` and the like do not need Go.
+[[bin]]
+name = "rgmast"
+path = "src/rgmast.rs"
+required-features = ["gmast"]
+
+[features]
+gmast = []
+
 # [lib]
 # crate-type = ["cdylib", "rlib"]
 

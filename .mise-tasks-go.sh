@@ -181,3 +181,29 @@ task_go__lrpc__greet() {
   cd "$OLDPWD" || return
   sh ./bin/go-run.sh ./cmd/go-lfrontend/ -- --worker="./.lake/build/bin/lworker$EXE_EXT" "$@"
 }
+
+# Run Go frontend which uses Go library.
+task_go__gfront__run() {
+  go run ./cmd-sandbox/ggmast/main.go
+}
+
+# The Go library go/gmast as a static library with a C interface, built from cmd-sandbox/cgmast, with its header beside it.
+gmast_lib_path_5b7e3a2=./.build/go/libgmast.a
+
+# [path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C interface.
+task_go__rfront__run() {
+  _() {
+    ./mise exec -- go build -buildmode=c-archive -o "$gmast_lib_path_5b7e3a2" ./cmd-sandbox/cgmast
+  }
+  incbuild "$gmast_lib_path_5b7e3a2" ./go/gmast ./cmd-sandbox/cgmast go.mod go.sum -- _ || return
+  local rs_bin_path=./.target/debug/rgmast"$EXE_EXT"
+  # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes. The changed files that incbuild passes are left alone.
+  _() {
+    rm -f "$rs_bin_path"
+  }
+  incbuild "$rs_bin_path" "$gmast_lib_path_5b7e3a2" -- _ || return
+  # The binary needs the feature "gmast" (Cargo.toml), and the library is found in its directory.
+  # Nothing more is linked in on macOS for now. The Go runtime calls CoreFoundation there only for packages such as crypto/x509 and net, which go/gmast does not use. Should it come to, the link would fail with undefined symbols such as _CFRelease, and src/rgmast.rs would need `#[cfg(target_os = "macos")] #[link(name = "CoreFoundation", kind = "framework")] extern "C" {}`, and maybe the framework Security as well.
+  ./mise exec -- cargo rustc --quiet --bin rgmast --features gmast -- -L native="$PWD"/"${gmast_lib_path_5b7e3a2%/*}" || return
+  "$rs_bin_path" "$@"
+}

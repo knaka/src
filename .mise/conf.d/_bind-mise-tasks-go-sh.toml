@@ -143,3 +143,35 @@ shift
 set -o nounset -o errexit
 task_go__lrpc__greet "$@"
 '''
+
+[tasks."go:gfront:run"]
+description='''Run Go frontend which uses Go library.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__gfront__run
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__gfront__run "$@"
+'''
+
+[tasks."go:rfront:run"]
+description='''[path] Run Rust frontend which uses Go library: src/rgmast.rs, with the Go library linked in statically through its C interface.'''
+run='''
+#!/usr/bin/env sh
+# ./.mise-tasks-go.sh:task_go__rfront__run
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/"." || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./".mise-tasks-go.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_go__rfront__run "$@"
+'''
