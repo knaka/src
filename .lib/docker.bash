@@ -15,9 +15,14 @@ docker_build_if_outdated() {
   local mtime
   last_mod_epoch -v mtime "$dockerfile" || return
   # .Created is an ISO 8601 datetime in UTC.
+  # Without a creation time of the image to compare, build it but leave the Dockerfile's modification time as it is.
   if ! created_at="$(docker image inspect --format '{{.Created}}' "$image" 2>/dev/null)" \
-    || ! iso_to_epoch -v created_at "$created_at" \
-    || test "$created_at" -lt "$mtime"
+    || ! iso_to_epoch -v created_at "$created_at"
+  then
+    docker build --quiet --tag "$image" --file "$dockerfile" . >&2
+    return
+  fi
+  if test "$created_at" -lt "$mtime"
   then
     docker build --quiet --tag "$image" --file "$dockerfile" . >&2 || return
     touch_epoch --mtime=$((created_at-1)) "$dockerfile"
