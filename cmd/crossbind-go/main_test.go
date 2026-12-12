@@ -80,11 +80,11 @@ func TestCExportAndBindingWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(cexportDir) })
-	goSrc, err := generateGo(a)
+	cexportSrc, err := generateCExport(a)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cexportDir, "main.go"), goSrc, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cexportDir, "main.go"), cexportSrc, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out := t.TempDir()
@@ -96,7 +96,7 @@ func TestCExportAndBindingWork(t *testing.T) {
 		}
 	}
 	run("go", "build", "-buildmode=c-archive", "-o", filepath.Join(out, "libfixture.a"), "./"+filepath.ToSlash(cexportDir))
-	if err := os.WriteFile(filepath.Join(out, "fixture_gen.rs"), generateRust(a, "fixture"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "fixture_gen.rs"), generateRustBinding(a, "fixture"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	mainRS, err := os.ReadFile(filepath.Join("testdata", "main.rs"))

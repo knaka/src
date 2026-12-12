@@ -161,13 +161,13 @@ func rustResultType(t valueType) string {
 	}
 }
 
-func generateRust(a *api, link string) []byte {
-	file := &bindingFile{PkgPath: a.pkgPath, Prefix: a.prefix, Link: link}
-	for _, f := range a.funcs {
+func generateRustBinding(pkgAPI *api, link string) []byte {
+	file := &bindingFile{PkgPath: pkgAPI.pkgPath, Prefix: pkgAPI.prefix, Link: link}
+	for _, f := range pkgAPI.funcs {
 		file.Funcs = append(file.Funcs, file.function(f))
 	}
-	for _, h := range a.handles {
-		bh := bindingHandle{Name: h.name, Doc: h.doc, CPrefix: a.prefix + "_" + h.name}
+	for _, h := range pkgAPI.handles {
+		bh := bindingHandle{Name: h.name, Doc: h.doc, CPrefix: pkgAPI.prefix + "_" + h.name}
 		for _, fl := range h.fields {
 			bh.Methods = append(bh.Methods, file.field(&bh, fl))
 		}

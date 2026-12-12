@@ -64,13 +64,13 @@ type cexportField struct {
 	Outs, Stores             []string
 }
 
-func generateGo(a *api) ([]byte, error) {
-	file := &cexportFile{PkgPath: a.pkgPath, Prefix: a.prefix}
-	for _, f := range a.funcs {
+func generateCExport(pkgAPI *api) ([]byte, error) {
+	file := &cexportFile{PkgPath: pkgAPI.pkgPath, Prefix: pkgAPI.prefix}
+	for _, f := range pkgAPI.funcs {
 		file.Funcs = append(file.Funcs, file.function(f))
 	}
-	for _, h := range a.handles {
-		ch := cexportHandle{Name: h.name, CPrefix: a.prefix + "_" + h.name}
+	for _, h := range pkgAPI.handles {
+		ch := cexportHandle{Name: h.name, CPrefix: pkgAPI.prefix + "_" + h.name}
 		for _, fl := range h.fields {
 			ch.Fields = append(ch.Fields, cexportField{
 				CName:  ch.CPrefix + "_" + fl.name,
