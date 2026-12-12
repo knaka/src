@@ -76,7 +76,7 @@ func runClient(args []string) error {
 	schemaPath := fs.String("schema", "openrpc.json", "the OpenRPC document")
 	pkg := fs.String("package", "", "the package name of the generated file")
 	out := fs.String("o", "client_gen.go", "the file to write the client to")
-	rpcImport := fs.String("rpc-import", "github.com/knaka/src/go/stdiorpc", "the import path of the stdiorpc package")
+	rpcImport := fs.String("rpc-import", "github.com/knaka/src/go/rpcworker", "the import path of the rpcworker package")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -391,9 +391,9 @@ func (g *generator) generate(schemaPath, pkg, rpcImport string) ([]byte, error) 
 	}
 
 	g.printf("// Client calls the methods of %s.\n", title)
-	g.printf("type Client struct {\n\tRPC *stdiorpc.Client\n}\n\n")
+	g.printf("type Client struct {\n\tRPC *rpcworker.Client\n}\n\n")
 	g.printf("// NewClient returns a client that calls the methods over rpc.\n")
-	g.printf("func NewClient(rpc *stdiorpc.Client) *Client {\n\treturn &Client{RPC: rpc}\n}\n\n")
+	g.printf("func NewClient(rpc *rpcworker.Client) *Client {\n\treturn &Client{RPC: rpc}\n}\n\n")
 
 	methods := append([]method{}, doc.Methods...)
 	sort.SliceStable(methods, func(i, j int) bool { return methods[i].Name < methods[j].Name })
@@ -437,7 +437,7 @@ func (g *generator) method(m method, defined map[string]bool) error {
 	g.printf("}\n\n")
 
 	if len(m.Errors) > 0 {
-		g.printf("// The codes of the errors that %s returns, as *stdiorpc.Error.\nconst (\n", m.Name)
+		g.printf("// The codes of the errors that %s returns, as *rpcworker.Error.\nconst (\n", m.Name)
 		for _, e := range m.Errors {
 			g.comment("\t", e.Message+".")
 			g.printf("\t%sError%s int64 = %d\n", name, goName(e.Message), e.Code)

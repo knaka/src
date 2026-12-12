@@ -1,7 +1,7 @@
-// Package stdiorpc speaks JSON-RPC 2.0 between a frontend and a worker, a child process that serves it over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes.
+// Package rpcworker speaks JSON-RPC 2.0 between a frontend and a worker, a child process that serves it over its stdin and stdout, with each message framed as in LSP: a Content-Length header, an empty line, and the JSON body of that many bytes.
 //
 // Client is the frontend's side: calls can be made concurrently, as they are told apart by their request IDs, so the worker may answer them in any order. Server is the worker's side: it handles requests concurrently and describes its methods, declared with NewMethod, in an OpenRPC document generated from their Go types.
-package stdiorpc
+package rpcworker
 
 import (
 	"bufio"
@@ -32,7 +32,7 @@ func (e *Error) Error() string {
 }
 
 // ErrClosed is returned by calls made after the connection to the worker has ended.
-var ErrClosed = errors.New("stdiorpc: the connection to the worker has ended")
+var ErrClosed = errors.New("rpcworker: the connection to the worker has ended")
 
 type request struct {
 	JSONRPC string `json:"jsonrpc"`

@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/knaka/src/go/stdiorpc"
+	"github.com/knaka/src/go/rpcworker"
 )
 
 var _ json.RawMessage
@@ -20,11 +20,11 @@ type GreetResult struct {
 
 // Client calls the methods of rworker.
 type Client struct {
-	RPC *stdiorpc.Client
+	RPC *rpcworker.Client
 }
 
 // NewClient returns a client that calls the methods over rpc.
-func NewClient(rpc *stdiorpc.Client) *Client {
+func NewClient(rpc *rpcworker.Client) *Client {
 	return &Client{RPC: rpc}
 }
 

@@ -1,4 +1,4 @@
-package stdiorpc
+package rpcworker
 
 import (
 	"context"

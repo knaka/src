@@ -1,4 +1,4 @@
-package stdiorpc
+package rpcworker
 
 import (
 	"bufio"
@@ -32,7 +32,7 @@ func NewServer(title, version string, methods ...Method) (*Server, error) {
 	for i := range methods {
 		m := &methods[i]
 		if _, dup := s.methods[m.Name]; dup || m.Name == DiscoverMethod {
-			return nil, fmt.Errorf("stdiorpc: method %q is defined twice", m.Name)
+			return nil, fmt.Errorf("rpcworker: method %q is defined twice", m.Name)
 		}
 		s.methods[m.Name] = m
 	}

@@ -21,15 +21,15 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/knaka/src/go/stdiorpc"
+	"github.com/knaka/src/go/rpcworker"
 )
 
 const version = "0.1.0"
 
 // methods are the methods this worker exports over RPC.
-var methods = []stdiorpc.Method{
-	stdiorpc.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
-	stdiorpc.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
+var methods = []rpcworker.Method{
+	rpcworker.NewMethod("greet", "Greet the given name.", greetChecked, errInvalidName),
+	rpcworker.NewStreamMethod("greetEach", "Greet each of the given names, sending the greetings one by one as they are made.", greetEach, errInvalidName),
 }
 
 func main() {
@@ -41,9 +41,9 @@ func main() {
 
 const usage = "usage: gworker greet [<name>] | gworker greet_each [<name>...] | gworker schema | gworker rpc [--concurrency=<n>]"
 
-// cliError turns err into the error to show on the command line: the detail of a *stdiorpc.Error, if it has one.
+// cliError turns err into the error to show on the command line: the detail of a *rpcworker.Error, if it has one.
 func cliError(err error) error {
-	var rpcErr *stdiorpc.Error
+	var rpcErr *rpcworker.Error
 	if errors.As(err, &rpcErr) {
 		var detail string
 		if json.Unmarshal(rpcErr.Data, &detail) == nil {
@@ -57,7 +57,7 @@ func run(args []string) error {
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
-	server, err := stdiorpc.NewServer("gworker", version, methods...)
+	server, err := rpcworker.NewServer("gworker", version, methods...)
 	if err != nil {
 		return err
 	}

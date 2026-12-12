@@ -1,4 +1,4 @@
-package stdiorpc
+package rpcworker
 
 import (
 	"bytes"
@@ -237,7 +237,7 @@ func (g *SchemaGenerator) objectSchema(t reflect.Type) Object {
 // ParamsFields returns the fields of the params struct P, which must be a struct, as the params of a method.
 func (g *SchemaGenerator) ParamsFields(p reflect.Type) ([]Field, error) {
 	if p.Kind() != reflect.Struct {
-		return nil, fmt.Errorf("stdiorpc: params must be a struct, not %s", p)
+		return nil, fmt.Errorf("rpcworker: params must be a struct, not %s", p)
 	}
 	return g.Fields(p), nil
 }

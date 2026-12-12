@@ -7,7 +7,7 @@ import (
 	"iter"
 	"regexp"
 
-	"github.com/knaka/src/go/stdiorpc"
+	"github.com/knaka/src/go/rpcworker"
 )
 
 // greet returns a greeting to name.
@@ -34,12 +34,12 @@ type GreetResult struct {
 func (GreetResult) SchemaDescription() string { return "The result of greet." }
 
 // The errors of greet.
-var errInvalidName = stdiorpc.ErrorSpec{Code: 1, Message: "Not accepted as a name"}
+var errInvalidName = rpcworker.ErrorSpec{Code: 1, Message: "Not accepted as a name"}
 
 // invalidNameError is the error for a name that does not match namePattern.
-func invalidNameError(name string) *stdiorpc.Error {
+func invalidNameError(name string) *rpcworker.Error {
 	data, _ := json.Marshal(fmt.Sprintf("%q is not accepted as a name: it must match /%s/", name, namePattern))
-	return &stdiorpc.Error{Code: errInvalidName.Code, Message: errInvalidName.Message, Data: data}
+	return &rpcworker.Error{Code: errInvalidName.Code, Message: errInvalidName.Message, Data: data}
 }
 
 // greetChecked returns a greeting to params.Name, which must match namePattern.
