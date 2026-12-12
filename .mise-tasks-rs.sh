@@ -329,6 +329,13 @@ task_rs__rpc__call() {
   printf "%s\n" "$response" | ./mise exec -- jq --exit-status 'has("error") | not' >/dev/null
 }
 
+# [--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend. With --stream, in a single call of greetEach, whose greetings come one by one.
+task_rs__grpc__greet() {
+  ./mise go:incbuild gworker || return
+  task_rs__incbuild rs-gfrontend || return
+  ./.target/debug/rs-gfrontend"$EXE_EXT" --worker=./.build/go/gworker"$EXE_EXT" "$@"
+}
+
 task_rs__foo() {
   ./mise run rs:rpc:call greet '{"name":"Alice"}'
 }

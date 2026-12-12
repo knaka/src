@@ -99,7 +99,7 @@ fn invalid_data(message: String) -> io::Error {
 }
 
 /// Read the body of the next message, or `None` if the input ends before it starts.
-fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
+pub(super) fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     let mut content_length: Option<usize> = None;
     let mut line = String::new();
     let mut at_start = true;
@@ -138,7 +138,7 @@ fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
 }
 
 /// Write a message with its header in one write, so that it is not split up even if the writer is unbuffered.
-fn write_message(writer: &mut impl Write, message: &Value) -> io::Result<()> {
+pub(super) fn write_message(writer: &mut impl Write, message: &Value) -> io::Result<()> {
     let body = serde_json::to_vec(message)?;
     let mut framed = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();
     framed.extend_from_slice(&body);

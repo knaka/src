@@ -5,13 +5,15 @@
 use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde::de::DeserializeOwned;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 #[doc(hidden)]
 pub use inventory;
 
+mod client;
 mod server;
+pub use client::{Client, ClientError, Stream, ITEM_METHOD};
 pub use server::{default_concurrency, serve, serve_concurrently, DISCOVER_METHOD};
 
 /// The version of the OpenRPC specification the document follows.
@@ -21,7 +23,7 @@ pub const OPENRPC_VERSION: &str = "1.3.2";
 const SCHEMAS_PATH: &str = "/components/schemas";
 
 /// A JSON-RPC 2.0 error object.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct RpcError {
     pub code: i64,
     pub message: String,
@@ -65,6 +67,18 @@ impl RpcError {
         Self::with_detail(Self::INTERNAL_ERROR, "Internal error", detail)
     }
 }
+
+impl std::fmt::Display for RpcError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "JSON-RPC error {}: {}", self.code, self.message)?;
+        if let Some(data) = &self.data {
+            write!(f, ": {data}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for RpcError {}
 
 /// An application-defined error a method can return, as the OpenRPC document lists it.
 pub struct RpcErrorSpec {
