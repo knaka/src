@@ -332,6 +332,16 @@ task_rs__rpc__call() {
 # [--stream] [<name>...] Greet the names through gworker, the Go worker, from rs-gfrontend, the Rust frontend. With --stream, in a single call of greetEach, whose greetings come one by one.
 task_rs__grpc__greet() {
   ./mise go:incbuild gworker || return
+  # The client that rs-gfrontend calls gworker with is generated from the OpenRPC document that gworker prints, as `go generate` does for the Go frontends. Both are kept in the repository.
+  local gen_dir_path=./src/bin/rs-gfrontend/gworker
+  _() {
+    ./mise exec -- go run ./cmd-sandbox/openrpcgen schema -worker ./.build/go/gworker"$EXE_EXT" -o "$gen_dir_path"/openrpc.json
+  }
+  incbuild "$gen_dir_path"/openrpc.json ./.build/go/gworker"$EXE_EXT" -- _ || return
+  _() {
+    ./mise exec -- go run ./cmd-sandbox/openrpcgen rust-client -schema "$gen_dir_path"/openrpc.json -o "$gen_dir_path"/client_gen.rs
+  }
+  incbuild "$gen_dir_path"/client_gen.rs "$gen_dir_path"/openrpc.json ./cmd-sandbox/openrpcgen -- _ || return
   task_rs__incbuild rs-gfrontend || return
   ./.target/debug/rs-gfrontend"$EXE_EXT" --worker=./.build/go/gworker"$EXE_EXT" "$@"
 }

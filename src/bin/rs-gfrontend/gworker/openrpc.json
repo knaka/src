@@ -1,0 +1,104 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "gworker",
+    "version": "0.1.0"
+  },
+  "methods": [
+    {
+      "name": "greet",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "description": "The name to greet: a capital letter followed by one or more lowercase letters.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]+$"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/GreetResult"
+        }
+      },
+      "summary": "Greet the given name.",
+      "errors": [
+        {
+          "code": 1,
+          "message": "Not accepted as a name"
+        }
+      ]
+    },
+    {
+      "name": "greetEach",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "names",
+          "description": "The names to greet, each a capital letter followed by one or more lowercase letters.",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/StreamResult"
+        }
+      },
+      "x-item": {
+        "name": "item",
+        "schema": {
+          "$ref": "#/components/schemas/GreetResult"
+        }
+      },
+      "summary": "Greet each of the given names, sending the greetings one by one as they are made.",
+      "errors": [
+        {
+          "code": 1,
+          "message": "Not accepted as a name"
+        }
+      ]
+    }
+  ],
+  "components": {
+    "schemas": {
+      "GreetResult": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The greeting."
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "description": "The result of greet."
+      },
+      "StreamResult": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int",
+            "description": "The number of items sent before this result."
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "description": "The result of a streaming method, whose items come before it as notifications of $/item."
+      }
+    }
+  }
+}
