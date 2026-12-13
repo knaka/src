@@ -46,7 +46,7 @@ init_docker_ee1fa30() {
   then
     if "$cmd_available"
     then
-      DOCKER_CONTEXT="$(docker context show)"
+      DOCKER_CONTEXT="$(docker context show 2>/dev/null)"
     else
       DOCKER_CONTEXT="$(docker_current_context_6a1f3c2)"
     fi
@@ -58,7 +58,7 @@ init_docker_ee1fa30() {
   local docker_host
   if "$cmd_available"
   then
-    docker_host="$(docker context inspect "$DOCKER_CONTEXT" --format "{{.Endpoints.docker.Host}}")"
+    docker_host="$(docker context inspect "$DOCKER_CONTEXT" --format "{{.Endpoints.docker.Host}}" 2>/dev/null)"
   else
     docker_host="$(docker_context_host_6a1f3c2 "$DOCKER_CONTEXT")"
   fi
