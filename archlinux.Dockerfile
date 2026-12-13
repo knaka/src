@@ -1,4 +1,5 @@
-FROM archlinux:latest
+# [archlinux - Official Image | Docker Hub](https://hub.docker.com/_/archlinux)
+FROM archlinux:base-20261206.0.635019
 ENV LANG C.UTF-8
 ENV TZ UTC
 
