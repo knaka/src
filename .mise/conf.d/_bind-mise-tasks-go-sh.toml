@@ -177,7 +177,7 @@ task_go__rfront__run "$@"
 '''
 
 [tasks."go:rcaller:run"]
-description='''[path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.'''
+description='''[path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind changes.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__rcaller__run
@@ -193,7 +193,7 @@ task_go__rcaller__run "$@"
 '''
 
 [tasks."go:lcaller:run"]
-description='''[path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind-go changes.'''
+description='''[path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind changes.'''
 run='''
 #!/usr/bin/env sh
 # ./.mise-tasks-go.sh:task_go__lcaller__run

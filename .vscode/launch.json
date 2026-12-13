@@ -37,18 +37,18 @@
     //   "args": ["2024", "1"]
     // },
     // {
-    //   "name": "crossbind-go",
+    //   "name": "crossbind",
     //   "type": "go",
     //   "request": "launch",
     //   "program": "./go/cmd/gendiary",
     //   "args": ["2024", "1"]
     // },
     {
-      "name": "crossbind-go",
+      "name": "crossbind",
       "type": "go",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      "program": "./cmd/crossbind-go",
+      "program": "./cmd/crossbind",
       "args": [
         "--callee-package=./go/gmast/",
         "--cexport-main-file=./cmd-sandbox/gmastcabi/main.go",

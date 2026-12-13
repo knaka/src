@@ -1,4 +1,4 @@
--- The caller that the test of crossbind-go links with the C export of testdata/fixture, to call each of its functions through the binding of Lean, as testdata/main.rs does through that of Rust.
+-- The caller that the test of crossbind links with the C export of testdata/fixture, to call each of its functions through the binding of Lean, as testdata/main.rs does through that of Rust.
 
 import Fixture
 

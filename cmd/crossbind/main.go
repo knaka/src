@@ -1,10 +1,10 @@
-// Main package. crossbind-go is the crossbind tool for a callee of Go. The crossbind tools, one for the language of each callee, let a caller of one language link in a callee of another as a static library and call its functions as its own, by generating two pieces of code: the C export, in the language of the callee, which exports the functions that the callee exports in its own language again as C functions, and the binding, in the language of the caller, which calls them. The calls go through the C ABI, which the C export and the binding hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
+// Main package. crossbind lets a caller of one language link in a callee of another as a static library and call its functions as its own, by generating two pieces of code: the C export, in the language of the callee, which exports the functions that the callee exports in its own language again as C functions, and the binding, in the language of the caller, which calls them. The calls go through the C ABI, which the C export and the binding hide, as go/crosscall hides the JSON-RPC messages of the calls it makes.
 //
-// Here the callee is a Go package, whose C export is a main package of Go to be built with `go build -buildmode=c-archive`. The caller is of Rust or of Lean 4, whose binding is a .lean file of declarations with a .c file of C glue, as Lean calls C only through functions that take its own objects.
+// The callee is a Go package for now, whose C export is a main package of Go to be built with `go build -buildmode=c-archive`. The caller is of Rust or of Lean 4, whose binding is a .lean file of declarations with a .c file of C glue, as Lean calls C only through functions that take its own objects.
 //
 // Usage:
 //
-//	crossbind-go --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file>
+//	crossbind --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file>
 //	    [--rust-binding-file <file> [--rust-binding-link <name>]]
 //	    [--lean-binding-file <file> [--lean-binding-c-file <file>] [--lean-binding-namespace <namespace>]]
 //
@@ -39,13 +39,13 @@ import (
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintf(os.Stderr, "crossbind-go: %v\n", err)
+		fmt.Fprintf(os.Stderr, "crossbind: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	flags := flag.NewFlagSet("crossbind-go", flag.ContinueOnError)
+	flags := flag.NewFlagSet("crossbind", flag.ContinueOnError)
 	var calleePkgPattern string
 	flags.StringVar(&calleePkgPattern, "callee-package", "", "the package of the callee, a `pattern` as go build takes it")
 	// flags.StringVar(&calleePkgPattern, "callee-pkg", "", "the same as --callee-package")
@@ -69,7 +69,7 @@ func run(args []string) error {
 		return errors.New("--rust-binding-file or --lean-binding-file, or both, are required")
 	}
 	pkgAPI, err := load(calleePkgPattern, *cexportPrefix, func(format string, args ...any) {
-		fmt.Fprintf(os.Stderr, "crossbind-go: "+format+"\n", args...)
+		fmt.Fprintf(os.Stderr, "crossbind: "+format+"\n", args...)
 	})
 	if err != nil {
 		return err

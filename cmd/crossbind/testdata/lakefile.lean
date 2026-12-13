@@ -1,4 +1,4 @@
--- The Lake package that the test of crossbind-go copies to a directory of its own, with the binding of testdata/fixture, its C glue, and the static library of its C export, to build testdata/Main.lean against them.
+-- The Lake package that the test of crossbind copies to a directory of its own, with the binding of testdata/fixture, its C glue, and the static library of its C export, to build testdata/Main.lean against them.
 
 import Lake
 open Lake DSL System

@@ -34,13 +34,13 @@ The static library that go:lcaller:run builds from the C export of go/gmast, cmd
 input_file libgmastcabi where
   path := ".build/go/libgmastcabi.a"
 
-/-- The C glue of the binding of go/gmast that crossbind-go generates, compiled with leanc, which finds the headers of Lean and of the C library that comes with it. -/
+/-- The C glue of the binding of go/gmast that crossbind generates, compiled with leanc, which finds the headers of Lean and of the C library that comes with it. -/
 target lgmastgenGlue pkg : System.FilePath := do
   let srcJob ← inputTextFile <| pkg.dir / "lean" / "LGmastGen" / "Gmast.c"
   buildO (pkg.buildDir / "c" / "lgmastgen" / "Gmast.o") srcJob #[] #["-fPIC"] (← getLeanc)
 
 /--
-The binding of go/gmast in Lean that crossbind-go generates, as a library, as Lake finds the modules that an executable imports only in libraries.
+The binding of go/gmast in Lean that crossbind generates, as a library, as Lake finds the modules that an executable imports only in libraries.
 In lean/, as lean/Lib/ is. A directory of its own, such as lean/lgmastgen/, would be found for the modules LGmastGen.* in lean/ before it on a file system that ignores case, and the language server would not find their sources.
 -/
 lean_lib LGmastGenBinding where
@@ -48,7 +48,7 @@ lean_lib LGmastGenBinding where
   roots := #[`LGmastGen.Gmast]
 
 /--
-Walk a Markdown document with the Go library go/gmast through the C export and the binding of Lean that crossbind-go generates, as src/rgmastgen/ does from Rust. Not a default target, as it needs the Go library, which go:lcaller:run builds before it builds this.
+Walk a Markdown document with the Go library go/gmast through the C export and the binding of Lean that crossbind generates, as src/rgmastgen/ does from Rust. Not a default target, as it needs the Go library, which go:lcaller:run builds before it builds this.
 -/
 lean_exe lgmastgen where
   srcDir := "lean"

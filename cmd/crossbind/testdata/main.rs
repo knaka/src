@@ -1,4 +1,4 @@
-// The caller that the test of crossbind-go links with the C export of testdata/fixture, to call each of its functions through the binding.
+// The caller that the test of crossbind links with the C export of testdata/fixture, to call each of its functions through the binding.
 
 #[path = "fixture_gen.rs"]
 mod fixture_gen;

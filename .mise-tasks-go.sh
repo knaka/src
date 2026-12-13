@@ -219,17 +219,17 @@ build_gmastcabi_lib_7c2e9a4() {
   incbuild "$lib_path_d4b23c2" ./go/gmast "$cexport_dir_path_ad14cf6" go.mod go.sum -- _ || return
 }
 
-# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind-go changes.
+# [path] Walk a Markdown document with go/gmast from Rust, as go:rfront:run does, but through the C export and the binding that crossbind generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding of Rust, src/rgmastgen/gmast_gen.rs. Both are kept in the repository, and generated again when go/gmast or crossbind changes.
 task_go__rcaller__run() {
   local rust_binding_file=./src/rgmastgen/gmast_gen.rs
   _() {
-    ./mise exec -- go run ./cmd/crossbind-go \
+    ./mise exec -- go run ./cmd/crossbind \
       --callee-package=./go/gmast/ \
       --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
       --rust-binding-file="$rust_binding_file" \
       #nop
   }
-  incbuild "$cexport_dir_path_ad14cf6"/main.go ./go/gmast ./cmd/crossbind-go -- _ || return
+  incbuild "$cexport_dir_path_ad14cf6"/main.go ./go/gmast ./cmd/crossbind -- _ || return
   build_gmastcabi_lib_7c2e9a4 || return
   local rs_bin_path=./.target/debug/rgmastgen"$EXE_EXT"
   # Cargo does not see the Go library, so the binary is removed to be linked again when the library changes, as in go:rfront:run.
@@ -241,17 +241,17 @@ task_go__rcaller__run() {
   "$rs_bin_path" "$@"
 }
 
-# [path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind-go generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind-go changes.
+# [path] Walk a Markdown document with go/gmast from Lean 4, as go:rcaller:run does from Rust, through the C export and the binding of Lean that crossbind generates from the source of go/gmast: the C export, cmd-sandbox/gmastcabi/, and the binding, lean/LGmastGen/Gmast.lean, with its C glue, Gmast.c. All are kept in the repository, and generated again when go/gmast or crossbind changes.
 task_go__lcaller__run() {
   local lean_binding_file=./lean/LGmastGen/Gmast.lean
   _() {
-    ./mise exec -- go run ./cmd/crossbind-go \
+    ./mise exec -- go run ./cmd/crossbind \
       --callee-package=./go/gmast/ \
       --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
       --lean-binding-file="$lean_binding_file" \
       #nop
   }
-  incbuild "$lean_binding_file" ./go/gmast ./cmd/crossbind-go -- _ || return
+  incbuild "$lean_binding_file" ./go/gmast ./cmd/crossbind -- _ || return
   build_gmastcabi_lib_7c2e9a4 || return
   # elan, which gives lake(1), as lean:setup installs it.
   test -x "${ELAN_HOME:-$HOME/.elan}"/bin/lake || ./mise run lean:setup || return

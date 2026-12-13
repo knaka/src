@@ -2,20 +2,20 @@
 
 crossbind lets a program written in one language call a library written in another as if it were a native library of its own. The library is linked into the program as a static library. There is no separate process, no serialization, and no hand-written FFI.
 
-crossbind is a family of tools, one for each language that a library can be written in. Each tool reads the library's source and generates two pieces of code:
+crossbind reads the library's source and generates two pieces of code:
 
 - **The C export**, in the library's language. It exports the library's functions again, as C functions.
 - **The binding**, in the program's language. It calls those C functions and offers them as ordinary functions and types of that language.
 
 Calls go through the C ABI, but neither the library nor the program sees it: the C export and the binding hide it between them.
 
-| Tool | Library (callee) | Programs (callers) | Status |
-|---|---|---|---|
-| `crossbind-go` | Go | Rust, Lean 4 | Experimental |
-| `crossbind-rust` | Rust | — | Planned |
-| `crossbind-lean` | Lean 4 | — | Planned |
+| Library (callee) | Programs (callers) | Status |
+|---|---|---|
+| Go | Rust, Lean 4 | Experimental |
+| Rust | — | Planned |
+| Lean 4 | — | Planned |
 
-Each tool is written in the language it reads, so that it can use that language's own parser and type checker.
+crossbind is written in Go. It reads a library of Go with Go's own type checker. A library of Rust or of Lean is to be read by the toolchain of your environment, which crossbind runs: rustdoc for Rust, and Lean, with a small script that crossbind carries, for Lean. See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Terms
 
@@ -24,22 +24,22 @@ Each tool is written in the language it reads, so that it can use that language'
 - **C export**: the code generated in the callee's language that exports the callee's functions as C functions. It is called the *C export* to keep it apart from what the callee already exports in its own language: Go's exported identifiers, Rust's `pub` items, Lean's `export`.
 - **Binding**: the code generated in the caller's language that calls the C export.
 
-## crossbind-go
+## Usage
 
-`crossbind-go` reads a Go package and generates its C export, a `main` package to be built with `go build -buildmode=c-archive`, and its binding in Rust, in Lean 4, or in both.
+`crossbind` reads a Go package and generates its C export, a `main` package to be built with `go build -buildmode=c-archive`, and its binding in Rust, in Lean 4, or in both.
 
 The package is read from source and type-checked with `golang.org/x/tools/go/packages`. It is never built or run by the tool. This is required, not merely convenient: the C export has to exist before the archive can be built, and reflection cannot list a package's functions.
 
 ### Requirements
 
-- Go, which `crossbind-go` uses to load the package, and to build the C export into a static library.
+- Go, which `crossbind` uses to load the package, and to build the C export into a static library.
 - For a caller in Rust: Rust 1.82 or later. `rustfmt` is optional. If it is on `PATH`, the binding is formatted with it. Otherwise the binding is laid out like rustfmt output, except for long lines.
 - For a caller in Lean: Lean 4 with Lake. The binding was tested with Lean v4.36.0.
 
 ### Install
 
 ```sh
-go install github.com/knaka/crossbind/cmd/crossbind-go@latest
+go install github.com/knaka/crossbind/cmd/crossbind@latest
 ```
 
 ### Example
@@ -83,7 +83,7 @@ func (c *Counter) Each(times int, cb func(i int, name string)) {
 Generate the C export and the binding, then build the C export into a static library:
 
 ```sh
-crossbind-go \
+crossbind \
   --callee-package ./counter \
   --cexport-main-file ./cexport/counter/main.go \
   --rust-binding-file ./src/counter.rs
@@ -129,7 +129,7 @@ The binding declares the library with `#[link(name = "counter", kind = "static")
 Generate the binding in Lean instead, or as well, with `--lean-binding-file`:
 
 ```sh
-crossbind-go \
+crossbind \
   --callee-package ./counter \
   --cexport-main-file ./cexport/counter/main.go \
   --lean-binding-file ./Counter.lean

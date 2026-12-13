@@ -1,7 +1,7 @@
 import LGmastGen.Gmast
 
 /-!
-Walk a Markdown document with the Go library go/gmast, as src/rgmastgen/main.rs does from Rust, through the C export and the binding of Lean that crossbind-go generates: the C export cmd-sandbox/gmastcabi/, which go:lcaller:run builds into .build/go/libgmastcabi.a, and the binding LGmastGen/Gmast.lean, with its C glue LGmastGen/Gmast.c.
+Walk a Markdown document with the Go library go/gmast, as src/rgmastgen/main.rs does from Rust, through the C export and the binding of Lean that crossbind generates: the C export cmd-sandbox/gmastcabi/, which go:lcaller:run builds into .build/go/libgmastcabi.a, and the binding LGmastGen/Gmast.lean, with its C glue LGmastGen/Gmast.c.
 
 Built by go:lcaller:run, as it needs the Go library.
 -/
