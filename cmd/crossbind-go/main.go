@@ -53,8 +53,8 @@ func run(args []string) error {
 	cexportMainFile := flags.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
 	rustBindingFile := flags.String("rust-binding-file", "", "the file to write the binding of Rust to")
 	rustBindingLink := flags.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
-	leanBindingFile := flags.String("lean-binding-file", "", "the file to write the binding of Lean 4 to, a .lean file")
-	leanBindingCFile := flags.String("lean-binding-c-file", "", "the file to write the C glue of the binding of Lean 4 to; the binding file with the extension .c by default")
+	leanBindingFile := flags.String("lean-binding-file", "", "the file to write the binding of Lean 4 to, a .lean file; its C glue is written next to it, to the same path with the extension .c, unless --lean-binding-c-file is given")
+	leanBindingCFile := flags.String("lean-binding-c-file", "", "the file to write the C glue of the binding of Lean 4 to; by default the path of --lean-binding-file with its extension .lean replaced by .c")
 	leanBindingNamespace := flags.String("lean-binding-namespace", "", "the Lean `namespace` of the binding of Lean 4; the package name, capitalized, by default")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

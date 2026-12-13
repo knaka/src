@@ -177,8 +177,8 @@ Because the library is an `input_file`, Lake links the executable again when the
 | `--cexport-prefix <prefix>` | The prefix of the C functions. Defaults to the package name. |
 | `--rust-binding-file <file>` | Where to write the binding in Rust. |
 | `--rust-binding-link <name>` | The name of the static library, `lib<name>.a`, that the binding in Rust links. Defaults to the name of the C export's directory, so set it only if you name the library differently when you build it. |
-| `--lean-binding-file <file>` | Where to write the binding in Lean, a `.lean` file. |
-| `--lean-binding-c-file <file>` | Where to write the C glue of the binding in Lean. Defaults to the binding's path with the extension `.c`. |
+| `--lean-binding-file <file>` | Where to write the binding in Lean, a `.lean` file. Its C glue is written next to it, to the same path with the extension `.c`, unless `--lean-binding-c-file` is given. |
+| `--lean-binding-c-file <file>` | Where to write the C glue of the binding in Lean. Defaults to the path of `--lean-binding-file` with its extension `.lean` replaced by `.c`. |
 | `--lean-binding-namespace <namespace>` | The namespace of the binding in Lean. Defaults to the package name, capitalized. |
 
 At least one of `--rust-binding-file` and `--lean-binding-file` is required. Missing directories of the output files are created.
