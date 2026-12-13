@@ -224,8 +224,8 @@ task_go__rcaller__run() {
   local rust_binding_file=./src/rgmastgen/gmast_gen.rs
   _() {
     ./mise exec -- go run ./cmd/crossbind \
-      --callee-package=./go/gmast/ \
-      --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
+      --go-callee-package=./go/gmast/ \
+      --cexport-dir="$cexport_dir_path_ad14cf6" \
       --rust-binding-file="$rust_binding_file" \
       #nop
   }
@@ -246,8 +246,8 @@ task_go__lcaller__run() {
   local lean_binding_file=./lean/LGmastGen/Gmast.lean
   _() {
     ./mise exec -- go run ./cmd/crossbind \
-      --callee-package=./go/gmast/ \
-      --cexport-main-file="$cexport_dir_path_ad14cf6"/main.go \
+      --go-callee-package=./go/gmast/ \
+      --cexport-dir="$cexport_dir_path_ad14cf6" \
       --lean-binding-file="$lean_binding_file" \
       #nop
   }

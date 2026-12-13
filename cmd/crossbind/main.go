@@ -4,7 +4,7 @@
 //
 // Usage:
 //
-//	crossbind --callee-package <pattern> [--cexport-prefix <prefix>] --cexport-main-file <file>
+//	crossbind --go-callee-package <pattern> [--cexport-prefix <prefix>] --cexport-dir <dir>
 //	    [--rust-binding-file <file> [--rust-binding-link <name>]]
 //	    [--lean-binding-file <file> [--lean-binding-c-file <file>] [--lean-binding-namespace <namespace>]]
 //
@@ -46,11 +46,11 @@ func main() {
 
 func run(args []string) error {
 	flags := flag.NewFlagSet("crossbind", flag.ContinueOnError)
-	var calleePkgPattern string
-	flags.StringVar(&calleePkgPattern, "callee-package", "", "the package of the callee, a `pattern` as go build takes it")
-	// flags.StringVar(&calleePkgPattern, "callee-pkg", "", "the same as --callee-package")
+	var goCalleePkgPattern string
+	flags.StringVar(&goCalleePkgPattern, "go-callee-package", "", "the Go package of the callee, a `pattern` as go build takes it")
+	// flags.StringVar(&goCalleePkgPattern, "go-callee-pkg", "", "the same as --go-callee-package")
 	cexportPrefix := flags.String("cexport-prefix", "", "the prefix of the C functions of the C export, the package name by default")
-	cexportMainFile := flags.String("cexport-main-file", "", "the file to write the C export to, the main.go of a package of its own")
+	cexportDir := flags.String("cexport-dir", "", "the `directory` to write the C export to, which holds only what crossbind writes: for a callee of Go, main.go, a main package of its own")
 	rustBindingFile := flags.String("rust-binding-file", "", "the file to write the binding of Rust to")
 	rustBindingLink := flags.String("rust-binding-link", "", "the `name` of the static library, lib<name>.a, that the C export is built into and the binding of Rust links, as #[link(name = ...)] takes it; the name of the directory of the C export by default")
 	leanBindingFile := flags.String("lean-binding-file", "", "the file to write the binding of Lean 4 to, a .lean file; its C glue is written next to it, to the same path with the extension .c, unless --lean-binding-c-file is given")
@@ -62,13 +62,13 @@ func run(args []string) error {
 		}
 		return err
 	}
-	if calleePkgPattern == "" || *cexportMainFile == "" {
-		return errors.New("--callee-package and --cexport-main-file are required")
+	if goCalleePkgPattern == "" || *cexportDir == "" {
+		return errors.New("--go-callee-package and --cexport-dir are required")
 	}
 	if *rustBindingFile == "" && *leanBindingFile == "" {
 		return errors.New("--rust-binding-file or --lean-binding-file, or both, are required")
 	}
-	pkgAPI, err := load(calleePkgPattern, *cexportPrefix, func(format string, args ...any) {
+	pkgAPI, err := load(goCalleePkgPattern, *cexportPrefix, func(format string, args ...any) {
 		fmt.Fprintf(os.Stderr, "crossbind: "+format+"\n", args...)
 	})
 	if err != nil {
@@ -78,16 +78,16 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := writeFile(*cexportMainFile, cexportSrc); err != nil {
+	if err := writeFile(filepath.Join(*cexportDir, "main.go"), cexportSrc); err != nil {
 		return err
 	}
 	if *rustBindingFile != "" {
 		if *rustBindingLink == "" {
-			cexportDir, err := filepath.Abs(filepath.Dir(*cexportMainFile))
+			cexportAbsDir, err := filepath.Abs(*cexportDir)
 			if err != nil {
 				return err
 			}
-			*rustBindingLink = filepath.Base(cexportDir)
+			*rustBindingLink = filepath.Base(cexportAbsDir)
 		}
 		if err := writeFile(*rustBindingFile, generateRustBinding(pkgAPI, *rustBindingLink)); err != nil {
 			return err

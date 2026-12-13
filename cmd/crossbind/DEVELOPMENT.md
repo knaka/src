@@ -66,6 +66,7 @@ Lean adds one thing to the contract: an optional `<prefix>_init` C function. The
 
 - **rustdoc JSON (recommended).**
   - Run `cargo +nightly rustdoc --lib -- -Z unstable-options --output-format json`. It writes `target/doc/<crate>.json`.
+  - What needs nightly is `-Z unstable-options`: every `-Z` flag is accepted only by a nightly compiler. `--output-format` itself exists on stable, but takes only `html` there, and `json` needs `-Z unstable-options`. The rest of the command, `cargo rustdoc`, `--lib` and the arguments after `--`, works on stable. Newer versions of Cargo also have an `--output-format json` of `cargo rustdoc` itself, which is unstable as well and needs `-Z unstable-options` on nightly. Check whether this has changed when the extractor is written.
   - It gives the public API after rustc has resolved it: paths, re-exports, generics, the signatures with their types, and the docs.
   - It needs a nightly toolchain, pinned by date, such as `+nightly-2026-11-01`. Its format changes between versions, which the field `format_version` tells apart.
   - The extractor is written in Go. It runs `cargo` and reads the JSON with types of its own that cover only what it needs: the items that are public, structs, impls, the signatures of functions and methods, their docs, and the types in them (`primitive`, `resolved_path`, `borrowed_ref`, `slice`, `impl_trait` and so on). Rust has the crate `rustdoc-types` that defines the whole format, but with one pinned version, defining this part in Go is about as much work, and it keeps the extractor in the same program as the generators.
@@ -218,6 +219,24 @@ The generator of the C export of Rust writes Rust, and that of Lean writes Lean 
 - **The script of Lean stays small.** It only prints what the module declares. It depends on the internals of Lean, which change with each version. Keeping it small keeps those updates small.
 
 So crossbind is one command, written in Go, for every callee language. What reads Rust and Lean is the user's own toolchain, which crossbind runs; nothing else has to be installed. This fits the plan to move crossbind into a repository of its own.
+
+### Options
+
+Each callee language names its callee in its own unit, so each has an option of its own, named with the language first, as the options of the bindings are: `--rust-binding-file`, `--lean-binding-file`. The option tells crossbind the language, so no option such as `--callee-language` is needed, and exactly one of them is given. `--help` lists the options of each language together, as it sorts them by name.
+
+| Callee | Option | Value |
+| --- | --- | --- |
+| Go | `--go-callee-package` | a pattern as `go build` takes it, such as `./go/gmast/` |
+| Rust | `--rust-callee-crate` | the directory of the Cargo package that holds the library crate, where its `Cargo.toml` is, passed to `cargo rustdoc --manifest-path` |
+| Lean | `--lean-callee-module` | a module name, such as `LGmastGen.Gmast`; may be given more than once |
+
+- In Cargo's terms, a package is what one `Cargo.toml` describes, and its library target is a crate. Only a library crate can be bound, so `crate` needs no `lib` before it.
+- A `lean_lib` is a grouping of Lake's configuration. `lake env` and `import` deal in module names, so the option names modules. The Lake project is the one of the current directory. `--lean-callee-project <dir>` can be added if another one has to be named.
+
+The C export is named by one option for every language, `--cexport-dir`, as its files differ by language: `main.go` for Go, a crate of `Cargo.toml` and `src/lib.rs` for Rust, and a `.lean` file with a `.c` file for Lean. The names of the files are fixed for each language. The directory holds only what crossbind writes. crossbind writes only those files and removes nothing else. Two points remain for the languages to come:
+
+- For Rust, crossbind generates the `Cargo.toml` of the C export. A user may want to edit it, to make the crate a member of a workspace or to set its features. Either crossbind leaves an existing `Cargo.toml` as it is, or it takes what it needs from options.
+- For Lean, the path of the `.lean` file decides its module name, so the directory has to be under the `srcDir` of a `lean_lib`, and the fixed file name becomes the last part of the module name.
 
 ### Order of work
 

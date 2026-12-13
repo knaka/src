@@ -84,8 +84,8 @@ Generate the C export and the binding, then build the C export into a static lib
 
 ```sh
 crossbind \
-  --callee-package ./counter \
-  --cexport-main-file ./cexport/counter/main.go \
+  --go-callee-package ./counter \
+  --cexport-dir ./cexport/counter \
   --rust-binding-file ./src/counter.rs
 
 go build -buildmode=c-archive -o ./build/libcounter.a ./cexport/counter
@@ -130,8 +130,8 @@ Generate the binding in Lean instead, or as well, with `--lean-binding-file`:
 
 ```sh
 crossbind \
-  --callee-package ./counter \
-  --cexport-main-file ./cexport/counter/main.go \
+  --go-callee-package ./counter \
+  --cexport-dir ./cexport/counter \
   --lean-binding-file ./Counter.lean
 ```
 
@@ -172,8 +172,8 @@ Because the library is an `input_file`, Lake links the executable again when the
 
 | Option | Meaning |
 |---|---|
-| `--callee-package <pattern>` | The package to bind, as `go build` takes it. Required. |
-| `--cexport-main-file <file>` | Where to write the C export: the `main.go` of a package of its own. Required. |
+| `--go-callee-package <pattern>` | The Go package to bind, as `go build` takes it. Required. |
+| `--cexport-dir <dir>` | Where to write the C export, in the library's language. The directory holds only what crossbind writes, as the table below lists. Required. |
 | `--cexport-prefix <prefix>` | The prefix of the C functions. Defaults to the package name. |
 | `--rust-binding-file <file>` | Where to write the binding in Rust. |
 | `--rust-binding-link <name>` | The name of the static library, `lib<name>.a`, that the binding in Rust links. Defaults to the name of the C export's directory, so set it only if you name the library differently when you build it. |
@@ -182,6 +182,16 @@ Because the library is an `input_file`, Lake links the executable again when the
 | `--lean-binding-namespace <namespace>` | The namespace of the binding in Lean. Defaults to the package name, capitalized. |
 
 At least one of `--rust-binding-file` and `--lean-binding-file` is required. Missing directories of the output files are created.
+
+What crossbind writes to `--cexport-dir` depends on the library's language:
+
+| Library (callee) | Files | What they are |
+|---|---|---|
+| Go | `main.go` | A `main` package to be built with `go build -buildmode=c-archive` |
+| Rust (planned) | `Cargo.toml`, `src/lib.rs` | A crate with `crate-type = ["staticlib"]`, to be built with `cargo build` |
+| Lean 4 (planned) | a `.lean` file and a `.c` file | The `@[export]` definitions, and the C glue that turns them into the C functions |
+
+crossbind writes only these files, and leaves anything else in the directory as it is.
 
 ### What is bound
 

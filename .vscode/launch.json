@@ -50,8 +50,8 @@
       "cwd": "${workspaceFolder}",
       "program": "./cmd/crossbind",
       "args": [
-        "--callee-package=./go/gmast/",
-        "--cexport-main-file=./cmd-sandbox/gmastcabi/main.go",
+        "--go-callee-package=./go/gmast/",
+        "--cexport-dir=./cmd-sandbox/gmastcabi",
         "--rust-binding-file=./src/rgmastgen/gmast_gen.rs",
       ],
     }
