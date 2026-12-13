@@ -5,6 +5,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./.lib/utils.sh
 . ./.lib/invocation.sh
 . ./.lib/docker.bash
+. ./.lib/cui.sh
 popd >/dev/null || exit
 
 # Update documentation files.
@@ -59,7 +60,9 @@ task_docker__busybox__run() {
 # Run Arch Linux Docker container.
 task_docker__archlinux__run() {
   # Arch Linux officially supports only x86-64, so the official image is amd64 only and runs under emulation on arm64 hosts. "Currently we have official packages optimized for the x86-64 architecture." — Arch Linux https://archlinux.org/
-  docker run --platform linux/amd64 --rm -it -v "$PWD:/work" "$(docker build  --platform linux/amd64 --quiet --file ./archlinux.Dockerfile .)" "$@"
+  # docker run --platform linux/amd64 --rm -it -v "$PWD:/work" "$(docker build  --platform linux/amd64 --quiet --file ./archlinux.Dockerfile .)" "$@"
+  # dockless can now run amd64 images but cannot build them yet, so the official image is run as it is, instead of one built from archlinux.Dockerfile as above.
+  docker_run_auto_tty --init --rm --volume="$PWD:/work" "archlinux:latest" "$@"
 }
 
 # Generate all the skills that are generated from the state of this project.
