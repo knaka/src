@@ -47,25 +47,25 @@ cargo() {
   command cargo --color=never "$@" | cat
 }
 
-# Rust's package manager
-subcmd_cargo() {
-  cargo "$@"
-}
+# # Rust's package manager
+# subcmd_cargo() {
+#   cargo "$@"
+# }
 
-# Build
-subcmd_build() {
-  cargo build "$@"
-}
+# # Build
+# subcmd_build() {
+#   cargo build "$@"
+# }
 
-depbuild() {
-  newer Cargo.toml build.rs src/ --than .target/debug/rsmain"$(exe_ext)" || return 0
-  subcmd_build
-}
+# depbuild() {
+#   newer Cargo.toml build.rs src/ --than .target/debug/rsmain"$(exe_ext)" || return 0
+#   subcmd_build
+# }
 
-# Dependency build
-subcmd_depbuild() {
-  depbuild "$@"
-}
+# # Dependency build
+# subcmd_depbuild() {
+#   depbuild "$@"
+# }
 
 # Run Rust main.
 task_rs__run() {

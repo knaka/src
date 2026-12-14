@@ -32,7 +32,7 @@ mise() {
     echo Failed to detect OS. >&2
     return 1
   fi
-  local cache_dir_path="${XDG_CACHE_HOME-$HOME/.cache}"/mise
+  local cache_dir_path="$HOME"/.cache/mise
   local cmd_base="mise-$mise_ver_e8ccfbb$exe_ext"
   local cmd_path="$cache_dir_path/$cmd_base"
   if ! command -v "$cmd_path" >/dev/null 2>&1

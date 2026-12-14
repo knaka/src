@@ -16,54 +16,6 @@ set -o nounset -o errexit
 subcmd_rustup "$@"
 '''
 
-[tasks."cargo"]
-description='''Rust's package manager'''
-run='''
-#!/usr/bin/env sh
-# ./.mise-tasks-rs.sh:subcmd_cargo
-set -- "$PWD" "$@"
-cd "$MISE_PROJECT_ROOT"/"." || exit 1
-set -- _SCRDIR "$PWD" "$@"
-. ./".mise-tasks-rs.sh"
-shift 2
-cd "$1" || exit 1
-shift
-set -o nounset -o errexit
-subcmd_cargo "$@"
-'''
-
-[tasks."build"]
-description='''Build'''
-run='''
-#!/usr/bin/env sh
-# ./.mise-tasks-rs.sh:subcmd_build
-set -- "$PWD" "$@"
-cd "$MISE_PROJECT_ROOT"/"." || exit 1
-set -- _SCRDIR "$PWD" "$@"
-. ./".mise-tasks-rs.sh"
-shift 2
-cd "$1" || exit 1
-shift
-set -o nounset -o errexit
-subcmd_build "$@"
-'''
-
-[tasks."depbuild"]
-description='''Dependency build'''
-run='''
-#!/usr/bin/env sh
-# ./.mise-tasks-rs.sh:subcmd_depbuild
-set -- "$PWD" "$@"
-cd "$MISE_PROJECT_ROOT"/"." || exit 1
-set -- _SCRDIR "$PWD" "$@"
-. ./".mise-tasks-rs.sh"
-shift 2
-cd "$1" || exit 1
-shift
-set -o nounset -o errexit
-subcmd_depbuild "$@"
-'''
-
 [tasks."rs:run"]
 description='''Run Rust main.'''
 run='''
