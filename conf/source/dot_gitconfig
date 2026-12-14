@@ -6,7 +6,7 @@
 	excludesfile = /Users/knaka/.gitignore_global
 	autoCRLF = false
 	# pager = LESSCHARSET=utf-8 less
-	# pager = delta
+	pager = launch-delta
 	symlinks = true
 [difftool "sourcetree"]
 	cmd = opendiff \"$LOCAL\" \"$REMOTE\"
@@ -37,7 +37,7 @@
 [url "ssh://git@github.com/"]
 	insteadOf = https://github.com/
 [interactive]
-	diffFilter = delta --color-only
+	diffFilter = launch-delta --color-only
 [delta]
 	# Use n and N to move between diff sections.
 	navigate = true

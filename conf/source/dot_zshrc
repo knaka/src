@@ -9,7 +9,6 @@ typeset -U path
 # — zsh: 15 Parameters https://zsh.sourceforge.io/Doc/Release/Parameters.html#Array-Parameters
 path=(
   "$HOME"/bin
-  "$HOME"/*-bin
   "$HOME"/go/bin
 
   # Homebrew Keg-only

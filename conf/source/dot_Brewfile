@@ -22,7 +22,7 @@ brew 'dwdiff'
 brew 'gawk'
 brew 'gh' # GitHub CLI について - GitHub Docs https://docs.github.com/ja/github-cli/github-cli/about-github-cli
 # brew 'ghcup' # VSCode が language server を探すのに要るかも？ いや、なまじ Brew や Mise で入れていると、自動セットアップが働かなくて、もろもろのバージョン不一致やパスが通っていなかったりで動かないことがある
-brew 'git-delta'
+# brew 'git-delta' # ~/.gitconfig のようにグローバルに設定するコマンドをグローバルに調達してしまうと、他プラットフォームで動かなくなる。launch-delta 経由で使って
 brew 'git'
 brew 'go' # ~/go/ は $GOPATH であり、$GOROOT とは別であることが望ましいらしい？
 # brew 'jj'
