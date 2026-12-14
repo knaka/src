@@ -36,7 +36,6 @@ _.path = [
   # "{{ config_root }}/.mise/preferred-sh",
   # "{{ config_root }}/.mise/preferred-bash",
   "{{ config_root }}/node_modules/.bin",
-  # The proxies of elan, such as lake(1) and lean(1), which elan-init installs into ~/.elan, shared with the other projects of the user, as are the toolchains. ./lean-toolchain pins the version of the toolchain.
   "$HOME/.elan/bin",
 ]
 

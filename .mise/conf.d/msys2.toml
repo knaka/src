@@ -1,3 +1,9 @@
+[env]
+# If HOME is not defined, fall back to USERPROFILE. Otherwise MSYS2 resolves HOME via
+# its own etc/nsswitch.conf (default "db_home: cygwin desc"), which ends up as
+# /home/<user> under each MSYS2 installation's root.
+HOME = "{{ get_env(name='HOME', default=env.USERPROFILE) }}"
+
 [vars]
 # Releases · msys2/msys2-installer https://github.com/msys2/msys2-installer/releases
 msys2_version = "2026-06-11"
