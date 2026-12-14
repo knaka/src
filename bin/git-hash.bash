@@ -6,7 +6,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 popd >/dev/null || exit
 
 git_hash() {
-  local short_opt="--short"
+  local short_opt=
   OPTIND=1; while getopts _-: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
