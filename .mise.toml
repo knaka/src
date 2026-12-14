@@ -20,8 +20,8 @@ idiomatic_version_file_enable_tools = [
 [deps.go]
 auto = true
 
-[deps.npm]
-auto = true
+# [deps.npm]
+# auto = true
 
 [env]
 MISE_BIN = "{{ mise_bin }}"

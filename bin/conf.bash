@@ -13,7 +13,8 @@ conf() {
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
-      (help) chezmoi --help; return;;
+      (help)
+        chezmoi --help; return;;
       (version) chezmoi --version; return;;
       (mode) mode="$OPTARG";;
       (source) source_path="$OPTARG";;
@@ -69,7 +70,7 @@ conf() {
     set -- "$@" "$arg"
   done
   
-  tail_exec chezmoi "${global_opts[@]}" "$@"
+  chezmoi "${global_opts[@]}" "$@"
 }
 
 if test "$0" = "${BASH_SOURCE[0]}"
