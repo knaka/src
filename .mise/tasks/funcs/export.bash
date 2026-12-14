@@ -177,7 +177,8 @@ write_file_tasks() {
   local pending_name="" pending_func="" pending_body="" pending_hdrs=""
   flush_pending() {
     test -n "$pending_name" || return 0
-    local path="$output_dir/${pending_name//://}"
+    # Write the task as <name>/_default, which mise runs as the task <name>. Its $0 then ends in _default rather than in the task name, so it does not set off the main guards of sourced scripts that share the task name, such as bin/libsync.sh for the task libsync, which test only the basename of $0.
+    local path="$output_dir/${pending_name//://}/_default"
     case "$file" in
       (*.sh) path="$path.sh";;
       (*.bash) path="$path.bash";;
@@ -249,7 +250,14 @@ export_funcs() {
   local old
   while IFS= read -r old
   do
-    test -n "$old" && rm -f "$old"
+    test -n "$old" || continue
+    rm -f "$old"
+    # Remove the directories left empty, up to the output directory.
+    old="${old%/*}"
+    while test "$old" != "$output_dir" && rmdir "$old" 2>/dev/null
+    do
+      old="${old%/*}"
+    done
   done < <(grep -r -l -x -F "$export_marker_4c1e2a7" "$output_dir" 2>/dev/null)
   for_each_task_file export_task_file "$@"
 }
