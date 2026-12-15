@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - unused
+    - exhaustive
+    - revive
+  # Settings – Golangci-lint https://golangci-lint.run/docs/linters/configuration/
+  settings:
+    govet:
+      enable:
+        - shadow
+    staticcheck:
+      checks:
+        - "all"
+      # Disable staticcheck's dot-imports check.
+      # - "-ST1001"
+      dot-import-whitelist:
+        - "github.com/knaka/go-utils"
+    revive:
+      rules:
+      - name: dot-imports
+        # Disable revive's dot-imports check.
+        disabled: true
+        # disabled: false
+        # arguments:
+        #   allowedPackages:
+        #     - "github.com/knaka/go-utils"
+  exclusions:
+    rules:
+      # Shadowing "err" is idiomatic, as in "if err := f(); err != nil".
+      - linters:
+          - govet
+        text: 'declaration of "err" shadows'

@@ -15,6 +15,7 @@ is_mise_project_dir() {
   # 6 files, 1 dir // Configuration | mise-en-place https://mise.jdx.dev/configuration.html
   test -r "$dir"/mise.local.toml && return 0
   test -r "$dir"/mise.toml && return 0
+  test -r "$dir"/.mise.toml && return 0
   test -r "$dir"/mise/config.toml && return 0
   test -r "$dir"/.mise/config.toml && return 0
   test -r "$dir"/.config/mise.toml && return 0
