@@ -1,12 +1,45 @@
 set -o nounset
 
+# どうせ .zshrc くらいでしか zsh スクリプト書かないのに、独特の機能や記法が多くてしんどい。
+
+# 配列は 1-index
+# (N-/) のような、glob の後ろの括弧は絞り込み条件
+# ${(t)foo} のような、${ の直後の括弧は展開の指定
+
 # ==========================================================================
-#region $PATH env var
+#region $PATH, $FPATH env var
 
-typeset -U path
+# -U: 重複する要素を取り除き、最初に出てきたものだけを残す。このファイルを何度 source しても伸びていかない
+# 代入した側の変数に -U が付いているかどうかで決まるので、scalar と array の両方に付けておく
+# "Note the flag takes effect on assignment, and the type of the variable being assigned to is determinative; for variables with shared values it is therefore recommended to set the flag for all interfaces, e.g. `typeset -U PATH path'."
+# — zshbuiltins(1)
+typeset -U PATH path FPATH fpath
 
+# zsh の “parameter” は `$～` 全般（$?, $$, $@ など）、“variable” はその中で、$foo, $PATH など alphanumeric + _ で始まるものだけ。
+# Thompson shell には positional parameters しかなかったし、その後の Bourne shell などの keyword parameter（= 環境変数）も、みんなシェルスクリプトに渡される「パラメータ」を参照するもので、シェル変数も、「外から渡されなかった parameter」であり、awk の関数にローカルな（パラメータ）変数みたいなものだ。
+
+# $PATH が colon-separated の string ならば $path は array になる。“specialな”（既定の）tied parameter
 # "In cases where there are two parameters with an upper- and lowercase form of the same name, such as path and PATH, the lowercase form is an array and the uppercase form is a scalar with the elements of the array joined together by colons. These are similar to tied parameters created via ‘typeset -T’."
 # — zsh: 15 Parameters https://zsh.sourceforge.io/Doc/Release/Parameters.html#Array-Parameters
+
+# “similar to tied parameters created via ‘typeset -T’” とは言うが、
+#
+# ````console
+# $ print ${(t)path}
+# array-tied-unique-special
+# $ print ${(t)PATH}
+# scalar-tied-export-special
+# $
+# ````
+#
+# “tied: for parameters tied to another parameter in the manner of PATH (colon-separated list) and path (array), whether these are special parameters or user-defined with `typeset -T'”
+# — zshexpn(1)
+
+# `typeset -T` で tied を作る場合は名前は何でも良くて（大文字小文字とかは慣習にすぎず）、1st が scalar で 2nd が array になる
+# typeset -T LD_LIBRARY_PATH ld_library_path
+# ld_library_path=(/opt/foo/lib /opt/bar/lib)
+# print $LD_LIBRARY_PATH   # → /opt/foo/lib:/opt/bar/lib
+
 path=(
   "$HOME"/bin
   "$HOME"/go/bin
@@ -25,49 +58,153 @@ path=(
   /usr/sbin
   /sbin
 
+  # Zsh では array items に展開される。double quote とかしてはいけない
   $path
 )
 
 is_windows() {
-  test -d c:/
+  [[ "$OSTYPE" == (msys|cygwin)* ]]
 }
 
 if is_windows
 then
-  path=("$(cygpath $LOCALAPPDATA)"/Microsoft/WinGet/Links $path)
+  # $LOCALAPPDATA は `C:\Users\...` の形なので、そのまま入れると、$PATH が `C:` のコロンで分割されてしまう。`/c/Users/...` の形に変換しておく
+  path=("$(cygpath -u "$LOCALAPPDATA")"/Microsoft/WinGet/Links $path)
 fi
-
-# if command -v mise >/dev/null 2>&1
-# then
-#   # "Parameter Expansion Flags"
-#   # "f: Split the result of the expansion at newlines. This is a shorthand for ‘ps:\n:’."
-#   # — zsh: 14 Expansion https://zsh.sourceforge.io/Doc/Release/Expansion.html
-#   if is_windows
-#   then
-#     path=(${(s.:.)$(cygpath --path "$(mise bin-paths | tr '\n' ';' | sed 's/;$//')")} $path)
-#   else
-#     path=(${(f)"$(mise bin-paths)"} $path)
-#   fi
-# fi
 
 # Claude Code はここに入るのだが、Node.js の方がパスで先にあると、self-update で Node.js 版の方を入れてしまうみたいだ。なので、先頭にしてみる
 path=("$HOME"/.local/bin $path)
 
-# "Parameter Expansion"
-# "${^spec}: Turn on the RC_EXPAND_PARAM option for the evaluation of spec"
-#
+# 存在しないディレクトリを一括削除。
+# "${^spec}: Turn on the RC_EXPAND_PARAM option for the evaluation of spec; if the ‘^’ is doubled, turn it off. When this option is set, array expansions of the form foo${xx}bar, where the parameter xx is set to (a b c), are substituted with ‘fooabar foobbar foocbar’ instead of the default ‘fooa b cbar’. Note that an empty array will therefore cause all arguments to be removed."
+# なので、ここでは
+# — [14 Expansion (zsh)](https://zsh.sourceforge.io/Doc/Release/Expansion.html#Parameter-Expansion-1)
 # "Glob Qualifiers"
 # "N: sets the NULL_GLOB option for the current pattern"
 # "-: toggles between making the qualifiers work on symbolic links (the default) and the files they point to, if any; any symbolic link for whose target the ‘stat’ system call fails (whatever the cause of the failure) is treated as a file in its own right"
 # "/: directories"
 path=(${^path}(N-/))
 
+# 普段は、親プロセスから受け継いだ時点で $PATH は export 済みなので、なくても動く。ただし、$PATH のない環境（`env -i zsh` など）から起動されると、zsh が用意する既定の $PATH は export されないので、明示しておく
 export PATH
+
+# 補完
+
+# [9 Functions (zsh)](https://zsh.sourceforge.io/Doc/Release/Functions.html)
+# zshの補完 - Qiita https://qiita.com/minnsou/items/3e9f200f9f2cc9a92920
+# 自作補完スクリプトのパス // Zsh: 自作コマンドで補完できるようにする https://zenn.dev/noraworld/articles/self-made-command-zsh-completion
+# FPATH="$HOME/swh/zsh/site-functions:$FPATH"
+
+# site-functions: Homebrew の各パッケージに付属する補完
+# zsh-completions: 補完が付属しないコマンドのための補完集
+fpath=(
+  # "N: sets the NULL_GLOB option for the current pattern"
+  # — zsh: 14 Expansion https://zsh.sourceforge.io/Doc/Release/Expansion.htmle-Qualifiers
+  # (N-/) は glob 修飾子 (Glob Qualifiers)。ディレクトリが存在するときだけ要素として残す
+  #   N: 一致するものがなければ、エラーにせず空に展開する (NULL_GLOB)
+  #   -: シンボリックリンクは、リンク先で判定する
+  #   /: ディレクトリのみ
+  /opt/homebrew/share/zsh/site-functions(N-/)
+  /opt/homebrew/share/zsh-completions(N-/)
+  $fpath
+)
+
+# 以下は、macOS 付属の /bin/zsh のバイナリに埋め込まれている、$fpath の既定値（`zsh -fc 'print -l $fpath'` で確認できる）:
+#   /usr/share/zsh/site-functions: zsh 本体以外の、OS 側で追加する関数の置き場所。macOS では空
+#   /usr/share/zsh/*.*/functions: zsh 本体に付属する関数。compinit, add-zsh-hook, vcs_info や、標準の補完（_git, _ssh など）。*.* は zsh のバージョン
+#   /usr/local/share/zsh/site-functions: ユーザーが /usr/local に入れたソフトウェアの補完など。Intel Mac の Homebrew は prefix が /usr/local なので、ここを使う。Apple Silicon の Homebrew は /opt/homebrew なので、上で自分で追加する必要がある
+
+# macでzshでzsh compinit: insecure directoriesの警告が出る問題 - Qiita https://qiita.com/ayihis@github/items/88f627b2566d6341a741
+# zshで適度なcase-insensitive補完 - Qiita https://qiita.com/watertight/items/2454f3e9e43ef647eb6b
+
+# コマンドごとの補完（`git` のサブコマンドやオプションなど）を有効にする。zsh の既定では無効で、これがないと、ファイル名やコマンド名などの基本的な補完しか効かない
+# compinit は $fpath 中の `_git` などの補完関数を探してコマンドに対応付け、補完用の widget を新しい補完システムのものに置き換える。`compdef` もここで定義される
+# compinit 自体も $fpath 中のファイルにある関数なので、まず autoload で読み込めるようにしてから呼び出す
+# — zshcompsys(1) の “Use of compinit”
+#
+# autoload については zshbuiltins(1) 参照
+# -U: 読み込み時にエイリアス展開をしない
+# -z: KSH_AUTOLOAD の設定によらず zsh 形式で読み込む
+# compinit は、$FPATH を更新してから呼び出す
+# ここでの `compinit` はファイル名であり、zsh だと fpath 上のファイル名は同時に関数名になり、ファイル内容が関数定義になる。つまり /usr/share/zsh/*.*/functions/compinit
+# ````console
+# $ whence -v compinit
+# compinit is an autoload shell function from /usr/share/zsh/5.9/functions/compinit
+# $
+# ````
+autoload -Uz compinit && compinit
+
+# mise の補完。mise は Homebrew で入れたものではなく、補完ファイルが $fpath に置かれないので、自分で読み込む
+if command -v mise >/dev/null
+then
+  eval "$(mise completion zsh)"
+  # `mise exec ... -- cmd` の `--` より後ろは、cmd 自身の補完に任せる。mise の補完だけだと、cmd の引数はファイル名としてしか補完されない
+  # `time` などの補完（$fpath 中の `_precommand`）と同じ方法
+  _mise_exec_aware() {
+    # $words と $CURRENT は、補完の実行中だけ存在する特別な変数。書き換えると、この先で呼ぶ補完関数からもそう見える
+    #   $words: コマンドラインの単語の配列。`mise exec -- go bui` なら (mise exec -- go bui)
+    #   $CURRENT: カーソルのある単語の番号（1 から始まる）。上の例では 5
+    # — zshcompwid(1) の “COMPLETION SPECIAL PARAMETERS”
+    if [[ "${words[2]-}" == (exec|x) ]]
+    then
+      # `--` の位置。なければ、要素数 + 1 になる
+      local -i i=${words[(i)--]}
+      if ((i < CURRENT))
+      then
+        # `--` までを取り除き、残りを普通のコマンドラインとして補完する
+        shift $i words
+        ((CURRENT -= i))
+        # 書き換えた $words と $CURRENT をもとに、補完をやり直す。コマンド名の位置ならコマンド名を、引数の位置ならそのコマンド用の補完関数を探して補完する
+        # -p: 前置きのコマンド（precommand）を伝える。$words からはもう `mise exec --` が取り除かれていて、直接入力されたコマンドと区別がつかないので、別に伝える必要がある
+        #   mise から実行できるのは外部コマンドだけなので、これにより、コマンド名の候補から zsh の builtin や関数が除かれる
+        #   `mise` という名前自体に意味はなく、`time` や `noglob` などの、zsh 自身が処理する precommand でなければ、何でも同じ結果になる
+        # — zshcompsys(1) の `_normal`
+        _normal -p mise
+        return
+      fi
+    fi
+    # それ以外は、上の eval で定義された、mise 本来の補完関数に任せる
+    # mise の補完関数は、$words ではなく $BUFFER（入力中の行全体）の、$CURSOR より前を読む。`time mise run ...` のように前置きのコマンドがあると解釈できないので、この関数の中でだけ `mise ...` から入力されているように見せる
+    # -h: 同名の特別な変数を隠して、普通のローカル変数を作る。実際の入力行は変わらない
+    # $PREFIX は、カーソルのある単語の、カーソルより前の部分
+    local -h BUFFER="${(j: :)words[1,CURRENT-1]} $PREFIX"
+    local -h CURSOR=${#BUFFER}
+    _mise "$@"
+  }
+  # `compdef 関数 コマンド` で、コマンドの補完に使う関数を登録する。上の eval の中で `_mise` が登録済みなので、それを上書きする。eval より後に書くこと
+  # — zshcompsys(1)
+  compdef _mise_exec_aware mise
+
+  if command -v e >/dev/null
+  then
+    # `e ...` で mise exec 相当
+    _e_as_precommand() {
+      shift words
+      ((CURRENT -= 1))
+      _normal -p e
+      return
+    }
+    compdef _e_as_precommand e
+  fi
+
+  if command -v t >/dev/null
+  then
+    # `t ...` を `mise run ...` とみなして、タスク名などを補完する
+    _t_as_mise_run() {
+      # _mise_exec_aware と同じ方法で、この関数の中でだけ `mise run ...` と入力されているように見せる
+      local -h BUFFER="mise run ${(j: :)words[2,CURRENT-1]} $PREFIX"
+      local -h CURSOR=${#BUFFER}
+      _mise "$@"
+    }
+    compdef _t_as_mise_run t
+  fi
+
+fi
 
 #endregion
 
 # ==========================================================================
-#region 環境変数
+#region 環境変数いろいろ
 
 # Visual editor (= full-screen editor)
 export VISUAL="edw"
@@ -143,22 +280,6 @@ setopt GLOB_COMPLETE
 ### _prefix: カーソル以降を無視してカーソル位置までで補完する。
 # zstyle ':completion:*' completer _oldlist _complete _match _ignored _approximate _prefix
 
-# 補完
-
-autoload -Uz compinit && compinit
-
-# zshの補完 - Qiita https://qiita.com/minnsou/items/3e9f200f9f2cc9a92920
-
-# 自作補完スクリプトのパス // Zsh: 自作コマンドで補完できるようにする https://zenn.dev/noraworld/articles/self-made-command-zsh-completion
-# FPATH="$HOME/swh/zsh/site-functions:$FPATH"
-
-# macでzshでzsh compinit: insecure directoriesの警告が出る問題 - Qiita https://qiita.com/ayihis@github/items/88f627b2566d6341a741
-# zshで適度なcase-insensitive補完 - Qiita https://qiita.com/watertight/items/2454f3e9e43ef647eb6b
-
-# -U: 関数上書き防止？
-# -z: zsh 形式強制？
-# $FPATH を更新してから、compinit の呼び出しが必要？
-compinit
 
 zstyle ':completion:*' matcher-list 'm:{[a-z]}={[A-Z]}'
 
@@ -345,6 +466,8 @@ PS1='%F{${__prompt_fgcolor}}%K{${__prompt_bgcolor}}$__prompt_bold$__prompt_str%b
 # ==========================================================================
 #region Key Bindings
 
+# 注意: zle の選択範囲 (region) について書くコメントは、行頭を「region」にせず「リージョン」と書く。VS Code は、`#` の後に空白があっても `#region` と同じ開始マーカーとみなす（`^\s*#\s*#?region\b`）ので、下の `#endregion` がそちらと組になり、この region が折りたためなくなる
+
 # MacのVimでCtrl + sとCtrl + qのキーマップ割り当てが効かない問題 - Qiita https://qiita.com/minamijoyo/items/727e97956a118bae1a99
 stty stop undef
 stty start undef
@@ -402,7 +525,7 @@ zle -N backward-delete-char-or-region
 
 bindkey '^h' backward-delete-char-or-region
 
-# region があればそれを削除（killring には残さない）。無ければ通常どおり、カーソル位置の 1 文字を削除する
+# リージョンがあればそれを削除（killring には残さない）。無ければ通常どおり、カーソル位置の 1 文字を削除する
 function delete-char-or-region() {
   if ((REGION_ACTIVE))
   then
@@ -474,7 +597,7 @@ cutbuffer-to-clipboard() {
     fi
 }
 
-# region を killring とクリップボードへ送って削除
+# リージョンを killring とクリップボードへ送って削除
 x-kill-region() {
   ((REGION_ACTIVE)) || return 0
   zle kill-region
@@ -485,7 +608,7 @@ zle -N x-kill-region
 # F16: カット
 bindkey '\e[1;2S' x-kill-region
 
-# region を、killring とクリップボードへ送る
+# リージョンを、killring とクリップボードへ送る
 x-copy-region-as-kill() {
   ((REGION_ACTIVE)) || return 0
   # zsh: 18 Zsh Line Editor https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html
@@ -540,142 +663,6 @@ then
 fi
 
 #endregion
-
-# ==========================================================================
-#region Functions
-
-# function も alias も機能的には違いはないので、皆ここへ入れる
-
-# これも、unfuction, autoload 以外は別スクリプトで良いかも
-zreload() {
-  if test "${1+SET}" = SET
-  then
-    file="$(zfn "$1")"
-  else
-    file="$(zfn)"
-  fi
-  local basename
-  basename="$(basename "$file")"
-  local func_name=${basename%.*}
-  unfunction "$func_name" || :
-  autoload -Uz +X "$func_name"
-}
-
-export HOMEBREW_NO_AUTO_UPDATE=1
-
-attach() {
-  case "$TERM" in
-    (screen|tmux-*) return;;
-  esac
-  screen -r || :
-  tmux attach || :
-  return 1
-}
-
-alias 1p=/opt/homebrew/bin/op
-alias 1psignin='eval $(/opt/homebrew/bin/op signin)'
-alias any-apply='command brew-apply && command gobin-apply && command npm-apply && PATH=$PATH'
-alias brew-apply='command brew-apply && PATH=$PATH'
-alias brew-upgrade='command brew update && command brew upgrade && PATH=$PATH'
-alias claude='launch-claude'
-alias cls=clear
-alias ll='ls -l'
-alias ptd='echo $PTD' # Print Project-Top Directory
-alias r='command r'
-alias rl='readlink'
-# alias t="launch-task"
-# alias task="launch-task"
-# alias git='mygit'
-
-# ! which tac >/dev/null && alias tac="tail -r" || :
-
-# 何かおかしいので、一旦外す
-# alias go="command go-wrap"
-#alias go-install='command go-install && PATH=$PATH'
-#alias go-apply='command go-apply && PATH=$PATH'
-
-aws-switch-profile() {
-  AWS_PROFILE="$(command aws-switch-profile "$@")"
-  if test -n "$AWS_PROFILE"
-  then
-    export AWS_PROFILE
-  else
-    unset AWS_PROFILE
-  fi
-}
-
-oci-switch-profile() {
-  OCI_PROFILE="$(oci_switch_profile "$@")"
-  if test -n "$OCI_PROFILE"
-  then
-    export OCI_PROFILE
-  else
-    unset OCI_PROFILE
-  fi
-}
-
-# for x in /usr/local/Caskroom/drawio/*/draw.io.app/Contents/MacOS/draw.io
-# do
-#   if test -x "$x"
-#   then
-#     # shellcheck disable=SC2139
-#     alias drawio="$x"
-#     break
-#   fi
-# done
-
-# heroku の app 名をデフォルトとして環境変数へ。要ログイン。envvar セット以外は別スクリプトにした方が良いかも
-heroku-set-app-env() {
-  local app_name
-  if test "${1+SET}" = SET
-  then
-    app_name="$1"
-  else
-    app_name="$(heroku apps --json | jq -r '.[].name' | peco)"
-  fi
-  export HEROKU_APP="$app_name"
-  echo HEROKU_APP set to "$app_name" >&2
-}
-
-# $PATH 上のコマンドキャッシュの更新。zsh は、$PATH を更新するまではコマンド補完用テーブルを更新しない（逆に言えば、補完時には走査が入らないので良いとも言える）
-# shell - How does lookup in $PATH work under the hood? - Unix & Linux Stack Exchange https://unix.stackexchange.com/questions/332948/how-does-lookup-in-path-work-under-the-hood
-alias scanpath='PATH=$PATH'
-
-# 元の tty 設定を、復元のために保持しておく
-original_tty="$(stty -g)"
-
-# tty 設定を復元する
-restoretty() {
-  reset
-  stty "$original_tty"
-}
-
-#endregion
-
-# ==========================================================================
-#region 
-
-# change_bg_by_dir() {
-#   case "$PWD" in
-#     *github.com/knaka/src*)
-#       echo -ne "\033]11;#efefff\007"
-#       ;;
-#     */project-beta*)
-#       # Set background to dark red (hex #2a0a0a)
-#       echo -ne "\033]11;#2a0a0a\007"
-#       ;;
-#     *)
-#       # Reset background to profile default
-#       echo -ne "\033]111\007"
-#       ;;
-#   esac
-# }
-
-# autoload -U add-zsh-hook
-# add-zsh-hook chpwd change_bg_by_dir
-
-#endregion
-
 
 # ==========================================================================
 #region Misc

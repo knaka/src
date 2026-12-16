@@ -12,7 +12,6 @@ tap 'jmespath/jmespath' # for 'jp'
 # ==========================================================================
 #region fomulae 一覧・検索 https://formulae.brew.sh/formula/
 
-brew 'hadolint'
 brew 'bash', link: false
 brew 'blueutil'
 # brew 'coreutils'
@@ -25,6 +24,7 @@ brew 'gh' # GitHub CLI について - GitHub Docs https://docs.github.com/ja/git
 # brew 'git-delta' # ~/.gitconfig のようにグローバルに設定するコマンドをグローバルに調達してしまうと、他プラットフォームで動かなくなる。launch-delta 経由で使って
 brew 'git'
 brew 'go' # ~/go/ は $GOPATH であり、$GOROOT とは別であることが望ましいらしい？
+brew 'hadolint'
 # brew 'jj'
 # brew 'jp' # AWS CLI の query 言語である、JMESPath のツール —jmespath/jp: Command line interface to JMESPath - http://jmespath.org https://github.com/jmespath/jp
 brew 'jq' # Mac の jq が古くて `--binary` オプションが無い
@@ -50,6 +50,7 @@ brew 'shellcheck'
 # brew 'wget'
 brew 'yj'
 brew 'yq' # mikefarah の方の yq(1) — mikefarah/yq: yq is a portable command-line YAML, JSON, XML, CSV, TOML and properties processor https://github.com/mikefarah/yq
+brew 'zsh-completions'
 
 #endregion
  
