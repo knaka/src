@@ -12,7 +12,7 @@ set -o nounset
 # -U: 重複する要素を取り除き、最初に出てきたものだけを残す。このファイルを何度 source しても伸びていかない
 # 代入した側の変数に -U が付いているかどうかで決まるので、scalar と array の両方に付けておく
 # "Note the flag takes effect on assignment, and the type of the variable being assigned to is determinative; for variables with shared values it is therefore recommended to set the flag for all interfaces, e.g. `typeset -U PATH path'."
-# — zshbuiltins(1)
+# — man:zshbuiltins(1)
 typeset -U PATH path FPATH fpath
 
 # zsh の “parameter” は `$～` 全般（$?, $$, $@ など）、“variable” はその中で、$foo, $PATH など alphanumeric + _ で始まるものだけ。
@@ -33,7 +33,7 @@ typeset -U PATH path FPATH fpath
 # ````
 #
 # “tied: for parameters tied to another parameter in the manner of PATH (colon-separated list) and path (array), whether these are special parameters or user-defined with `typeset -T'”
-# — zshexpn(1)
+# — man:zshexpn(1)
 
 # `typeset -T` で tied を作る場合は名前は何でも良くて（大文字小文字とかは慣習にすぎず）、1st が scalar で 2nd が array になる
 # typeset -T LD_LIBRARY_PATH ld_library_path
@@ -120,9 +120,9 @@ fpath=(
 # コマンドごとの補完（`git` のサブコマンドやオプションなど）を有効にする。zsh の既定では無効で、これがないと、ファイル名やコマンド名などの基本的な補完しか効かない
 # compinit は $fpath 中の `_git` などの補完関数を探してコマンドに対応付け、補完用の widget を新しい補完システムのものに置き換える。`compdef` もここで定義される
 # compinit 自体も $fpath 中のファイルにある関数なので、まず autoload で読み込めるようにしてから呼び出す
-# — zshcompsys(1) の “Use of compinit”
+# — man:zshcompsys(1)#Use_of_compinit
 #
-# autoload については zshbuiltins(1) 参照
+# autoload については man:zshbuiltins(1) 参照
 # -U: 読み込み時にエイリアス展開をしない
 # -z: KSH_AUTOLOAD の設定によらず zsh 形式で読み込む
 # compinit は、$FPATH を更新してから呼び出す
@@ -144,7 +144,7 @@ then
     # $words と $CURRENT は、補完の実行中だけ存在する特別な変数。書き換えると、この先で呼ぶ補完関数からもそう見える
     #   $words: コマンドラインの単語の配列。`mise exec -- go bui` なら (mise exec -- go bui)
     #   $CURRENT: カーソルのある単語の番号（1 から始まる）。上の例では 5
-    # — zshcompwid(1) の “COMPLETION SPECIAL PARAMETERS”
+    # — man:zshcompwid(1)#COMPLETION_SPECIAL_PARAMETERS
     if [[ "${words[2]-}" == (exec|x) ]]
     then
       # `--` の位置。なければ、要素数 + 1 になる
@@ -158,7 +158,7 @@ then
         # -p: 前置きのコマンド（precommand）を伝える。$words からはもう `mise exec --` が取り除かれていて、直接入力されたコマンドと区別がつかないので、別に伝える必要がある
         #   mise から実行できるのは外部コマンドだけなので、これにより、コマンド名の候補から zsh の builtin や関数が除かれる
         #   `mise` という名前自体に意味はなく、`time` や `noglob` などの、zsh 自身が処理する precommand でなければ、何でも同じ結果になる
-        # — zshcompsys(1) の `_normal`
+        # — man:zshcompsys(1) の `_normal`
         _normal -p mise
         return
       fi
@@ -172,7 +172,7 @@ then
     _mise "$@"
   }
   # `compdef 関数 コマンド` で、コマンドの補完に使う関数を登録する。上の eval の中で `_mise` が登録済みなので、それを上書きする。eval より後に書くこと
-  # — zshcompsys(1)
+  # — man:zshcompsys(1)
   compdef _mise_exec_aware mise
 
   if command -v e >/dev/null
@@ -356,6 +356,9 @@ precmd() {
       __prompt_bgcolor="$BMAGENTA"
       ;;
   esac
+  tab_bg_r=$((16#${__prompt_bgcolor:1:2}))
+  tab_bg_g=$((16#${__prompt_bgcolor:3:2}))
+  tab_bg_b=$((16#${__prompt_bgcolor:5:2}))
 
   if is_linux
   then
@@ -437,6 +440,12 @@ precmd() {
 
   export TERMINAL_TITLE="$title"
   printf "\033]0;%s\007" "$title"
+  if test -n "$tab_bg_r"
+  then
+    echo -e "\033]6;1;bg;red;brightness;$tab_bg_r"
+    echo -e "\033]6;1;bg;green;brightness;$tab_bg_g"
+    echo -e "\033]6;1;bg;blue;brightness;$tab_bg_b"
+  fi
 
   # case "$TERM" in
   #   (xterm*)
@@ -472,7 +481,7 @@ PS1='%F{${__prompt_fgcolor}}%K{${__prompt_bgcolor}}$__prompt_bold$__prompt_str%b
 stty stop undef
 stty start undef
 
-# zshzle(1): Zsh command Line Editor - Linux man page https://linux.die.net/man/1/zshzle
+# man:zshzle(1): Zsh command Line Editor - Linux man page https://linux.die.net/man/1/zshzle
 
 # EOF で抜けないように。
 setopt ignore_eof
@@ -508,7 +517,7 @@ function delete-region() {
   CUTBUFFER=$killring[1]
   shift killring
 }
-# "-N widget [ function ]" で、New Widget の意味。関数を `-N` してはじめて widget として使えるらしい // zshzle(1): zsh editor - Linux man page https://linux.die.net/man/1/zshzle
+# "-N widget [ function ]" で、New Widget の意味。関数を `-N` してはじめて widget として使えるらしい // man:zshzle(1): zsh editor - Linux man page https://linux.die.net/man/1/zshzle
 zle -N delete-region
 
 function backward-delete-char-or-region() {
