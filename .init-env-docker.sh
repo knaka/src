@@ -69,10 +69,11 @@ init_docker_ee1fa30() {
   fi
 
   case "${DOCKER_CONTEXT-}" in
-    (dockless)
-      # Use the classic builder, not BuildKit. As of dkl (dockless) 0.1.0, whose README lists BuildKit in its API as not yet supported, dkl has the classic builder only, and BuildKit run by buildx in a dkl container fails, as dkl does not implement the xattr system calls it uses. The variable is exported so that every docker(1) call that runs in this environment sees it.
-      export DOCKER_BUILDKIT=0
-      ;;
+    # dockless has supported BuildKit since v0.5.*, so this branch is commented out, but it is kept here for a while.
+    # (dockless)
+    #   # Use the classic builder, not BuildKit. As of dkl (dockless) 0.1.0, whose README lists BuildKit in its API as not yet supported, dkl has the classic builder only, and BuildKit run by buildx in a dkl container fails, as dkl does not implement the xattr system calls it uses. The variable is exported so that every docker(1) call that runs in this environment sees it.
+    #   export DOCKER_BUILDKIT=0
+    #   ;;
     (*)
       # The value set above for dkl, inherited from a parent run in a dkl context, would otherwise stay in effect for this other context.
       restore_env DOCKER_BUILDKIT
