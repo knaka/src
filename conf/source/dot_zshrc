@@ -1,5 +1,10 @@
 pushd -q ${${(%):-%x}:A:h} || return
-. ./repos/github.com/knaka/src/zsh/rc.zsh
-. ./.bun/_bun &>/dev/null
-. ./.iterm2_shell_integration.zsh &>/dev/null
+for REPLY in \
+  ./repos/github.com/knaka/src/zsh/rc.zsh \
+  ./.iterm2_shell_integration.zsh \
+  ./.bun/_bun \
+  #nop
+do
+  test -r "$REPLY" && . "$REPLY" || :
+done
 popd -q || return

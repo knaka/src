@@ -19,12 +19,12 @@ docker_build_if_outdated() {
   if ! created_at="$(docker image inspect --format '{{.Created}}' "$image" 2>/dev/null)" \
     || ! iso_to_epoch -v created_at "$created_at"
   then
-    docker build --quiet --tag "$image" --file "$dockerfile" . >&2
+    docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2
     return
   fi
   if test "$created_at" -lt "$mtime"
   then
-    docker build --quiet --tag "$image" --file "$dockerfile" . >&2 || return
+    docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2 || return
     touch_epoch --mtime=$((created_at-1)) "$dockerfile"
   fi
 }
