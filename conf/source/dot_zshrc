@@ -8,3 +8,4 @@ do
   test -r "$REPLY" && . "$REPLY" || :
 done
 popd -q || return
+_x_as_precommand

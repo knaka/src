@@ -10,7 +10,7 @@
 
 # 配列は 1-index
 # (N-/) のような、glob の後ろの括弧は絞り込み条件
-# ${(t)foo} のような、${ の直後の括弧は展開の指定
+# ${(t)foo} のような、${ の直後の括弧は（プロンプト？）展開の指定
 
 pushd -q ${${(%):-%x}:A:h} || return
 . ./rc-paths.zsh
@@ -28,6 +28,8 @@ export GIT_EDITOR="$VISUAL"
 export SVN_EDITOR="$VISUAL"
 export SUDO_EDITOR="$VISUAL"
 export FCEDIT="$VISUAL"
+# Mac で、$PATH 上に GNU の less があればそちらを使うように
+export PAGER=less
 
 # ==========================================================================
 #region グローバル変数

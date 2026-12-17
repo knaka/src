@@ -6,31 +6,8 @@ set -- _BIN_T_DIRECT_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ../.lib "$OLDPWD" "$@" # shpp:sources
 . ../.lib/utils.sh
 . ../.lib/commands.sh
+. ../.lib/mise.sh
 cd "$3" || exit; shift 3 # /shpp:sources
-
-is_mise_project_dir() {
-  local dir=.
-  test $# -gt 0 && dir="$1"
-
-  # 6 files, 1 dir // Configuration | mise-en-place https://mise.jdx.dev/configuration.html
-  test -r "$dir"/mise.local.toml && return 0
-  test -r "$dir"/mise.toml && return 0
-  test -r "$dir"/.mise.toml && return 0
-  test -r "$dir"/mise/config.toml && return 0
-  test -r "$dir"/.mise/config.toml && return 0
-  test -r "$dir"/.config/mise.toml && return 0
-  test -r "$dir"/.config/mise/config.toml && return 0
-  test -d "$dir"/.config/mise/conf.d && return 0
-
-  # 5 dirs // File Tasks | mise-en-place https://mise.jdx.dev/tasks/file-tasks.html
-  test -d "$dir"/mise-tasks && return 0
-  test -d "$dir"/mise/tasks && return 0
-  test -d "$dir"/.mise-tasks && return 0
-  test -d "$dir"/.mise/tasks && return 0
-  test -d "$dir"/.config/mise/tasks && return 0
-
-  return 1
-}
 
 t() {
   # Marker

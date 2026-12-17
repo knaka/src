@@ -104,16 +104,16 @@ then
   # — man:zshcompsys(1)
   compdef _mise_exec_aware mise mise.cmd
 
-  if command -v e >/dev/null
+  if command -v x >/dev/null
   then
-    # `e ...` で mise exec 相当
-    _e_as_precommand() {
+    # `x ...` で mise exec 相当
+    _x_as_precommand() {
       shift words
       ((CURRENT -= 1))
-      _normal -p e
+      _normal -p x
       return
     }
-    compdef _e_as_precommand e
+    compdef _x_as_precommand x
   fi
 
   if command -v t >/dev/null
