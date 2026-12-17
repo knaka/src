@@ -704,3 +704,7 @@ then
 fi
 
 #endregion
+
+pushd -q ${${(%):-%x}:A:h} || return
+test -r ./repos/github.com/knaka/src/zsh/rc.zsh && . "$_"
+popd -q || return
