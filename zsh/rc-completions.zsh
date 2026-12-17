@@ -14,9 +14,25 @@ fpath=(
   #   N: 一致するものがなければ、エラーにせず空に展開する (NULL_GLOB)
   #   -: シンボリックリンクは、リンク先で判定する
   #   /: ディレクトリのみ
+
+  # macOS (Apple Silicon) の Homebrew
   /opt/homebrew/share/zsh/site-functions(N-/)
   /opt/homebrew/share/zsh-completions(N-/)
+
+  # Linux の Homebrew
+  /home/linuxbrew/.linuxbrew/share/zsh/site-functions(N-/)
+  /home/linuxbrew/.linuxbrew/share/zsh-completions(N-/)
+
+  # Windows の MSYS2。`mingw-w64-ucrt-x86_64-ripgrep` などの、環境ごとのパッケージに付属する補完
+  /{ucrt64,clang64,clangarm64,mingw64}/share/zsh/site-functions(N-/)
+
   $fpath
+
+  # Linux のディストリビューションのパッケージに付属する補完。ディストリビューション付属の zsh なら、たいてい既定の $fpath に入っている。Homebrew の zsh など、別の zsh を使うときのために加えておく
+  #   site-functions: Arch, Fedora など
+  #   vendor-completions: Debian, Ubuntu
+  /usr/share/zsh/site-functions(N-/)
+  /usr/share/zsh/vendor-completions(N-/)
 )
 
 # 以下は、macOS 付属の /bin/zsh のバイナリに埋め込まれている、$fpath の既定値（`zsh -fc 'print -l $fpath'` で確認できる）:
@@ -48,6 +64,9 @@ autoload -Uz compinit && compinit
 if command -v mise >/dev/null
 then
   eval "$(mise completion zsh)"
+  # 上の eval で `mise` 用に登録された、本来の補完関数の名前（今は `_mise`）。下で上書きする前に控えておく。名前は mise の内部の都合で変わりうるので、直接は書かない
+  #   $_comps: コマンド名から補完関数の名前を引く連想配列。compdef で登録すると、ここに入る
+  _mise_orig_compfunc=${_comps[mise]:-_default}
   # `mise exec ... -- cmd` の `--` より後ろは、cmd 自身の補完に任せる。mise の補完だけだと、cmd の引数はファイル名としてしか補完されない
   # `time` などの補完（$fpath 中の `_precommand`）と同じ方法
   _mise_exec_aware() {
@@ -79,11 +98,11 @@ then
     # $PREFIX は、カーソルのある単語の、カーソルより前の部分
     local -h BUFFER="${(j: :)words[1,CURRENT-1]} $PREFIX"
     local -h CURSOR=${#BUFFER}
-    _mise "$@"
+    "$_mise_orig_compfunc" "$@"
   }
-  # `compdef 関数 コマンド` で、コマンドの補完に使う関数を登録する。上の eval の中で `_mise` が登録済みなので、それを上書きする。eval より後に書くこと
+  # `compdef 関数 コマンド` で、コマンドの補完に使う関数を登録する。上の eval の中で mise 本来の補完関数が登録済みなので、それを上書きする。eval より後に書くこと
   # — man:zshcompsys(1)
-  compdef _mise_exec_aware mise
+  compdef _mise_exec_aware mise mise.cmd
 
   if command -v e >/dev/null
   then
@@ -101,17 +120,18 @@ then
   then
     # `t ...` を `mise run ...` とみなして、タスク名などを補完する
     _t_as_mise_run() {
-      # _mise_exec_aware と同じ方法で、この関数の中でだけ `mise run ...` と入力されているように見せる
-      local -h BUFFER="mise run ${(j: :)words[2,CURRENT-1]} $PREFIX"
-      local -h CURSOR=${#BUFFER}
-      _mise "$@"
+      # 先頭の `t` を `mise run` に置き換えて、補完をやり直す。`mise` に登録された補完関数（上の _mise_exec_aware）が呼ばれる
+      # (@): double quote の中でも配列の要素を分けたままにする。空の要素（`t foo ""` など）も消えない
+      words=(mise run "${(@)words[2,-1]}")
+      ((CURRENT += 1))
+      _normal
     }
     compdef _t_as_mise_run t
   fi
 
 fi
 
-# Compltion for Windows drive letter directories.
+# Completion for Windows drive letter directories.
 if is_windows
 then
   # zsh completion issue · Issue #38 · msys2/MSYS2-packages https://github.com/msys2/MSYS2-packages/issues/38

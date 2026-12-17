@@ -150,9 +150,9 @@ precmd() {
   printf "\033]0;%s\007" "$title"
   if test -n "$tab_bg_r"
   then
-    echo -e "\033]6;1;bg;red;brightness;$tab_bg_r"
-    echo -e "\033]6;1;bg;green;brightness;$tab_bg_g"
-    echo -e "\033]6;1;bg;blue;brightness;$tab_bg_b"
+    printf "\033]6;1;bg;red;brightness;%s\a" "$tab_bg_r"
+    printf "\033]6;1;bg;green;brightness;%s\a" "$tab_bg_g"
+    printf "\033]6;1;bg;blue;brightness;%s\a" "$tab_bg_b"
   fi
 
   # case "$TERM" in

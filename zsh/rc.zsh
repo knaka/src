@@ -5,6 +5,9 @@
 
 # どうせ .zshrc くらいでしか zsh スクリプト書かないのに、独特の機能や記法が多くてしんどい。
 
+# 無名関数の中で source しないこと。読まれる側の `typeset`がローカル変数になってしまう
+# man:zshparam(1)#REPLY “REPLY: This parameter is reserved by convention to pass string values between shell scripts and shell builtins in situations where a function call or redirection are impossible or undesirable. ”
+
 # 配列は 1-index
 # (N-/) のような、glob の後ろの括弧は絞り込み条件
 # ${(t)foo} のような、${ の直後の括弧は展開の指定

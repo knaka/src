@@ -74,6 +74,7 @@ oci-switch-profile() {
 # $PATH 上のコマンドキャッシュの更新。zsh は、$PATH を更新するまではコマンド補完用テーブルを更新しない（逆に言えば、補完時には走査が入らないので良いとも言える）
 # shell - How does lookup in $PATH work under the hood? - Unix & Linux Stack Exchange https://unix.stackexchange.com/questions/332948/how-does-lookup-in-path-work-under-the-hood
 alias scanpath='PATH=$PATH'
+alias sourcerc='. ~/.zshrc; PATH=$PATH'
 
 # 元の tty 設定を、復元のために保持しておく
 original_tty="$(stty -g)"
