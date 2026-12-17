@@ -11,4 +11,5 @@ if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (toupper.*) ;
 then
   set -o nounset -o errexit
   toupper "$@"
+  printf '%s\n' "$REPLY"
 fi

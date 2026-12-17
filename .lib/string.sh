@@ -3,252 +3,159 @@
 # shellcheck shell=sh
 set -- __LIB_STRING_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
-. ./utils.sh
-cd "$3" || exit; shift 3 # /shpp:sources
-
 # ==========================================================================
 #region String functions not using subshell.
 
-# Each function below prints its result, or assigns it to the variable given with "-v var" as printf of Bash does, so that the caller does not need a command substitution, which forks a subshell. Positions are counted from 1, as in AWK.
-# A function with any logic consists of an inner function with a hash-suffixed name, which sets the result to result_db1c0eb and is free to use any local variables, and an outer function, which has no local variables other than hash-suffixed ones, so that they do not shadow the variable whose name is given by the caller.
+# Each function below returns its result in the global variable REPLY, so that the caller does not need a command substitution, which forks a subshell. Nothing is printed. Positions are counted from 1, as in AWK.
+# The functions are written in plain POSIX shell with `local`, and do not depend on other files, so that they can be copied one by one. Only strsplit needs another function, strgsub.
+# REPLY is overwritten by the next call of any of these functions, by `read` without a variable name and so on. Use it right after the call, or copy it to another variable.
 
-result_db1c0eb=
-
-toupper_51d18b8() {
-  # shellcheck disable=SC3059
-  is_bash_bin 4 && result_db1c0eb="${*^^}" && return
-  local result=
-  local s="$*"
-  local c
-  while test -n "$s"
-  do
-    c="${s%"${s#?}"}"
-    s="${s#?}"
-    case "$c" in
-      (a) result="${result}A";;
-      (b) result="${result}B";;
-      (c) result="${result}C";;
-      (d) result="${result}D";;
-      (e) result="${result}E";;
-      (f) result="${result}F";;
-      (g) result="${result}G";;
-      (h) result="${result}H";;
-      (i) result="${result}I";;
-      (j) result="${result}J";;
-      (k) result="${result}K";;
-      (l) result="${result}L";;
-      (m) result="${result}M";;
-      (n) result="${result}N";;
-      (o) result="${result}O";;
-      (p) result="${result}P";;
-      (q) result="${result}Q";;
-      (r) result="${result}R";;
-      (s) result="${result}S";;
-      (t) result="${result}T";;
-      (u) result="${result}U";;
-      (v) result="${result}V";;
-      (w) result="${result}W";;
-      (x) result="${result}X";;
-      (y) result="${result}Y";;
-      (z) result="${result}Z";;
-      (*) result="${result}$c";;
-    esac
-  done
-  result_db1c0eb="$result"
-}
-
-# Convert the lowercase letters of the arguments, joined with spaces, to uppercase. Without Bash 4 or later, only the ASCII letters are converted.
-# Usage: toupper [-v var] string...
+# Convert the lowercase letters of the arguments, joined with spaces, to uppercase. Only the ASCII letters are converted.
+# Usage: toupper string...
 toupper() {
-  local var_name_d73bbfe=
-  test "${1-}" = "-v" && var_name_d73bbfe="$2" && shift 2
-  toupper_51d18b8 "$@"
-  print_to "$var_name_d73bbfe" "$result_db1c0eb"
-}
-
-tolower_f07fef8() {
-  # shellcheck disable=SC3059
-  is_bash_bin 4 && result_db1c0eb="${*,,}" && return
-  local result=
+  # Rather than going through the string character by character, which takes time proportional to the square of its length, split it at each letter with IFS and join the fields with the converted letter, as "$*" joins them with the first character of IFS. This does not work on Zsh, which does not split an unquoted variable.
   local s="$*"
-  local c
-  while test -n "$s"
+  local pair from noglob=true
+  local IFS
+  # Keep the fields from being expanded as file names.
+  case "$-" in (*f*) ;; (*) noglob=false; set -f;; esac
+  for pair in aA bB cC dD eE fF gG hH iI jJ kK lL mM nN oO pP qQ rR sS tT uU vV wW xX yY zZ
   do
-    c="${s%"${s#?}"}"
-    s="${s#?}"
-    case "$c" in
-      (A) result="${result}a";;
-      (B) result="${result}b";;
-      (C) result="${result}c";;
-      (D) result="${result}d";;
-      (E) result="${result}e";;
-      (F) result="${result}f";;
-      (G) result="${result}g";;
-      (H) result="${result}h";;
-      (I) result="${result}i";;
-      (J) result="${result}j";;
-      (K) result="${result}k";;
-      (L) result="${result}l";;
-      (M) result="${result}m";;
-      (N) result="${result}n";;
-      (O) result="${result}o";;
-      (P) result="${result}p";;
-      (Q) result="${result}q";;
-      (R) result="${result}r";;
-      (S) result="${result}s";;
-      (T) result="${result}t";;
-      (U) result="${result}u";;
-      (V) result="${result}v";;
-      (W) result="${result}w";;
-      (X) result="${result}x";;
-      (Y) result="${result}y";;
-      (Z) result="${result}z";;
-      (*) result="${result}$c";;
-    esac
+    from="${pair%?}"
+    case "$s" in (*"$from"*) ;; (*) continue;; esac
+    IFS="$from"
+    # The trailing "." keeps the last field, which would be dropped if the string ended with the letter.
+    # shellcheck disable=SC2086
+    set -- $s.
+    IFS="${pair#?}"
+    s="$*"
+    s="${s%.}"
   done
-  result_db1c0eb="$result"
+  "$noglob" || set +f
+  REPLY="$s"
 }
 
-# Convert the uppercase letters of the arguments, joined with spaces, to lowercase. Without Bash 4 or later, only the ASCII letters are converted.
-# Usage: tolower [-v var] string...
+# Convert the uppercase letters of the arguments, joined with spaces, to lowercase. Only the ASCII letters are converted.
+# Usage: tolower string...
 tolower() {
-  local var_name_38a9271=
-  test "${1-}" = "-v" && var_name_38a9271="$2" && shift 2
-  tolower_f07fef8 "$@"
-  print_to "$var_name_38a9271" "$result_db1c0eb"
-}
-
-substr_6896cc4() {
-  local result=
-  local s="$1"
-  local start="$2"
-  local length="${3-${#s}}"
-  # shellcheck disable=SC3057
-  is_bash_bin && result_db1c0eb="${s:$((start-1)):$length}" && return
-  local end=$((start+length))
-  local c
-  local i=1
-  while test -n "$s"
+  # See toupper for how this works.
+  local s="$*"
+  local pair from noglob=true
+  local IFS
+  # Keep the fields from being expanded as file names.
+  case "$-" in (*f*) ;; (*) noglob=false; set -f;; esac
+  for pair in Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz
   do
-    c="${s%"${s#?}"}"
-    s="${s#?}"
-    if test "$i" -ge "$start" -a "$i" -lt "$end"
-    then
-      result="${result}$c"
-    fi
-    i=$((i+1))
+    from="${pair%?}"
+    case "$s" in (*"$from"*) ;; (*) continue;; esac
+    IFS="$from"
+    # The trailing "." keeps the last field, which would be dropped if the string ended with the letter.
+    # shellcheck disable=SC2086
+    set -- $s.
+    IFS="${pair#?}"
+    s="$*"
+    s="${s%.}"
   done
-  result_db1c0eb="$result"
+  "$noglob" || set +f
+  REPLY="$s"
 }
 
 # Extract the substring of the given length that starts at the given position. Without the length, the substring extends to the end of the string.
-# Usage: substr [-v var] string start [length]
+# Usage: substr string start [length]
 substr() {
-  local var_name_63e088f=
-  test "${1-}" = "-v" && var_name_63e088f="$2" && shift 2
-  substr_6896cc4 "$@"
-  print_to "$var_name_63e088f" "$result_db1c0eb"
-}
-
-strsub_4f61a36() {
   local s="$1"
-  local from="$2"
-  test -z "$from" && result_db1c0eb="$s" && return
-  local to="$3"
-  # Quote the search string so that it is matched literally, not as a pattern. Quote the replacement so that "&" is not replaced with the matched string on Bash 5.2 or later, where patsub_replacement is on by default. Bash before 4.3 does not remove the quotes from the replacement, so leave it unquoted there, where "&" has no special meaning anyway.
-  # shellcheck disable=SC3060
-  is_bash_bin 5 && result_db1c0eb="${s/"$from"/"$to"}" && return
-  # shellcheck disable=SC3060
-  is_bash_bin && result_db1c0eb="${s/"$from"/$to}" && return
-  local left="${s%%"$from"*}"
-  test "$left" = "$s" && result_db1c0eb="$s" && return
-  result_db1c0eb="$left$to${s#*"$from"}"
+  # Numbers of the characters to remove from the head and the tail.
+  local head=$(($2-1))
+  local tail=$((${#1}+1-$2-${3-${#1}}))
+  test "$head" -lt 0 && head=0
+  test "$tail" -lt 0 && tail=0
+  test $((head+tail)) -ge ${#1} && REPLY= && return
+  # Remove as many characters at a time as possible, as every removal copies the rest of the string. A much longer pattern would be slow to match in turn.
+  local q16="????????????????"
+  local q64="$q16$q16$q16$q16"
+  local pattern
+  for pattern in "$q64$q64$q64$q64" "$q16" "?"
+  do
+    while test "$head" -ge ${#pattern}
+    do
+      # shellcheck disable=SC2295 # Match it as a pattern.
+      s="${s#$pattern}"
+      head=$((head-${#pattern}))
+    done
+    while test "$tail" -ge ${#pattern}
+    do
+      # shellcheck disable=SC2295 # Match it as a pattern.
+      s="${s%$pattern}"
+      tail=$((tail-${#pattern}))
+    done
+  done
+  REPLY="$s"
 }
 
 # Replace the first occurrence of the search string with the replacement. The string is left unchanged if the search string is empty or not found.
-# Usage: strsub [-v var] string search replacement
+# Usage: strsub string search replacement
 strsub() {
-  local var_name_500b259=
-  test "${1-}" = "-v" && var_name_500b259="$2" && shift 2
-  strsub_4f61a36 "$@"
-  print_to "$var_name_500b259" "$result_db1c0eb"
+  local s="$1"
+  local from="$2"
+  test -z "$from" && REPLY="$s" && return
+  local to="$3"
+  # Quote the search string so that it is matched literally, not as a pattern.
+  local left="${s%%"$from"*}"
+  test "$left" = "$s" && REPLY="$s" && return
+  REPLY="$left$to${s#*"$from"}"
 }
 
-strgsub_93d9cfe() {
+# Replace every occurrence of the search string with the replacement. The string is left unchanged if the search string is empty or not found.
+# Usage: strgsub string search replacement
+strgsub() {
   local result=
   local s="$1"
   local from="$2"
-  test -z "$from" && result_db1c0eb="$s" && return
+  test -z "$from" && REPLY="$s" && return
   local to="$3"
-  # Quote the search string and the replacement for the same reason as in strsub_4f61a36.
-  # shellcheck disable=SC3060
-  is_bash_bin 5 && result_db1c0eb="${s//"$from"/"$to"}" && return
-  # shellcheck disable=SC3060
-  is_bash_bin && result_db1c0eb="${s//"$from"/$to}" && return
   while test -n "$s"
   do
+    # Quote the search string so that it is matched literally, not as a pattern.
     local left="${s%%"$from"*}"
     test "$left" = "$s" && result="$result$s" && break
     result="$result$left$to"
     s="${s#*"$from"}"
   done
-  result_db1c0eb="$result"
-}
-
-# Replace every occurrence of the search string with the replacement. The string is left unchanged if the search string is empty or not found.
-# Usage: strgsub [-v var] string search replacement
-strgsub() {
-  local var_name_d99288a=
-  test "${1-}" = "-v" && var_name_d99288a="$2" && shift 2
-  strgsub_93d9cfe "$@"
-  print_to "$var_name_d99288a" "$result_db1c0eb"
-}
-
-strpos_c5d592a() {
-  local s="$1"
-  local find="$2"
-  test -z "$find" && result_db1c0eb=0 && return
-  local left="${s%%"$find"*}"
-  test "$left" = "$s" && result_db1c0eb=0 && return
-  result_db1c0eb=$((${#left}+1))
+  REPLY="$result"
 }
 
 # Get the position of the first occurrence of the search string, or 0 if the search string is empty or not found.
-# Usage: strpos [-v var] string search
+# Usage: strpos string search
 strpos() {
-  local var_name_42f956e=
-  test "${1-}" = "-v" && var_name_42f956e="$2" && shift 2
-  strpos_c5d592a "$@"
-  print_to "$var_name_42f956e" "$result_db1c0eb"
+  local s="$1"
+  local find="$2"
+  test -z "$find" && REPLY=0 && return
+  local left="${s%%"$find"*}"
+  test "$left" = "$s" && REPLY=0 && return
+  REPLY=$((${#left}+1))
 }
 
 # Get the number of characters in the string.
-# Usage: strlen [-v var] string
+# Usage: strlen string
 strlen() {
-  local var_name_e584d71=
-  test "${1-}" = "-v" && var_name_e584d71="$2" && shift 2
-  print_to "$var_name_e584d71" "${#1}"
+  REPLY="${#1}"
 }
 
 # Replace every occurrence of the separator with the delimiter, a space by default, so that the fields can be split by setting IFS to the delimiter.
-# Usage: strsplit [-v var] [--delim=delimiter] string separator
+# Usage: strsplit [--delim=delimiter] string separator
 strsplit() {
-  local var_name_4a3f3b4=
-  local delim_aa102b9=" "
-  OPTIND=1; while getopts v:-: OPT
+  local delim=" "
+  OPTIND=1; while getopts _-: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
-      (v) var_name_4a3f3b4="$OPTARG";;
-      (delim|delimiter|result-delim|result-delimiter) delim_aa102b9="$OPTARG";;
+      (delim|delimiter|result-delim|result-delimiter) delim="$OPTARG";;
       (?) return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
   shift $((OPTIND-1))
-  strgsub_93d9cfe "$1" "$2" "$delim_aa102b9"
-  print_to "$var_name_4a3f3b4" "$result_db1c0eb"
+  strgsub "$1" "$2" "$delim"
 }
 
 # Test the functions above. Run when this file is executed directly.
@@ -257,29 +164,27 @@ test_lib_string_sh() {
   . ./assert.sh
   cd "$3" || exit; shift 3 # /shpp:sources
 
-  local result
-  toupper -v result "aBc"
-  assert_eq "$result" "ABC"
-  assert_eq "$(toupper "aBc")" "ABC"
-  tolower -v result "AbC"
-  assert_eq "$result" "abc"
-  substr -v result "123456789" 4 3
-  assert_eq "$result" "456"
-  strsub -v result "foo bar baz bar" "bar" "xyz"
-  assert_eq "$result" "foo xyz baz bar"
-  strgsub -v result "foo bar baz bar 123" "bar" "xyz"
-  assert_eq "$result" "foo xyz baz xyz 123"
+  toupper "aBc"
+  assert_eq "$REPLY" "ABC"
+  tolower "AbC"
+  assert_eq "$REPLY" "abc"
+  substr "123456789" 4 3
+  assert_eq "$REPLY" "456"
+  strsub "foo bar baz bar" "bar" "xyz"
+  assert_eq "$REPLY" "foo xyz baz bar"
+  strgsub "foo bar baz bar 123" "bar" "xyz"
+  assert_eq "$REPLY" "foo xyz baz xyz 123"
   # The search string and the replacement are taken literally.
-  strsub -v result "a*b?c a*b?c" "*b?" "[&]"
-  assert_eq "$result" "a[&]c a*b?c"
-  strgsub -v result "a*b?c a*b?c" "*b?" "[&]"
-  assert_eq "$result" "a[&]c a[&]c"
-  strpos -v result "peanut" "an"
-  assert_eq "$result" 3
-  strlen -v result "apple"
-  assert_eq "$result" 5
-  strsplit -v result "cul-de-sac" "-"
-  assert_eq "$result" "cul de sac"
+  strsub "a*b?c a*b?c" "*b?" "[&]"
+  assert_eq "$REPLY" "a[&]c a*b?c"
+  strgsub "a*b?c a*b?c" "*b?" "[&]"
+  assert_eq "$REPLY" "a[&]c a[&]c"
+  strpos "peanut" "an"
+  assert_eq "$REPLY" 3
+  strlen "apple"
+  assert_eq "$REPLY" 5
+  strsplit "cul-de-sac" "-"
+  assert_eq "$REPLY" "cul de sac"
 
   echo OK. >&2
 }
