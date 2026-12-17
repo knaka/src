@@ -2,7 +2,7 @@
 set -- __MISE_TASKS_BOOTSTRAP_GENERATE_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 #MISE description = "Generate Mise bootstrap scripts."
-#MISE alias = "bootstrap:gen"
+#MISE alias = "bootstrap:generate"
 
 #EMBED: ./.assets/_mise
 cat_sh_e52f026() { cat <<'EOF'
@@ -124,7 +124,7 @@ generate() {
   cd "$OLDPWD" || exit 1
 }
 
-if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (generate.*) ;; (*) false;; esac # shpp:main_guard
+if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (gen.*) ;; (*) false;; esac # shpp:main_guard
 then
   set -o nounset -o errexit
   generate "$@"

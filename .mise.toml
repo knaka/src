@@ -61,7 +61,7 @@ PSV_EMBED_SCRIPT_TARGETS = """\
   """
 
 PSV_EMBED_HEREDOC_TARGETS = """\
-  {{ config_root }}/.mise/tasks/bootstrap/generate.sh|\
+  {{ config_root }}/.mise/tasks/bootstrap/gen.sh|\
   {{ config_root }}/.lib/shpp.sh|\
   """
 
