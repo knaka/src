@@ -26,8 +26,8 @@ export VISUAL="edw"
 export EDITOR="$VISUAL"
 export GIT_EDITOR="$VISUAL"
 export SVN_EDITOR="$VISUAL"
-export FCEDIT="$VISUAL"
 export SUDO_EDITOR="$VISUAL"
+export FCEDIT="$VISUAL"
 
 # ==========================================================================
 #region グローバル変数
