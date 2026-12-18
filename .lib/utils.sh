@@ -24,6 +24,9 @@ test -z "$TASK_PROJECT_DIR" && unset TASK_PROJECT_DIR
 # Verbosity.
 : "${VERBOSE-}"
 
+# Parameter that holds a temporary value or a function's return value, as Ksh, Bash and especially Zsh do with read(1) and other builtins.
+: "${REPLY:=}"
+
 #endregion
 
 # ==========================================================================
