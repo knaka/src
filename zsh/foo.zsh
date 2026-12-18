@@ -7,7 +7,9 @@
 #   ${...:A}: 絶対パスにし、シンボリックリンクも解決する。別の書き方のパスで source されても同じキーになる
 #   ${_sourced[...]-}: キーがなければ空文字列にする。nounset でエラーにしないため
 # — man:zshexpn(1)#Parameter_Expansion_Flags, man:zshmisc(1)#SIMPLE_PROMPT_ESCAPES
-typeset -gA _sourced; [[ -n ${_sourced[${${(%):-%x}:A}]-} ]] && return; _sourced[${${(%):-%x}:A}]=1
+# typeset -gA _sourced; [[ -n ${_sourced[${${(%):-%x}:A}]-} ]] && return; _sourced[${${(%):-%x}:A}]=1
+# typeset -gA _s; () { "${_s[$1]:=false}" || ! ${_s[$1]} = true; } "${${(%):-%x}:A}" && return;
+() { eval "\${$1-false} || ! $1=true"; } _4f32d6d && return
 
 # typeset -gA _sourced; (( _sourced[_BIN_ED_SH]++ )) && return
 
