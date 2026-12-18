@@ -19,6 +19,7 @@ exit_handler_6cff844() {
 
 test_exit_behavior() {
   skip_if is_bbwin
+  skip_if is_zsh
 
   temp_path_a4f366e="$(mktemp)"
   local signal
@@ -46,8 +47,8 @@ test_exit_behavior() {
     echo "RC: $rc" >&2
     local sig_rc=
     eval sig_rc=\$RC_SIG$signal
-    assert_eq -m"SIG$signal" "$rc" "$sig_rc"
-    assert_eq "$(cat "$temp_path_a4f366e")" true
+    assert_eq -m"3d52403 SIG$signal" "$rc" "$sig_rc"
+    assert_eq -m "5c2fa48" "$(cat "$temp_path_a4f366e")" true
   done
   rm -f "$temp_path_a4f366e"
 }

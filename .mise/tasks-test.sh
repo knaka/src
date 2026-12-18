@@ -164,6 +164,11 @@ task_dash__test() {
   run_tests --sh=dash "$@"
 }
 
+# [tests...] Run tests with Zsh in sh emulation. Experimental: Zsh's sh emulation differs from POSIX sh, so some tests fail or are skipped.
+task_zsh__test() {
+  run_tests --sh="zsh --emulate sh" "$@"
+}
+
 # [tests...] Run tests with Bash5.
 task_bash5__test() {
   for path in \

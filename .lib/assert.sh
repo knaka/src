@@ -8,10 +8,12 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 cd "$3" || exit; shift 3 # /shpp:sources
 
 # Assertion functions
+#
+# Each function stops parsing options at an argument that starts with `+`, because Zsh's getopts, unlike POSIX getopts, also parses such an argument (e.g. "+0000") as options.
 
 assert_eq() {
   local message="${3:-}"
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -32,7 +34,7 @@ assert_eq() {
 
 assert_neq() {
   local message="${3:-}"
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -52,7 +54,7 @@ assert_neq() {
 
 assert() {
   local message=
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -70,7 +72,7 @@ assert() {
 
 assert_true() {
   local message=
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -92,7 +94,7 @@ assert_success() {
 
 assert_failure() {
   local message=
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -115,7 +117,7 @@ assert_false() {
 # assert_match <expected> <actual>
 assert_match() {
   local message="${3:-}"
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
@@ -134,7 +136,7 @@ assert_match() {
 # Unconditionally fail, e.g. for code paths that should never be reached.
 assert_fail() {
   local message=
-  OPTIND=1; while getopts _-:m: OPT
+  OPTIND=1; while eval "case \"\${$OPTIND-}\" in (+*) false;; esac" && getopts _-:m: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in

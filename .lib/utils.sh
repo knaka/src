@@ -112,6 +112,10 @@ is_bash_native() {
   is_bash_bin "$@" && [[ ":$SHELLOPTS:" != *:posix:* ]]
 }
 
+is_zsh() {
+  test "${ZSH_VERSION+set}"
+}
+
 is_brush() {
   test "${BRUSH_VERSION+set}"
 }
@@ -483,6 +487,28 @@ print_call_stack() {
       # shellcheck disable=SC3006,SC3018
       ((++i))
     done
+  elif is_zsh
+  then
+    # The arrays below come from this module, which sh emulation does not autoload.
+    zmodload zsh/parameter
+    # `${array[@]:offset:1}` counts from 0 whether or not KSH_ARRAYS is set. Native Zsh adds a frame for this eval while sh emulation does not, so skip it when present.
+    # shellcheck disable=SC2016
+    # shellcheck disable=SC2124
+    # shellcheck disable=SC2154
+    {
+      local i=0
+      test "${funcstack[@]:0:1}" = "(eval)" && i=1
+      local n="${#funcfiletrace[@]}"
+      local site sub file
+      while test "$i" -lt "$n"
+      do
+        site="${funcfiletrace[@]:$i:1}"
+        sub="${funcstack[@]:$((i + 1)):1}"
+        file="${site%:*}"
+        printf "  at %s (%s:%s)\n" "${sub:-main}" "$(realpath -q "$file" || echo "$file")" "${site##*:}" >&2
+        i=$((i + 1))
+      done
+    }
   else
     echo "  at $0" >&2
   fi

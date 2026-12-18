@@ -32,6 +32,22 @@ set -o nounset -o errexit
 task_dash__test "$@"
 '''
 
+[tasks."zsh:test"]
+description='''[tests...] Run tests with Zsh in sh emulation. Experimental: Zsh's sh emulation differs from POSIX sh, so some tests fail or are skipped.'''
+run='''
+#!/usr/bin/env sh
+# .mise/tasks-test.sh:task_zsh__test
+set -- "$PWD" "$@"
+cd "$MISE_PROJECT_ROOT"/".mise" || exit 1
+set -- _SCRDIR "$PWD" "$@"
+. ./"tasks-test.sh"
+shift 2
+cd "$1" || exit 1
+shift
+set -o nounset -o errexit
+task_zsh__test "$@"
+'''
+
 [tasks."bash5:test"]
 description='''[tests...] Run tests with Bash5.'''
 run='''
