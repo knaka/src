@@ -1,7 +1,5 @@
 #!/usr/bin/env sh
-# vim: set filetype=sh tabstop=2 shiftwidth=2 expandtab :
-# shellcheck shell=sh
-# shellcheck disable=SC2034 # ShellCheck: SC2034 – foo appears unused. Verify it or export it. https://www.shellcheck.net/wiki/SC2034
+# shellcheck disable=SC2034 # "foo appears unused. Verify it or export it."
 set -- __LIB_UTILS_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
 # ==========================================================================
@@ -65,16 +63,17 @@ is_mise() {
 }
 
 is_linux() {
-  local line
+  test -f /proc/sys/kernel/ostype
+  # local line
   # Some Linux environments in Docker containers lack /sys/kernel, so this check is not used.
   # test -d /proc -a -d /sys/kernel
   # MSYS2 (Cygwin) also has /proc, but its /proc/version starts with "MSYS_NT-" or "CYGWIN_NT-", not "Linux version".
-  read -r line 2>/dev/null </proc/version || return 1
-  case "$line" in
-    ("Linux version "*) ;;
-    (*) return 1;;
-  esac
-  return 0
+  # read -r line 2>/dev/null </proc/version || return 1
+  # case "$line" in
+  #   ("Linux version "*) ;;
+  #   (*) return 1;;
+  # esac
+  # return 0
   # Strict check
   # test -r /proc/sys/kernel/ostype \
   #   && read -r REPLY </proc/sys/kernel/ostype \
