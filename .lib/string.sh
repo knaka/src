@@ -1,14 +1,14 @@
 #!/usr/bin/env sh
-# vim: set filetype=sh tabstop=2 shiftwidth=2 expandtab :
-# shellcheck shell=sh
 set -- __LIB_STRING_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return # shpp:source_guard
 
-# ==========================================================================
-#region String functions not using subshell.
-
-# Each function below returns its result in the global variable REPLY, so that the caller does not need a command substitution, which forks a subshell. Nothing is printed. Positions are counted from 1, as in AWK.
+# Each function below returns its result in the global variable REPLY, so that the caller does not need a command substitution, which forks a subshell. Nothing is printed. Positions are counted from 1, as in AWK. strpos and patpos also return RSTART and RLENGTH, as AWK's match() sets them.
 # The functions are written in plain POSIX shell with `local`, and do not depend on other files, so that they can be copied one by one. Only strsplit needs another function, strgsub.
 # REPLY is overwritten by the next call of any of these functions, by `read` without a variable name and so on. Use it right after the call, or copy it to another variable.
+
+# The position of the match found by strpos or patpos, the same as REPLY, or 0 if nothing is found. Named after the variable that AWK's match() sets, so that the result reads the same as in AWK.
+: "${RSTART:=0}"
+# The length of the match found by strpos or patpos, or -1 if nothing is found. Passing RSTART and RLENGTH to substr extracts the match.
+: "${RLENGTH:=-1}"
 
 # Convert the lowercase letters of the arguments, joined with spaces, to uppercase. Only the ASCII letters are converted.
 # Usage: toupper string...
@@ -124,15 +124,89 @@ strgsub() {
   REPLY="$result"
 }
 
-# Get the position of the first occurrence of the search string, or 0 if the search string is empty or not found.
+# Replace the first match of the pattern with the replacement. The pattern is the one of `case`, with `*`, `?` and `[...]`; of the matches that start leftmost, the longest is replaced, as Bash's ${var/pattern/replacement} does. The replacement is taken literally. The string is left unchanged if the pattern is empty or does not match.
+# Usage: patsub string pattern replacement
+patsub() {
+  local s="$1"
+  local pat="$2"
+  test -z "$pat" && REPLY="$s" && return
+  local to="$3"
+  case "$s" in (*$pat*) ;; (*) REPLY="$s"; return;; esac
+  # Removing the longest suffix that starts with a match leaves the part before the leftmost match.
+  # shellcheck disable=SC2295 # Match it as a pattern.
+  local left="${s%%$pat*}"
+  s="${s#"$left"}"
+  # Removing the longest prefix that matches leaves the part after the longest match.
+  # shellcheck disable=SC2295 # Match it as a pattern.
+  REPLY="$left$to${s##$pat}"
+}
+
+# Replace every match of the pattern with the replacement. See patsub for which matches are replaced. The string is left unchanged if the pattern is empty or does not match.
+# Usage: patgsub string pattern replacement
+patgsub() {
+  local result=
+  local s="$1"
+  local pat="$2"
+  test -z "$pat" && REPLY="$s" && return
+  local to="$3"
+  local left rest
+  while test -n "$s"
+  do
+    # shellcheck disable=SC2254 # Match it as a pattern.
+    case "$s" in (*$pat*) ;; (*) break;; esac
+    # See patsub for how the match is found.
+    # shellcheck disable=SC2295 # Match it as a pattern.
+    left="${s%%$pat*}"
+    s="${s#"$left"}"
+    # shellcheck disable=SC2295 # Match it as a pattern.
+    rest="${s##$pat}"
+    result="$result$left$to"
+    if test "$rest" = "$s"
+    then
+      # The match is empty. Move past one character so that the loop ends.
+      rest="${s#?}"
+      result="$result${s%"$rest"}"
+    fi
+    s="$rest"
+  done
+  REPLY="$result$s"
+}
+
+# Get the position of the first occurrence of the search string, or 0 if the search string is empty or not found. The position is returned in REPLY and RSTART, and the length of the search string in RLENGTH, which is -1 if nothing is found.
 # Usage: strpos string search
 strpos() {
   local s="$1"
   local find="$2"
-  test -z "$find" && REPLY=0 && return
+  REPLY=0
+  RSTART=0
+  RLENGTH=-1
+  test -z "$find" && return
   local left="${s%%"$find"*}"
-  test "$left" = "$s" && REPLY=0 && return
+  test "$left" = "$s" && return
   REPLY=$((${#left}+1))
+  RSTART="$REPLY"
+  RLENGTH="${#find}"
+}
+
+# Get the position and the length of the first match of the pattern, as AWK's match() does. See patsub for which match is taken. The position is returned in REPLY and RSTART, and the length in RLENGTH. If the pattern is empty or does not match, REPLY and RSTART are 0, RLENGTH is -1 and the exit status is 1.
+# Usage: patpos string pattern
+patpos() {
+  local s="$1"
+  local pat="$2"
+  REPLY=0
+  RSTART=0
+  RLENGTH=-1
+  test -z "$pat" && return 1
+  # shellcheck disable=SC2254 # Match it as a pattern.
+  case "$s" in (*$pat*) ;; (*) return 1;; esac
+  # shellcheck disable=SC2295 # Match it as a pattern.
+  local left="${s%%$pat*}"
+  local rest="${s#"$left"}"
+  # shellcheck disable=SC2295 # Match it as a pattern.
+  rest="${rest##$pat}"
+  REPLY=$((${#left}+1))
+  RSTART="$REPLY"
+  RLENGTH=$((${#s}-${#left}-${#rest}))
 }
 
 # Get the number of characters in the string.
@@ -179,8 +253,34 @@ test_lib_string_sh() {
   assert_eq "$REPLY" "a[&]c a*b?c"
   strgsub "a*b?c a*b?c" "*b?" "[&]"
   assert_eq "$REPLY" "a[&]c a[&]c"
+  # The search string is matched as a pattern, and the longest of the leftmost matches is replaced. The replacement is taken literally.
+  patsub "a*b?c a*b?c" "*b?" "[&]"
+  assert_eq "$REPLY" "[&]c"
+  patsub "a1b a2b" "a?b" "[&]"
+  assert_eq "$REPLY" "[&] a2b"
+  patgsub "a1b a2b" "a?b" "[&]"
+  assert_eq "$REPLY" "[&] [&]"
+  patgsub "a1b a2b" "[0-9]" "#"
+  assert_eq "$REPLY" "a#b a#b"
   strpos "peanut" "an"
   assert_eq "$REPLY" 3
+  assert_eq "$RSTART" 3
+  assert_eq "$RLENGTH" 2
+  strpos "peanut" "x"
+  assert_eq "$REPLY" 0
+  assert_eq "$RSTART" 0
+  assert_eq -- "$RLENGTH" -1
+  # The position and the length of the longest of the leftmost matches.
+  patpos "abc123def456" "[0-9]*[0-9]"
+  assert_eq "$REPLY" 4
+  assert_eq "$RSTART" 4
+  assert_eq "$RLENGTH" 9
+  substr "abc123def456" "$RSTART" "$RLENGTH"
+  assert_eq "$REPLY" "123def456"
+  assert_false patpos "abc" "[0-9]"
+  assert_eq "$RSTART" 0
+  # "--" keeps "-1" from being taken as an option.
+  assert_eq -- "$RLENGTH" -1
   strlen "apple"
   assert_eq "$REPLY" 5
   strsplit "cul-de-sac" "-"
@@ -188,8 +288,6 @@ test_lib_string_sh() {
 
   echo OK. >&2
 }
-
-#endregion 
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (string.*) ;; (*) false;; esac # shpp:main_guard
 then
