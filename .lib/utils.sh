@@ -195,27 +195,50 @@ fi
 readonly MSG_MUT_VAR_UNDECLARED="must be declared by the caller with a value, even an empty one"
 readonly MSG_MUT_VAR_EMPTY="must be set to a non-empty value by the caller"
 
-# Save in the caller's $glob_state the state of the shell expanding the glob patterns in unquoted words into file names, and stop it from doing so. Restore the state with glob_state_restore. What $glob_state holds is up to these functions.
-# Usage: local glob_state=; mut_glob_state_disable; ...; glob_state_restore
-mut_glob_state_disable() {
-  : "${glob_state?$MSG_MUT_VAR_UNDECLARED}"
+# Functions that set or unset a shell option (shell attribute) and add the command to change it back to the caller's $shellattrs, only when they change it. They are named after the options of `set -o`. shellattrs_restore runs the commands to restore all of them at once. What $shellattrs holds is up to these functions.
+# Usage: local shellattrs=; mut_shellattrs_set_noglob; mut_shellattrs_unset_errexit; ...; shellattrs_restore
+
+# Set the option of the given flag letter of `set`.
+# Usage: mut_shellattrs_set_flag_3c3d4c7 <letter>
+mut_shellattrs_set_flag_3c3d4c7() {
+  : "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
   case "$-" in
-    (*f*) glob_state=disabled;;
-    (*) glob_state=enabled; set -f;;
+    (*"$1"*) ;;
+    (*) set -"$1"; shellattrs="${shellattrs}set +$1;";;
   esac
 }
 
-# Restore the state of glob expansion saved in the caller's $glob_state by mut_glob_state_disable. It can be called more than once.
-# Usage: glob_state_restore
-glob_state_restore() {
-  if test "${glob_state:?$MSG_MUT_VAR_EMPTY}" = enabled
-  then
-    set +f
-  fi
+# Unset the option of the given flag letter of `set`.
+# Usage: mut_shellattrs_unset_flag_9110333 <letter>
+mut_shellattrs_unset_flag_9110333() {
+  : "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
+  case "$-" in
+    (*"$1"*) set +"$1"; shellattrs="${shellattrs}set -$1;";;
+  esac
 }
 
-foo_404b37f() {
-  :
+# Set noglob (-f), which stops the shell from expanding the glob patterns in unquoted words into file names.
+# Usage: mut_shellattrs_set_noglob
+mut_shellattrs_set_noglob() {
+  mut_shellattrs_set_flag_3c3d4c7 f
+}
+
+# Set monitor (-m), which enables job control and runs each background job in a process group of its own.
+# Usage: mut_shellattrs_set_monitor
+mut_shellattrs_set_monitor() {
+  mut_shellattrs_set_flag_3c3d4c7 m
+}
+
+# Unset errexit (-e), so that a failing command does not make the shell exit.
+# Usage: mut_shellattrs_unset_errexit
+mut_shellattrs_unset_errexit() {
+  mut_shellattrs_unset_flag_9110333 e
+}
+
+# Restore the shell options that the mut_shellattrs_set_* and mut_shellattrs_unset_* functions have changed. It can be called more than once.
+# Usage: shellattrs_restore
+shellattrs_restore() {
+  eval "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
 }
 
 # The EXIT handler runs when the script runs to the end, or when the `exit`

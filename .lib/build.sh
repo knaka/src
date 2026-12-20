@@ -236,21 +236,21 @@ incbuild() {
       IFS="$CH_US"; set -- $usv_handler; unset IFS
       IFS="$CH_LF"; "$@" $(cat "$modified_file_list"); unset IFS
       sleep 1
-      # shellcheck disable=SC2034 # glob_state_restore reads it.
-      local glob_state=
-      mut_glob_state_disable
+      # shellcheck disable=SC2034 # shellattrs_restore reads it.
+      local shellattrs=
+      mut_shellattrs_set_noglob
       IFS="$CH_US"; set -- $usv_sources; unset IFS
-      glob_state_restore
+      shellattrs_restore
       wait_for_change "$@" >"$modified_file_list"
     done
     echo "Must be unreachable (a7a6f8e)." >&2
     return 1
   else
-    # shellcheck disable=SC2034 # glob_state_restore reads it.
-    local glob_state=
-    mut_glob_state_disable
+    # shellcheck disable=SC2034 # shellattrs_restore reads it.
+    local shellattrs=
+    mut_shellattrs_set_noglob
     IFS="$CH_US"; set -- $usv_sources; unset IFS
-    glob_state_restore
+    shellattrs_restore
     # IFS=; set -- $@; unset IFS # Normal glob
     IFS="$CH_LF"; set -- $(extglob "$@"); unset IFS
     if "$force" || updated "$@" --after "$target"
