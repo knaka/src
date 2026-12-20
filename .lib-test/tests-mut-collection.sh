@@ -86,4 +86,19 @@ test_mut_map() {
   assert_eq -m db9fc28 "$map" "key#value with spaces#bar#BAR#"
   assert_eq -m 90d74d3 "value with spaces" "$(map_value_get -s "#" key)"
   assert_eq -m 30f1e07 "key#bar#" "$(map_keys_get -s "#")"
+  # A map given as the argument is used instead of $map.
+  local other="x${CH_US}X${CH_US}y${CH_US}Y${CH_US}"
+  mut_map_value_get "$other" y
+  assert_eq -m 7c3b9e1 "$map_value" Y
+  reply_map_value "$other" x
+  assert_eq -m a5d2f08 "$REPLY" X
+  assert_false reply_map_value "$other" key
+  mut_map_keys_get "$other"
+  assert_eq -m 1e6f4c9 "$map_keys" "x${CH_US}y${CH_US}"
+  reply_map_keys "$other"
+  assert_eq -m d9a7b32 "$REPLY" "x${CH_US}y${CH_US}"
+  # An empty argument is an empty map.
+  assert_false mut_map_value_get "" key
+  reply_map_keys ""
+  assert_eq -m 4f8e1a6 "$REPLY" ""
 }

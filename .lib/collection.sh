@@ -196,8 +196,8 @@ mut_map_put() {
   map="$new$key$sep$value$sep"
 }
 
-# Set the caller's $map_value to the value for the key in the caller's $map. Fail if the key is not found.
-# Usage: mut_map_value_get [-s separator] key
+# Set the caller's $map_value to the value for the key in the map, or in the caller's $map if the map is not given, which is told by the number of the arguments. Fail if the key is not found.
+# Usage: mut_map_value_get [-s separator] [map] key
 mut_map_value_get() {
   : "${map_value?$MSG_MUT_VAR_UNDECLARED}"
   local sep="$CH_US" OPT
@@ -211,13 +211,16 @@ mut_map_value_get() {
     esac
   done
   shift $((OPTIND-1))
-  local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
+  : "${1?$MSG_MAP_KEY_NOT_GIVEN}"
+  test $# -gt 1 || set -- "${map?$MSG_MUT_VAR_UNDECLARED}" "$1"
+  local m="$1"
+  local key="$2"
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_prepare_for_loop_on "${map?$MSG_MUT_VAR_UNDECLARED}"
+  mut_shellstate_prepare_for_loop_on "$m"
   local item k=""
   local is_key=true found=false
-  for item in $map
+  for item in $m
   do
     if "$is_key"
     then
@@ -237,16 +240,16 @@ mut_map_value_get() {
   "$found"
 }
 
-# Output the value for the key in the caller's $map. Fail if the key is not found.
-# Usage: map_value_get [-s separator] key
+# Output the value for the key in the map, or in the caller's $map if the map is not given. Fail if the key is not found.
+# Usage: map_value_get [-s separator] [map] key
 map_value_get() {
   local map_value=
   mut_map_value_get "$@" || return
   printf '%s\n' "$map_value"
 }
 
-# Get the value for the key in the caller's $map. Fail if the key is not found.
-# Usage: reply_map_value [-s separator] key
+# Get the value for the key in the map, or in the caller's $map if the map is not given. Fail if the key is not found.
+# Usage: reply_map_value [-s separator] [map] key
 reply_map_value() {
   REPLY=
   local map_value=
@@ -254,8 +257,8 @@ reply_map_value() {
   REPLY="$map_value"
 }
 
-# Set the caller's $map_keys to the keys of the caller's $map, as a vector separated by the same separator.
-# Usage: mut_map_keys_get [-s separator]
+# Set the caller's $map_keys to the keys of the map, or of the caller's $map if the map is not given, which is told by the number of the arguments, as a vector separated by the same separator.
+# Usage: mut_map_keys_get [-s separator] [map]
 mut_map_keys_get() {
   : "${map_keys?$MSG_MUT_VAR_UNDECLARED}"
   local sep="$CH_US" OPT
@@ -269,13 +272,15 @@ mut_map_keys_get() {
     esac
   done
   shift $((OPTIND-1))
+  test $# -gt 0 || set -- "${map?$MSG_MUT_VAR_UNDECLARED}"
+  local m="$1"
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_prepare_for_loop_on "${map?$MSG_MUT_VAR_UNDECLARED}"
+  mut_shellstate_prepare_for_loop_on "$m"
   local item k=""
   local is_key=true
   map_keys=
-  for item in $map
+  for item in $m
   do
     if "$is_key"
     then
@@ -289,16 +294,16 @@ mut_map_keys_get() {
   shellstate_restore
 }
 
-# Output the keys of the caller's $map, as a vector separated by the same separator.
-# Usage: map_keys_get [-s separator]
+# Output the keys of the map, or of the caller's $map if the map is not given, as a vector separated by the same separator.
+# Usage: map_keys_get [-s separator] [map]
 map_keys_get() {
   local map_keys=
   mut_map_keys_get "$@" || return
   printf '%s\n' "$map_keys"
 }
 
-# Get the keys of the caller's $map, as a vector separated by the same separator.
-# Usage: reply_map_keys [-s separator]
+# Get the keys of the map, or of the caller's $map if the map is not given, as a vector separated by the same separator.
+# Usage: reply_map_keys [-s separator] [map]
 reply_map_keys() {
   REPLY=
   local map_keys=
