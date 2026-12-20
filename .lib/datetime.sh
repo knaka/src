@@ -60,33 +60,21 @@ mut_datetime_iso_now() {
   mut_datetime_iso_normalize_timezone
 }
 
-datetime_iso_now_print_c466a97() {
-  if is_bbwin
-  then
-    # -I[SPEC]: Output ISO-8601 date / SPEC=date (default), hours, minutes, seconds or ns
-    date -Iseconds
-  elif is_macos
-  then
-    # -j: Do not try to set the dates
-    date -j +"$iso_datetime_format_590c473"
-  else
-    date +"$iso_datetime_format_590c473"
-  fi \
-  | normalize_timezone_590c473
-}
-
-datetime_iso_now_64440b6() {
-  result_b20e134="$(datetime_iso_now_print_c466a97 "$@")"
-}
-
 # Output current date and time in ISO-8601 format.
 # Usage: datetime_iso_now [-v var]
 # Example: datetime_iso_now  # => 2024-01-01T12:00:00+09:00
 datetime_iso_now() {
   local var_name_6b8cd62=
   test "${1-}" = "-v" && var_name_6b8cd62="$2" && shift 2
-  datetime_iso_now_64440b6 "$@" || return $?
-  print_to "$var_name_6b8cd62" "$result_b20e134"
+  if test "$var_name_6b8cd62" = datetime_iso
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    mut_datetime_iso_now
+    return
+  fi
+  local datetime_iso=
+  mut_datetime_iso_now || return
+  print_to "$var_name_6b8cd62" "$datetime_iso"
 }
 
 iso_to_epoch_print_1d6235e() {
