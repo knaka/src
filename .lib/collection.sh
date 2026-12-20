@@ -10,6 +10,7 @@ cd "$3" || exit; shift 3 # /shpp:sources
 # Messages for "${1?...}" in a function that takes a key or a value of a map as its argument. The shell prints them after "1:" or "2:", and exits.
 readonly MSG_MAP_KEY_NOT_GIVEN="the key must be given"
 readonly MSG_MAP_VALUE_NOT_GIVEN="the value must be given"
+readonly MSG_VEC_INDEX_NOT_GIVEN="the index must be given"
 
 # ==========================================================================
 #region Vector.
@@ -33,21 +34,26 @@ mut_vec_add() {
   done
 }
 
-# Check if the caller's $vec is empty.
-# Usage: vec_is_empty
+# The functions below that take a vector as an optional argument read the caller's $vec if it is not given, which they tell by the number of the arguments. An empty argument is an empty vector.
+
+# Check if the vector is empty.
+# Usage: vec_is_empty [vector]
 vec_is_empty() {
-  test -z "${vec?$MSG_MUT_VAR_UNDECLARED}"
+  test $# -gt 0 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}"
+  test -z "$1"
 }
 
 # Get the separator of the vector, which is its last character, as every item is followed by it. It is empty if the vector is empty. Setting IFS to it splits the vector into its items, also a map or its keys with a separator given with "-s".
-# Usage: reply_vec_separator vector
+# Usage: reply_vec_separator [vector]
 reply_vec_separator() {
+  test $# -gt 0 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}"
   REPLY="${1#"${1%?}"}"
 }
 
 # Get the first item of the vector, as car of Lisp does. Fail if the vector is empty. The separator is taken from the vector, as reply_vec_separator does.
-# Usage: reply_vec_head vector
+# Usage: reply_vec_head [vector]
 reply_vec_head() {
+  test $# -gt 0 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}"
   local sep="${1#"${1%?}"}"
   REPLY=
   test -n "$sep" || return 1
@@ -55,12 +61,44 @@ reply_vec_head() {
 }
 
 # Get the vector of the items after the first, as cdr of Lisp does. Fail if the vector is empty. The separator is taken from the vector, as reply_vec_separator does.
-# Usage: reply_vec_tail vector
+# Usage: reply_vec_tail [vector]
 reply_vec_tail() {
+  test $# -gt 0 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}"
   local sep="${1#"${1%?}"}"
   REPLY=
   test -n "$sep" || return 1
   REPLY="${1#*"$sep"}"
+}
+
+# Get the item of the vector at the index, which is counted from 1, as the positional parameters are. Fail if the index is not a positive integer or is out of the range. The separator is taken from the vector, as reply_vec_separator does. Each call goes through the items from the first, so use reply_vec_head and reply_vec_tail to go through all of them.
+# Usage: reply_vec_at [vector] index
+reply_vec_at() {
+  : "${1?$MSG_VEC_INDEX_NOT_GIVEN}"
+  test $# -gt 1 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}" "$1"
+  REPLY=
+  case "$2" in
+    (""|*[!0-9]*|0*) return 1;;
+  esac
+  local i="$2"
+  local rest="$1"
+  local sep="${1#"${1%?}"}"
+  test -n "$sep" || return 1
+  while test "$i" -gt 1
+  do
+    rest="${rest#*"$sep"}"
+    test -n "$rest" || return 1
+    i=$((i-1))
+  done
+  REPLY="${rest%%"$sep"*}"
+}
+
+# Prepare the shell for a for loop on the vector, which splits it into its items: set IFS to its separator and disable globbing, adding the commands to undo them to the caller's $shellstate. Restore them with shellstate_restore in the loop to run its body as the shell was, and after the loop.
+# Usage: mut_shellstate_prepare_for_loop_on [vector]
+mut_shellstate_prepare_for_loop_on() {
+  test $# -gt 0 || set -- "${vec?$MSG_MUT_VAR_UNDECLARED}"
+  mut_shellstate_set_noglob
+  reply_vec_separator "$1"
+  mut_shellstate_set_ifs "$REPLY"
 }
 
 # Sort the items of the caller's $vec.
@@ -135,11 +173,10 @@ mut_map_put() {
   shift $((OPTIND-1))
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
   local value="${2?$MSG_MAP_VALUE_NOT_GIVEN}"
-  # Split the map without expanding the glob patterns in it.
+  # Split the map without expanding the glob patterns in it. The separator is taken from the map.
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_set_noglob
-  local IFS="$sep"
+  mut_shellstate_prepare_for_loop_on "${map?$MSG_MUT_VAR_UNDECLARED}"
   local new=
   local item k=""
   local is_key=true
@@ -177,11 +214,10 @@ mut_map_value_get() {
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_set_noglob
-  local IFS="$sep"
+  mut_shellstate_prepare_for_loop_on "${map?$MSG_MUT_VAR_UNDECLARED}"
   local item k=""
   local is_key=true found=false
-  for item in ${map?$MSG_MUT_VAR_UNDECLARED}
+  for item in $map
   do
     if "$is_key"
     then
@@ -209,6 +245,15 @@ map_value_get() {
   printf '%s\n' "$map_value"
 }
 
+# Get the value for the key in the caller's $map. Fail if the key is not found.
+# Usage: reply_map_value [-s separator] key
+reply_map_value() {
+  REPLY=
+  local map_value=
+  mut_map_value_get "$@" || return
+  REPLY="$map_value"
+}
+
 # Set the caller's $map_keys to the keys of the caller's $map, as a vector separated by the same separator.
 # Usage: mut_map_keys_get [-s separator]
 mut_map_keys_get() {
@@ -226,12 +271,11 @@ mut_map_keys_get() {
   shift $((OPTIND-1))
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_set_noglob
-  local IFS="$sep"
+  mut_shellstate_prepare_for_loop_on "${map?$MSG_MUT_VAR_UNDECLARED}"
   local item k=""
   local is_key=true
   map_keys=
-  for item in ${map?$MSG_MUT_VAR_UNDECLARED}
+  for item in $map
   do
     if "$is_key"
     then
@@ -251,6 +295,15 @@ map_keys_get() {
   local map_keys=
   mut_map_keys_get "$@" || return
   printf '%s\n' "$map_keys"
+}
+
+# Get the keys of the caller's $map, as a vector separated by the same separator.
+# Usage: reply_map_keys [-s separator]
+reply_map_keys() {
+  REPLY=
+  local map_keys=
+  mut_map_keys_get "$@" || return
+  REPLY="$map_keys"
 }
 
 #endregion

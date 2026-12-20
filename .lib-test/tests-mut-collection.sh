@@ -28,6 +28,30 @@ test_mut_vec() {
   assert_eq -m b5c81f6 "$items" "<a><b><c>"
   assert_false reply_vec_head ""
   assert_false reply_vec_tail ""
+  # Without the argument, the functions read $vec. An empty argument is an empty vector, even if $vec is not empty.
+  reply_vec_head
+  assert_eq -m 9c2e4f1 "$REPLY" bar
+  reply_vec_tail
+  assert_eq -m 4b7d0a6 "$REPLY" "foo${CH_US}baz${CH_US}aaa${CH_LF}aaa${CH_US}"
+  reply_vec_separator
+  assert_eq -m e81c3d5 "$REPLY" "$CH_US"
+  assert_false vec_is_empty
+  vec_is_empty ""
+  assert_false vec_is_empty "a,"
+  # The index is counted from 1.
+  reply_vec_at 1
+  assert_eq -m 2f8a6c3 "$REPLY" bar
+  reply_vec_at 4
+  assert_eq -m 6d1e9b7 "$REPLY" "aaa${CH_LF}aaa"
+  assert_false reply_vec_at 5
+  assert_false reply_vec_at 0
+  assert_false reply_vec_at 01
+  assert_false reply_vec_at x
+  reply_vec_at "a,,c," 2
+  assert_eq -m c4a07e2 "$REPLY" ""
+  reply_vec_at "a,,c," 3
+  assert_eq -m 85b3f1d "$REPLY" c
+  assert_false reply_vec_at "" 1
   mut_vec_sort
   mut_vec_add "baz" "baz"
   assert_eq -m 0644d0e "$vec" "aaa${CH_LF}aaa${CH_US}bar${CH_US}baz${CH_US}foo${CH_US}baz${CH_US}baz${CH_US}"

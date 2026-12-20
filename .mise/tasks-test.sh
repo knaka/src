@@ -100,11 +100,8 @@ run_tests() {
   # Split $tests into the test names without expanding the glob patterns in it, and run each with IFS and globbing as they were.
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
-  mut_shellstate_set_noglob
-  reply_vec_separator "$tests"
-  mut_shellstate_set_ifs "$REPLY"
+  mut_shellstate_prepare_for_loop_on "$tests"
   local test
-  # shellcheck disable=SC2086 # Split it with IFS.
   for test in $tests
   do
     shellstate_restore
