@@ -97,16 +97,17 @@ run_tests() {
   init_temp_dir
   local log_file_path="$TEMP_DIR/296ef1c"
   local some_failed=false
-  # Split $vec into the tests without expanding the glob patterns in it, and run each with IFS and globbing as they were.
-  local glob_was_enabled=false
-  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
+  # Split $tests into the test names without expanding the glob patterns in it, and run each with IFS and globbing as they were.
+  # shellcheck disable=SC2034 # glob_state_restore reads it.
+  local glob_state=
+  mut_glob_state_disable
   local IFS="$CH_US"
   local test
   # shellcheck disable=SC2086 # Split it with IFS.
   for test in $tests
   do
     unset IFS
-    "$glob_was_enabled" && set +f
+    glob_state_restore
     local map_value=
     if ! mut_map_value_get "$test"
     then
@@ -163,7 +164,7 @@ run_tests() {
     fi
   done
   unset IFS
-  "$glob_was_enabled" && set +f
+  glob_state_restore
   "$some_failed" && return 1
   return 0
 }

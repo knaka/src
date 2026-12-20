@@ -195,6 +195,25 @@ fi
 readonly MSG_MUT_VAR_UNDECLARED="must be declared by the caller with a value, even an empty one"
 readonly MSG_MUT_VAR_EMPTY="must be set to a non-empty value by the caller"
 
+# Save in the caller's $glob_state the state of the shell expanding the glob patterns in unquoted words into file names, and stop it from doing so. Restore the state with glob_state_restore. What $glob_state holds is up to these functions.
+# Usage: local glob_state=; mut_glob_state_disable; ...; glob_state_restore
+mut_glob_state_disable() {
+  : "${glob_state?$MSG_MUT_VAR_UNDECLARED}"
+  case "$-" in
+    (*f*) glob_state=disabled;;
+    (*) glob_state=enabled; set -f;;
+  esac
+}
+
+# Restore the state of glob expansion saved in the caller's $glob_state by mut_glob_state_disable. It can be called more than once.
+# Usage: glob_state_restore
+glob_state_restore() {
+  if test "${glob_state:?$MSG_MUT_VAR_EMPTY}" = enabled
+  then
+    set +f
+  fi
+}
+
 foo_404b37f() {
   :
 }

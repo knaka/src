@@ -112,8 +112,9 @@ mut_map_put() {
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
   local value="${2?$MSG_MAP_VALUE_NOT_GIVEN}"
   # Split the map without expanding the glob patterns in it.
-  local glob_was_enabled=false
-  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
+  # shellcheck disable=SC2034 # glob_state_restore reads it.
+  local glob_state=
+  mut_glob_state_disable
   local IFS="$sep"
   local new=
   local item k=""
@@ -130,7 +131,7 @@ mut_map_put() {
       is_key=true
     fi
   done
-  "$glob_was_enabled" && set +f
+  glob_state_restore
   map="$new$key$sep$value$sep"
 }
 
@@ -150,8 +151,9 @@ mut_map_value_get() {
   done
   shift $((OPTIND-1))
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
-  local glob_was_enabled=false
-  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
+  # shellcheck disable=SC2034 # glob_state_restore reads it.
+  local glob_state=
+  mut_glob_state_disable
   local IFS="$sep"
   local item k=""
   local is_key=true found=false
@@ -171,7 +173,7 @@ mut_map_value_get() {
       is_key=true
     fi
   done
-  "$glob_was_enabled" && set +f
+  glob_state_restore
   "$found"
 }
 
@@ -198,8 +200,9 @@ mut_map_keys_get() {
     esac
   done
   shift $((OPTIND-1))
-  local glob_was_enabled=false
-  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
+  # shellcheck disable=SC2034 # glob_state_restore reads it.
+  local glob_state=
+  mut_glob_state_disable
   local IFS="$sep"
   local item k=""
   local is_key=true
@@ -215,7 +218,7 @@ mut_map_keys_get() {
       is_key=true
     fi
   done
-  "$glob_was_enabled" && set +f
+  glob_state_restore
 }
 
 # Output the keys of the caller's $map, as a vector separated by the same separator.
