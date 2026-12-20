@@ -208,10 +208,10 @@ touch_iso() {
   fi
   if is_macos
   then
-    # BSD touch(1) accepts no time zone other than "Z". Convert to UTC through the epoch, so that any form that iso_to_epoch accepts can be given.
-    local epoch
-    epoch="$(iso_to_epoch "$mtime")" || return $?
-    mtime="$(TZ=UTC0 date -j -r "$epoch" +"$DATETIME_ISO_FORMAT_UTC")"
+    # BSD touch(1) accepts no time zone other than "Z". Convert to UTC, so that any form that mut_datetime_epoch_from_iso accepts can be given.
+    local datetime_iso="$mtime"
+    mut_datetime_iso_to_utc || return
+    mtime="$datetime_iso"
   fi
   touch -d "$mtime" "$@"
 }
