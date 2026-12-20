@@ -7,21 +7,16 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 . ./utils.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
-result_a5cc99a=
+# Message for "${1:?...}" in a function that takes a path as its argument. The shell prints it after "1:", and exits.
+readonly MSG_PATH_NOT_GIVEN="the path must be given"
 
-abs2rel_f9277be() {
-  local target="$1"
-  shift
-  local source="$PWD"
-  if test "$#" -gt 0
-  then
-    source="$1"
-  fi
-  # if is_msys2
-  # then
-  #   realpath "$target" --relative-to "$source"
-  #   return $?
-  # fi
+# Set the caller's $path_rel to the path of the absolute target relative to the source, which defaults to the current directory. It runs no external command.
+# Usage: mut_path_rel_from_abs target [source]
+# Example: mut_path_rel_from_abs /usr/bin /usr/lib  # path_rel=../bin
+mut_path_rel_from_abs() {
+  : "${path_rel?$MSG_MUT_VAR_UNDECLARED}"
+  local target="${1:?$MSG_PATH_NOT_GIVEN}"
+  local source="${2:-$PWD}"
   local drive=
   if is_windows
   then
@@ -31,14 +26,11 @@ abs2rel_f9277be() {
         target="${target#*:}"
         ;;
     esac
-  fi
-  if is_windows
-  then
     local source_drive
     source_drive="${source%%:*}:"
     if test -n "$drive" && ! test "$source_drive" = "$drive"
     then
-      result_a5cc99a="$drive$target"
+      path_rel="$drive$target"
       return 0
     fi
     source="${source#*:}"
@@ -47,7 +39,7 @@ abs2rel_f9277be() {
   # Same path
   if test "$target" = "$source"
   then
-    result_a5cc99a="${drive}."
+    path_rel="${drive}."
     return 0
   fi
 
@@ -59,6 +51,7 @@ abs2rel_f9277be() {
 
   local common="$source"
   local back=
+  local parent
 
   # Find common ancestor
   while :
@@ -68,20 +61,27 @@ abs2rel_f9277be() {
     then
       break
     fi
-    # Check if target starts with common/ (or common is root)
+    # Root is always a prefix of any absolute path
     if test "$common" = "/"
     then
-      # Root is always a prefix of any absolute path
       break
     fi
+    # Check if target starts with common/
     case "$target" in
       ("$common"/*)
         break
         ;;
     esac
-    # Go up one directory
-    local parent
-    parent=$(dirname "$common")
+    # Go up one directory, as dirname(1) does: "/usr" goes up to "/", and a path without "/" has no parent.
+    case "$common" in
+      (*/*)
+        parent="${common%/*}"
+        test -z "$parent" && parent="/"
+        ;;
+      (*)
+        parent="$common"
+        ;;
+    esac
     if test "$parent" = "$common"
     then
       # Reached root
@@ -99,9 +99,9 @@ abs2rel_f9277be() {
     # Target is an ancestor of source
     if test -z "$back"
     then
-      result_a5cc99a="${drive}."
+      path_rel="${drive}."
     else
-      result_a5cc99a="${drive}${back%/}"
+      path_rel="${drive}${back%/}"
     fi
   else
     # Remove common prefix from target
@@ -112,15 +112,17 @@ abs2rel_f9277be() {
     else
       suffix="${target#"$common"/}"
     fi
-    result_a5cc99a="${drive}${back}${suffix}"
+    path_rel="${drive}${back}${suffix}"
   fi
 }
 
-# Convert the absolute path of the target to the path relative to the source, which defaults to the current directory, and print it, or assign it to the variable given with "-v var".
-# Usage: abs2rel [-v var] target [source]
+# Output the path of the absolute target relative to the source, which defaults to the current directory.
+# Usage: abs2rel target [source]
+# Example: abs2rel /usr/bin /usr/lib  # => ../bin
 abs2rel() {
-  local var_name_c8e3a25=
-  test "${1-}" = "-v" && var_name_c8e3a25="$2" && shift 2
-  abs2rel_f9277be "$@" || return $?
-  print_to "$var_name_c8e3a25" "$result_a5cc99a"
+  # Return a failure rather than exit, as "${1:?...}" of mut_path_rel_from_abs would.
+  test -n "${1-}" || return 1
+  local path_rel=
+  mut_path_rel_from_abs "$@" || return
+  printf '%s\n' "$path_rel"
 }

@@ -72,8 +72,9 @@ test_abs2rel() {
     assert_eq "../bin" "$relpath"
     relpath="$(abs2rel /usr/bin /usr/bin)"
     assert_eq -m "e057121" "." "$relpath"
-    abs2rel -v relpath / /usr/bin
-    assert_eq -m "6724104" "../.." "$relpath"
+    local path_rel=
+    mut_path_rel_from_abs / /usr/bin
+    assert_eq -m "6724104" "../.." "$path_rel"
   fi
 }
 
