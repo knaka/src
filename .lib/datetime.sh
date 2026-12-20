@@ -13,19 +13,12 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 . ./utils.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
-iso_datetime_format_590c473='%Y-%m-%dT%H:%M:%S%z'
-iso_datetime_format_utc_590c473='%Y-%m-%dT%H:%M:%SZ'
+readonly DATETIME_ISO_FORMAT='%Y-%m-%dT%H:%M:%S%z'
+readonly DATETIME_ISO_FORMAT_UTC='%Y-%m-%dT%H:%M:%SZ'
 
 result_b20e134=
 
-# Normalize the time zone at the end of each ISO datetime line, which date(1) writes as "+0900" or "+09:00", into "Z" for UTC or "+09:00" otherwise.
-normalize_timezone_590c473() {
-  sed -E \
-    -e 's/[+-]00:?00$/Z/' \
-    -e 's/([+-][0-9]{2})([0-9]{2})$/\1:\2/'
-}
-
-# Normalize the time zone at the end of the caller's $datetime_iso, as normalize_timezone_590c473 does for each line, but without an external command: "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
+# Normalize the time zone at the end of the caller's $datetime_iso, which date(1) writes as "+0900" or "+09:00": "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
 # Usage: mut_datetime_iso_normalize_timezone
 mut_datetime_iso_normalize_timezone() {
   # Fail if $datetime_iso is unset or empty, whether or not nounset is on.
@@ -53,11 +46,67 @@ mut_datetime_iso_now() {
   elif is_macos
   then
     # -j: Do not try to set the dates
-    datetime_iso="$(date -j +"$iso_datetime_format_590c473")"
+    datetime_iso="$(date -j +"$DATETIME_ISO_FORMAT")"
   else
-    datetime_iso="$(date +"$iso_datetime_format_590c473")"
+    datetime_iso="$(date +"$DATETIME_ISO_FORMAT")"
   fi
   mut_datetime_iso_normalize_timezone
+}
+
+# Set the caller's $datetime_iso to the ISO datetime of the UNIX epoch seconds, in the local time zone, or in UTC with TZ=UTC0.
+# Usage: mut_datetime_iso_from_epoch <epoch>
+# Example: mut_datetime_iso_from_epoch 1704078000  # datetime_iso=2024-01-01T12:00:00+09:00
+mut_datetime_iso_from_epoch() {
+  : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
+  local epoch="${1:?the epoch seconds must be given}"
+  if is_macos
+  then
+    # -j: Do not try to set the dates. -r: Use the given epoch seconds.
+    datetime_iso="$(date -j -r "$epoch" +"$DATETIME_ISO_FORMAT")"
+  else
+    datetime_iso="$(date -d @"$epoch" +"$DATETIME_ISO_FORMAT")"
+  fi || return
+  mut_datetime_iso_normalize_timezone
+}
+
+# Set the caller's $datetime_epoch to the current time in UNIX epoch seconds. $datetime_epoch is always in seconds, as the other "epoch" of this file.
+# Usage: mut_datetime_epoch_now
+mut_datetime_epoch_now() {
+  : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
+  # "%s" is not in POSIX, but date(1) of GNU, BSD and BusyBox supports it.
+  datetime_epoch="$(date +%s)"
+}
+
+# Set the caller's $datetime_epoch to the UNIX epoch seconds of the ISO datetime. A datetime without a time zone is rejected, rather than regarded as local. The fraction of a second is dropped.
+# Usage: mut_datetime_epoch_from_iso <ISO_datetime>
+# Example: mut_datetime_epoch_from_iso 2024-01-01T12:00:00+09:00  # datetime_epoch=1704078000
+mut_datetime_epoch_from_iso() {
+  : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
+  local iso="${1:?the ISO datetime must be given}"
+  local zone
+  datetime_iso_timezone_8324622 "$iso"; zone="$result_b20e134"
+  if test -z "$zone"
+  then
+    echo "No time zone in \"$iso\"." >&2
+    return 1
+  fi
+  if is_macos
+  then
+    # BSD date(1) reads the time zone with "%z" only as "+0900". Normalize "Z", "+09:00" and "+09" into that form, and drop the fraction of a second, which it cannot read either.
+    local time="${iso#*T}"
+    time="${time%%[.,Zz+-]*}"
+    case "$zone" in
+      ([Zz]) zone=+0000;;
+      ([+-][0-9][0-9]:[0-9][0-9]) zone="${zone%:*}${zone##*:}";;
+      ([+-][0-9][0-9]) zone="${zone}00";;
+    esac
+    datetime_epoch="$(date -j -f "$DATETIME_ISO_FORMAT" "${iso%%T*}T$time$zone" +%s)"
+  elif is_windows
+  then
+    datetime_epoch="$(pwsh.exe -NoProfile -Command "Get-Date \"$iso\" -UFormat %s")"
+  else
+    datetime_epoch="$(date -d "$iso" +%s)"
+  fi
 }
 
 # Output current date and time in ISO-8601 format.
@@ -81,7 +130,7 @@ iso_to_epoch_print_1d6235e() {
   local iso_date="$1"
   # Reject a datetime without a time zone on every platform, rather than regarding it as local.
   local zone
-  iso_datetime_timezone_8324622 "$iso_date"; zone="$result_b20e134"
+  datetime_iso_timezone_8324622 "$iso_date"; zone="$result_b20e134"
   if test -z "$zone"
   then
     echo "No time zone in \"$iso_date\"." >&2
@@ -98,7 +147,7 @@ iso_to_epoch_print_1d6235e() {
       ([+-][0-9][0-9]:[0-9][0-9]) zone="${zone%:*}${zone##*:}";;
       ([+-][0-9][0-9]) zone="${zone}00";;
     esac
-    date -j -f "$iso_datetime_format_590c473" "$datetime$zone" +%s
+    date -j -f "$DATETIME_ISO_FORMAT" "$datetime$zone" +%s
   elif is_windows
   then
     pwsh.exe -NoProfile -Command "Get-Date \"$iso_date\" -UFormat %s"
@@ -122,18 +171,10 @@ iso_to_epoch() {
 }
 
 epoch_to_iso_print_22ee245() {
-  local epoch="$1"
-  if test -z "$epoch"
-  then
-    return 1
-  fi
-  if is_macos
-  then
-    date -j -r "$epoch" +"$iso_datetime_format_590c473"
-  else
-    date -d @"$epoch" +"$iso_datetime_format_590c473"
-  fi \
-  | normalize_timezone_590c473
+  test -n "$1" || return 1
+  local datetime_iso=
+  mut_datetime_iso_from_epoch "$1" || return
+  printf '%s\n' "$datetime_iso"
 }
 
 epoch_to_iso_0cf9002() {
@@ -172,7 +213,7 @@ touch_iso() {
     return 1
   fi
   local zone
-  iso_datetime_timezone_8324622 "$mtime"; zone="$result_b20e134"
+  datetime_iso_timezone_8324622 "$mtime"; zone="$result_b20e134"
   if test -z "$zone"
   then
     echo "No time zone in \"$mtime\"." >&2
@@ -193,7 +234,7 @@ touch_iso() {
     # BSD touch(1) accepts no time zone other than "Z". Convert to UTC through the epoch, so that any form that iso_to_epoch accepts can be given.
     local epoch
     epoch="$(iso_to_epoch "$mtime")" || return $?
-    mtime="$(TZ=UTC0 date -j -r "$epoch" +"$iso_datetime_format_utc_590c473")"
+    mtime="$(TZ=UTC0 date -j -r "$epoch" +"$DATETIME_ISO_FORMAT_UTC")"
   fi
   touch -d "$mtime" "$@"
 }
@@ -224,20 +265,22 @@ touch_epoch() {
 
 last_mod_iso_print_bb54c05() {
   local file="$1"
+  local datetime_iso=
   if is_macos
   then
     # S: String
     # a, m, c, B: Last accessed or modified, or when the inode was last changed, or the birth time of the inode
-    stat -f "%Sm" -t "$iso_datetime_format_590c473" "$file"
+    datetime_iso="$(stat -f "%Sm" -t "$DATETIME_ISO_FORMAT" "$file")"
   elif is_bbwin
   then
     local epoch
-    epoch="$(stat -c "%Y" "$file")"
-    date -d @"$epoch" -Iseconds
+    epoch="$(stat -c "%Y" "$file")" || return
+    datetime_iso="$(date -d @"$epoch" -Iseconds)"
   else
-    date --date "$(stat --format "%y" "$file")" +"$iso_datetime_format_590c473"
-  fi \
-  | normalize_timezone_590c473
+    datetime_iso="$(date --date "$(stat --format "%y" "$file")" +"$DATETIME_ISO_FORMAT")"
+  fi || return
+  mut_datetime_iso_normalize_timezone
+  printf '%s\n' "$datetime_iso"
 }
 
 last_mod_iso_2622fbe() {
@@ -381,9 +424,9 @@ iso_datetime_second() {
 }
 
 # The time zone is what follows the time, starting with "Z", "+" or "-", such as "Z", "+0900" or "-05:00". It is empty if not given.
-iso_datetime_timezone_8324622() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*T}"
+datetime_iso_timezone_8324622() {
+  local datetime_iso="$1"
+  result_b20e134="${datetime_iso#*T}"
   result_b20e134="${result_b20e134#"${result_b20e134%%[Zz+-]*}"}"
 }
 
@@ -392,7 +435,7 @@ iso_datetime_timezone_8324622() {
 iso_datetime_timezone() {
   local var_name_ad4f11f=
   test "${1-}" = "-v" && var_name_ad4f11f="$2" && shift 2
-  iso_datetime_timezone_8324622 "$@" || return $?
+  datetime_iso_timezone_8324622 "$@" || return $?
   print_to "$var_name_ad4f11f" "$result_b20e134"
 }
 
