@@ -9,66 +9,66 @@ if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; e
 cd "$3" || exit; shift 3 # /shpp:sources
 
 test_string_case() {
-  tolower "AbC:XyZ:123"
+  reply_tolower "AbC:XyZ:123"
   assert_eq "$REPLY" "abc:xyz:123"
-  toupper "AbC:XyZ:123"
+  reply_toupper "AbC:XyZ:123"
   assert_eq "$REPLY" "ABC:XYZ:123"
 }
 
 test_string_substr() {
-  substr "123456789" 4 3
+  reply_substr "123456789" 4 3
   assert_eq "$REPLY" "456"
-  substr "123456789" 4
+  reply_substr "123456789" 4
   assert_eq "456789" "$REPLY"
-  substr "123456789" 10
+  reply_substr "123456789" 10
   assert_eq "" "$REPLY"
   # Long enough to be cut in blocks of every size from both ends.
   local s="0123456789abcdef"
   s="$s$s$s$s"
   s="$s$s$s$s$s$s$s$s"
-  substr "${s}foo*bar$s$s" 513 7
+  reply_substr "${s}foo*bar$s$s" 513 7
   assert_eq "foo*bar" "$REPLY"
-  substr "$s" 300 5
+  reply_substr "$s" 300 5
   assert_eq "bcdef" "$REPLY"
 }
 
 test_string_sub() {
-  strsub "foo bar baz bar" "bar" "xyz"
+  reply_strsub "foo bar baz bar" "bar" "xyz"
   assert_eq "$REPLY" "foo xyz baz bar"
-  strsub "foo" "" "bar"
+  reply_strsub "foo" "" "bar"
   assert_eq "foo" "$REPLY"
 }
 
 test_string_gsub() {
-  strgsub "foo bar baz bar 123" "bar" "xyz"
+  reply_strgsub "foo bar baz bar 123" "bar" "xyz"
   assert_eq "$REPLY" "foo xyz baz xyz 123"
-  strgsub "foo" "" "bar"
+  reply_strgsub "foo" "" "bar"
   assert_eq "foo" "$REPLY"
 }
 
 test_string_index() {
-  strpos "peanut" "an"
+  reply_strpos "peanut" "an"
   assert_eq -m df40914 "$REPLY" 3
-  strpos "peanut" "XXX"
+  reply_strpos "peanut" "XXX"
   assert_eq -m cfed5a9 "$REPLY" 0
-  strpos "" ""
+  reply_strpos "" ""
   assert_eq -m 8f518b3 "$REPLY" 0
-  strpos "foo" ""
+  reply_strpos "foo" ""
   assert_eq -m 741fa10 0 "$REPLY"
 }
 
 test_string_length() {
-  strlen "apple"
+  reply_strlen "apple"
   assert_eq 5 "$REPLY"
-  strlen orange
+  reply_strlen orange
   assert_eq 6 "$REPLY"
 }
 
 test_string_split() {
-  strsplit "cul-de-sac" "-"
+  reply_strsplit "cul-de-sac" "-"
   assert_eq "cul de sac" "$REPLY"
 
-  strsplit --result-delimiter="${CH_US}" "foo bar baz|hoge fuga |hare" "|"
+  reply_strsplit --result-delimiter="${CH_US}" "foo bar baz|hoge fuga |hare" "|"
   assert_eq "$REPLY" "foo bar baz${CH_US}hoge fuga ${CH_US}hare"
   local saved_ifs="$IFS"; local IFS="$CH_US"
   local arg

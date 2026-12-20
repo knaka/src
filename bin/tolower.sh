@@ -10,6 +10,6 @@ cd "$3" || exit; shift 3 # /shpp:sources
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (tolower.*) ;; (*) false;; esac # shpp:main_guard
 then
   set -o nounset -o errexit
-  tolower "$@"
+  reply_tolower "$@"
   printf '%s\n' "$REPLY"
 fi

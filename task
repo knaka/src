@@ -26,7 +26,7 @@ Usage: task [--env=MISE_ENV] [--env="ENV_VAR=VAL"] <task> [args...]
 EOF
 }
 
-strgsub() {
+reply_strgsub() {
   local result=
   local s="$1"
   local from="$2"
@@ -120,7 +120,7 @@ task() {
       case "$task" in
         (task_[!_]*)
           task="${task#task_}"
-          strgsub "$task" __ :
+          reply_strgsub "$task" __ :
           task="$REPLY"
           ;;
       esac
