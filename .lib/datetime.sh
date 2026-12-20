@@ -20,7 +20,7 @@ readonly DATETIME_ISO_FORMAT_UTC='%Y-%m-%dT%H:%M:%SZ'
 # Messages for "${1:?...}" in a function that takes an ISO datetime, epoch seconds or a file as its argument. The shell prints them after "1:", and exits.
 readonly MSG_DATETIME_ISO_NOT_GIVEN="the ISO datetime must be given"
 readonly MSG_DATETIME_EPOCH_NOT_GIVEN="the epoch seconds must be given"
-readonly MSG_FILE_NOT_GIVEN="the file must be given"
+readonly MSG_DATETIME_FILE_NOT_GIVEN="the file must be given"
 
 # Normalize the time zone at the end of the caller's $datetime_iso, which date(1) writes as "+0900" or "+09:00": "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
 # Usage: mut_datetime_iso_normalize_timezone
@@ -224,7 +224,7 @@ touch_epoch() {
 # Usage: mut_datetime_iso_from_mtime <file>
 mut_datetime_iso_from_mtime() {
   : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
-  local file="${1:?$MSG_FILE_NOT_GIVEN}"
+  local file="${1:?$MSG_DATETIME_FILE_NOT_GIVEN}"
   if is_macos
   then
     # S: String
@@ -256,7 +256,7 @@ last_mod_iso() {
 # Usage: mut_datetime_epoch_from_mtime <file>
 mut_datetime_epoch_from_mtime() {
   : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
-  local file="${1:?$MSG_FILE_NOT_GIVEN}"
+  local file="${1:?$MSG_DATETIME_FILE_NOT_GIVEN}"
   if is_macos
   then
     # m: Last modified, as epoch seconds without -t
@@ -449,9 +449,9 @@ mut_datetime_iso_to_utc() {
 }
 
 # Convert the ISO datetime with a time zone to UTC.
-# Usage: iso_datetime_to_utc <ISO_datetime>
-# Example: iso_datetime_to_utc 2025-01-01T09:00:00+0900  # => 2025-01-01T00:00:00Z
-iso_datetime_to_utc() {
+# Usage: datetime_iso_to_utc <ISO_datetime>
+# Example: datetime_iso_to_utc 2025-01-01T09:00:00+0900  # => 2025-01-01T00:00:00Z
+datetime_iso_to_utc() {
   # Return a failure rather than exit, as "${datetime_iso:?...}" of mut_datetime_iso_to_utc would.
   test -n "${1-}" || return 1
   local datetime_iso="$1"
