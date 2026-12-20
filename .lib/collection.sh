@@ -39,6 +39,30 @@ vec_is_empty() {
   test -z "${vec?$MSG_MUT_VAR_UNDECLARED}"
 }
 
+# Get the separator of the vector, which is its last character, as every item is followed by it. It is empty if the vector is empty. Setting IFS to it splits the vector into its items, also a map or its keys with a separator given with "-s".
+# Usage: reply_vec_separator vector
+reply_vec_separator() {
+  REPLY="${1#"${1%?}"}"
+}
+
+# Get the first item of the vector, as car of Lisp does. Fail if the vector is empty. The separator is taken from the vector, as reply_vec_separator does.
+# Usage: reply_vec_head vector
+reply_vec_head() {
+  local sep="${1#"${1%?}"}"
+  REPLY=
+  test -n "$sep" || return 1
+  REPLY="${1%%"$sep"*}"
+}
+
+# Get the vector of the items after the first, as cdr of Lisp does. Fail if the vector is empty. The separator is taken from the vector, as reply_vec_separator does.
+# Usage: reply_vec_tail vector
+reply_vec_tail() {
+  local sep="${1#"${1%?}"}"
+  REPLY=
+  test -n "$sep" || return 1
+  REPLY="${1#*"$sep"}"
+}
+
 # Sort the items of the caller's $vec.
 # Usage: mut_vec_sort
 mut_vec_sort() {

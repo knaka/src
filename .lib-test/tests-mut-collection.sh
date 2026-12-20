@@ -13,10 +13,25 @@ test_mut_vec() {
   vec_is_empty
   mut_vec_new bar foo baz "aaa${CH_LF}aaa"
   assert_eq -m cf176bb "$vec" "bar${CH_US}foo${CH_US}baz${CH_US}aaa${CH_LF}aaa${CH_US}"
+  reply_vec_head "$vec"
+  assert_eq -m 7a41c2e "$REPLY" bar
+  reply_vec_tail "$vec"
+  assert_eq -m 3e9d0b4 "$REPLY" "foo${CH_US}baz${CH_US}aaa${CH_LF}aaa${CH_US}"
+  # Go through the items with reply_vec_head and reply_vec_tail, which take the separator from the vector.
+  local rest="a,b,c," items=
+  while reply_vec_head "$rest"
+  do
+    items="$items<$REPLY>"
+    reply_vec_tail "$rest"
+    rest="$REPLY"
+  done
+  assert_eq -m b5c81f6 "$items" "<a><b><c>"
+  assert_false reply_vec_head ""
+  assert_false reply_vec_tail ""
   mut_vec_sort
   mut_vec_add "baz" "baz"
   assert_eq -m 0644d0e "$vec" "aaa${CH_LF}aaa${CH_US}bar${CH_US}baz${CH_US}foo${CH_US}baz${CH_US}baz${CH_US}"
-  local items=
+  items=
   _() { items="$items<$1>"; }
   vec_each _
   assert_eq -m 8e3b5d1 "$items" "<aaa${CH_LF}aaa><bar><baz><foo><baz><baz>"

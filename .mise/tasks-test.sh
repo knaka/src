@@ -101,7 +101,8 @@ run_tests() {
   # shellcheck disable=SC2034 # shellstate_restore reads it.
   local shellstate=
   mut_shellstate_set_noglob
-  mut_shellstate_set_ifs "$CH_US"
+  reply_vec_separator "$tests"
+  mut_shellstate_set_ifs "$REPLY"
   local test
   # shellcheck disable=SC2086 # Split it with IFS.
   for test in $tests
