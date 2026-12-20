@@ -6,7 +6,6 @@ set -- __MISE_TASKS_TEST_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && ret
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR ../.lib "$OLDPWD" "$@" # shpp:sources
 . ../.lib/utils.sh
 . ../.lib/collection.sh
-. ../.lib/string.sh
 . ../.lib/test.sh
 cd "$3" || exit; shift 3 # /shpp:sources
 
@@ -39,7 +38,8 @@ run_tests() {
   local test_path="$PWD"/.lib-test
   local lib_path="$PWD"/.lib
 
-  local test_file_map=
+  # The map from the test names to the files that define them.
+  local map=
   local file
   for file in \
     "$test_path"/*-test.shlib \
@@ -64,7 +64,7 @@ run_tests() {
       (test_*)
         test="${base#test_}"
         test="${test%.*}"
-        mput -v test_file_map "$test_file_map" "$test" "$file"
+        mut_map_put "$test" "$file"
         continue
         ;;
     esac
@@ -72,22 +72,25 @@ run_tests() {
     # shellcheck disable=SC2013
     for test in $(sed -n -e 's/^test_\([_a-zA-Z0-9]*\)[[:space:]]*()[[:space:]]*{[[:space:]]*$/\1/p' "$file")
     do
-      mput -v test_file_map "$test_file_map" "$test" "$file"
+      mut_map_put "$test" "$file"
     done
   done
-  if test -z "$test_file_map"
+  if test -z "$map"
   then
     echo No test available. >&2
     return 0
   fi
   
-  local tests_to_run
+  # The tests to run.
+  local vec=
   if test $# -gt 0
   then
-    vec -v tests_to_run "$@"
+    mut_vec_new "$@"
   else
-    mkeys -v tests_to_run "$test_file_map"
-    # vshuf -v tests_to_run "$tests_to_run"
+    local map_keys=
+    mut_map_keys_get
+    # shellcheck disable=SC2034 # vec_each reads $vec.
+    vec="$map_keys"
   fi
 
   init_temp_dir
@@ -95,8 +98,8 @@ run_tests() {
   local some_failed=false
   _() {
     local test="$1"
-    local file
-    if ! mget -v file "$test_file_map" "$test"
+    local map_value=
+    if ! mut_map_value_get "$test"
     then
       case "$test" in
         (test_*)
@@ -107,13 +110,14 @@ run_tests() {
           test="${test%.*}"
           ;;
       esac
-      if ! mget -v file "$test_file_map" "$test"
+      if ! mut_map_value_get "$test"
       then
         printf "%sTest \"%s\" is not defined\n" "$RED" "$test" >&2
         some_failed=true
         return
       fi
     fi
+    local file="$map_value"
     local rc=0
     local dir="${file%[/\\]*}"
     local base="${file##*[/\\]}"
@@ -149,7 +153,7 @@ run_tests() {
       some_failed=true
     fi
   }
-  veach "$tests_to_run" _
+  vec_each _
   "$some_failed" && return 1
   return 0
 }
