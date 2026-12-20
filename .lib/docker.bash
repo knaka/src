@@ -6,6 +6,13 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./datetime.sh
 popd >/dev/null || exit
 
+docker_image_creation_iso() {
+  REPLY=
+  local created_at
+  created_at="$(docker image inspect --format '{{.Created}}' "$1" 2>/dev/null)" || return
+  REPLY="$created_at"
+}
+
 # Build the image from the Dockerfile and tag it with the name, only when the image is missing or older than the Dockerfile, as `docker build` of dkl takes long even when every step is cached. The build context is the current directory, but only the Dockerfile is compared: changes of the files that it copies from the context do not trigger a build. The build output goes to stderr so that it does not mix with the caller's output.
 # Usage: docker_build_if_outdated <image> <dockerfile>
 docker_build_if_outdated() {
@@ -16,16 +23,17 @@ docker_build_if_outdated() {
   last_mod_epoch -v mtime "$dockerfile" || return
   # .Created is an ISO 8601 datetime in UTC.
   # Without a creation time of the image to compare, build it but leave the Dockerfile's modification time as it is.
-  if ! created_at="$(docker image inspect --format '{{.Created}}' "$image" 2>/dev/null)" \
-    || ! iso_to_epoch -v created_at "$created_at"
+  if docker_image_creation_iso "$image"
   then
-    docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2
-    return
+    iso_to_epoch -v created_at "$REPLY"
   fi
-  if test "$created_at" -lt "$mtime"
+  if test -z "$REPLY" || test "$created_at" -lt "$mtime"
   then
-    docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2 || return
-    touch_epoch --mtime=$((created_at-1)) "$dockerfile"
+    echo Building image "$image" from "$dockerfile" ... >&2
+    docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2
+    echo Done. >&2
+    docker_image_creation_iso "$image"
+    touch_iso --mtime="$REPLY" "$dockerfile"
   fi
 }
 

@@ -789,9 +789,9 @@ restore_env() {
   case "$1" in
     (*[!A-Za-z0-9_]*|[0-9]*|'') echo "restore_env: invalid variable name: $1" >&2; return 1;;
   esac
-  local state_9d3b6e1
-  eval "state_9d3b6e1=\"\${SAVED_${1}_STATE-}\""
-  case "$state_9d3b6e1" in
+  local state
+  eval "state=\"\${SAVED_${1}_STATE-}\""
+  case "$state" in
     (set)
       eval "$1=\"\$SAVED_$1\""
       # shellcheck disable=SC2163 # Export the variable named by "$1".

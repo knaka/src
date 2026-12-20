@@ -9,8 +9,8 @@
 #   Debian 13 https://hub.docker.com/_/debian/tags?name=trixie-
 #   Debian 14 https://hub.docker.com/_/debian/tags?name=forky-
 FROM debian:trixie-20261123-slim
-ENV LANG C.UTF-8
-ENV TZ UTC
+ENV LANG=C.UTF-8
+ENV TZ=UTC
 WORKDIR /work
 
 # hadolint ignore=DL3009 # "Delete the apt-get lists after installing something.
