@@ -7,7 +7,7 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 popd >/dev/null || exit
 
 func_name() {
-  echo "$(date_iso): 713c88c ${FUNCNAME[0]}" >&2
+  echo "$(datetime_iso_now): 713c88c ${FUNCNAME[0]}" >&2
   echo "Function \"func_name\" is not implemented yet."
 }
 

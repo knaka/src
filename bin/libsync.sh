@@ -143,7 +143,7 @@ cmd_clone() {
 
   local commit timestamp
   commit="$(git rev-parse HEAD)"
-  timestamp="$(date_iso)"
+  timestamp="$(datetime_iso_now)"
 
   # Copy files
   local copied=false

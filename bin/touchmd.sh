@@ -50,12 +50,12 @@ do
 	cat <<-EOF
 		---
 		id: "$(rand7)"
-		title: "Markdown ($(date_iso))"
+		title: "Markdown ($(datetime_iso_now))"
 		tags: []
-		created_at: "$(date_iso)"
+		created_at: "$(datetime_iso_now)"
 		---
 
-		# Markdown ($(date_iso))
+		# Markdown ($(datetime_iso_now))
 
 		---
 EOF

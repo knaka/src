@@ -16,11 +16,11 @@ test_datetime() {
   local result
 
   # Outputs current date and time in ISO-8601 format.
-  result="$(date_iso)"
+  result="$(datetime_iso_now)"
   assert_match '^[[:digit:]]{4}-[[:digit:]]{2}-[[:digit:]]{2}T[[:digit:]]{2}:[[:digit:]]{2}:[[:digit:]]{2}(Z|[+-][[:digit:]]{2}:[[:digit:]]{2})$' "$result"
 
   # Outputs current date and time in ISO-8601 format in UTC.
-  result="$(TZ=UTC0 date_iso)"
+  result="$(TZ=UTC0 datetime_iso_now)"
   assert_match '^[[:digit:]]{4}-[[:digit:]]{2}-[[:digit:]]{2}T[[:digit:]]{2}:[[:digit:]]{2}:[[:digit:]]{2}Z$' "$result"
 
   local file="$TEMP_DIR"/file

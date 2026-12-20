@@ -13,5 +13,5 @@ cd "$3" || exit; shift 3 # /shpp:sources
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (date-iso.*) ;; (*) false;; esac # shpp:main_guard
 then
   set -o nounset -o errexit
-  date_iso "$@"
+  datetime_iso_now "$@"
 fi

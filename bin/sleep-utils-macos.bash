@@ -417,7 +417,7 @@ sleep_log() {
   is_sleep_prevented && sleep_prevented=true
   local lid_closed=false
   is_lid_closed && lid_closed=true
-  echo "$(date_iso): $* (lid_closed: $lid_closed, dark_wake: $dark_wake, sleep_prevented: $sleep_prevented)" >>"$logfile"
+  echo "$(datetime_iso_now): $* (lid_closed: $lid_closed, dark_wake: $dark_wake, sleep_prevented: $sleep_prevented)" >>"$logfile"
 }
 
 # Put the display to sleep when the user has been idle for 3 minutes, or 10 minutes on the charger, unless a process is preventing display sleep.

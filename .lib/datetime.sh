@@ -25,7 +25,42 @@ normalize_timezone_590c473() {
     -e 's/([+-][0-9]{2})([0-9]{2})$/\1:\2/'
 }
 
-date_iso_print_c466a97() {
+# Normalize the time zone at the end of the caller's $datetime_iso, as normalize_timezone_590c473 does for each line, but without an external command: "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
+# Usage: mut_datetime_iso_normalize_timezone
+mut_datetime_iso_normalize_timezone() {
+  # Fail if $datetime_iso is unset or empty, whether or not nounset is on.
+  local s="${datetime_iso:?$MSG_MUT_VAR_EMPTY}"
+  case "$s" in
+    (*[+-]00:00) s="${s%??????}Z";;
+    (*[+-]0000) s="${s%?????}Z";;
+    (*[+-][0-9][0-9][0-9][0-9]) s="${s%??}:${s#"${s%??}"}";;
+  esac
+  datetime_iso="$s"
+}
+
+datetime_iso_normalize_timezone() {
+  local datetime_iso="$1"
+  mut_datetime_iso_normalize_timezone
+  printf '%s\n' "$datetime_iso"
+}
+
+mut_datetime_iso_now() {
+  : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
+  if is_bbwin
+  then
+    # -I[SPEC]: Output ISO-8601 date / SPEC=date (default), hours, minutes, seconds or ns
+    datetime_iso="$(date -Iseconds)"
+  elif is_macos
+  then
+    # -j: Do not try to set the dates
+    datetime_iso="$(date -j +"$iso_datetime_format_590c473")"
+  else
+    datetime_iso="$(date +"$iso_datetime_format_590c473")"
+  fi
+  mut_datetime_iso_normalize_timezone
+}
+
+datetime_iso_now_print_c466a97() {
   if is_bbwin
   then
     # -I[SPEC]: Output ISO-8601 date / SPEC=date (default), hours, minutes, seconds or ns
@@ -40,17 +75,17 @@ date_iso_print_c466a97() {
   | normalize_timezone_590c473
 }
 
-date_iso_64440b6() {
-  result_b20e134="$(date_iso_print_c466a97 "$@")"
+datetime_iso_now_64440b6() {
+  result_b20e134="$(datetime_iso_now_print_c466a97 "$@")"
 }
 
 # Output current date and time in ISO-8601 format.
-# Usage: date_iso [-v var]
-# Example: date_iso  # => 2024-01-01T12:00:00+09:00
-date_iso() {
+# Usage: datetime_iso_now [-v var]
+# Example: datetime_iso_now  # => 2024-01-01T12:00:00+09:00
+datetime_iso_now() {
   local var_name_6b8cd62=
   test "${1-}" = "-v" && var_name_6b8cd62="$2" && shift 2
-  date_iso_64440b6 "$@" || return $?
+  datetime_iso_now_64440b6 "$@" || return $?
   print_to "$var_name_6b8cd62" "$result_b20e134"
 }
 

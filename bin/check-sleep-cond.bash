@@ -9,7 +9,7 @@ popd >/dev/null || exit
 
 say_and_log() {
   say "$@"
-  echo "$(date_iso): $*" >>"$logfile"
+  echo "$(datetime_iso_now): $*" >>"$logfile"
 }
 
 check_sleep_cond() {

@@ -188,6 +188,13 @@ then
   readonly RC_SIGUSR2=$((128 + SIGUSR2))
 fi
 
+# Messages for a mut_<variable>_<verb> function, which updates the caller's variable through dynamic scope, to check that variable. The shell prints them after the variable name, and exits.
+#   : "${variable?$MSG_MUT_VAR_UNDECLARED}"   in a function that sets the variable, which may be empty.
+#   local s="${variable:?$MSG_MUT_VAR_EMPTY}"   in a function that reads the variable, which may not be empty.
+# The caller declares the variable with a value, as in `local variable=`, since `local variable` alone leaves it unset on Dash and Zsh. Zsh does not expand the word of these forms, and prints the name of the constant instead.
+readonly MSG_MUT_VAR_UNDECLARED="must be declared by the caller with a value, even an empty one"
+readonly MSG_MUT_VAR_EMPTY="must be set to a non-empty value by the caller"
+
 foo_404b37f() {
   :
 }
