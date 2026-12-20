@@ -26,13 +26,13 @@ docker_build_if_outdated() {
   then
     iso_to_epoch -v created_at "$created_at_iso"
   fi
-  if test -z "$REPLY" || test "$created_at" -lt "$mtime"
+  if test -z "$created_at_iso" || test "$created_at" -lt "$mtime"
   then
     echo Building image "$image" from "$dockerfile" ... >&2
     docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2
     echo Done. >&2
-    docker_image_creation_iso "$image"
-    touch_iso --mtime="$REPLY" "$dockerfile"
+    created_at_iso="$(docker_image_creation_iso "$image")" || return
+    touch_iso --mtime="$created_at_iso" "$dockerfile"
   fi
 }
 
