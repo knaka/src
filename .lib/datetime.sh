@@ -149,25 +149,23 @@ iso_to_epoch() {
   print_to "$var_name_b273087" "$datetime_epoch"
 }
 
-epoch_to_iso_print_22ee245() {
-  test -n "$1" || return 1
-  local datetime_iso=
-  mut_datetime_iso_from_epoch "$1" || return
-  printf '%s\n' "$datetime_iso"
-}
-
-epoch_to_iso_0cf9002() {
-  result_b20e134="$(epoch_to_iso_print_22ee245 "$@")"
-}
-
 # Convert UNIX epoch seconds to an ISO-8601 date string.
 # Usage: epoch_to_iso [-v var] <epoch>
 # Example: epoch_to_iso 1704078000  # => 2024-01-01T12:00:00+09:00
 epoch_to_iso() {
   local var_name_9e0e638=
   test "${1-}" = "-v" && var_name_9e0e638="$2" && shift 2
-  epoch_to_iso_0cf9002 "$@" || return $?
-  print_to "$var_name_9e0e638" "$result_b20e134"
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_iso_from_epoch would.
+  test -n "${1-}" || return 1
+  if test "$var_name_9e0e638" = datetime_iso
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    mut_datetime_iso_from_epoch "$1"
+    return
+  fi
+  local datetime_iso=
+  mut_datetime_iso_from_epoch "$1" || return
+  print_to "$var_name_9e0e638" "$datetime_iso"
 }
 
 # Touch files, setting their modification time to the given ISO-8601 time.
@@ -426,7 +424,8 @@ iso_datetime_timezone() {
 iso_datetime_to_utc_a8c54bd() {
   local epoch_seconds
   iso_to_epoch -v epoch_seconds "$1" || return $?
-  result_b20e134="$(TZ=UTC0 epoch_to_iso_print_22ee245 "$epoch_seconds")"
+  # Set TZ in the subshell, as an assignment before a function call may remain after it on some shells, such as Bash in POSIX mode.
+  result_b20e134="$(TZ=UTC0 epoch_to_iso "$epoch_seconds")"
 }
 
 # Convert the ISO datetime with a time zone to UTC.
