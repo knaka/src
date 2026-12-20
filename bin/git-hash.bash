@@ -13,7 +13,7 @@ git_hash() {
     case "$OPT" in
       (long) short_opt=;;
       (short) short_opt="--short";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

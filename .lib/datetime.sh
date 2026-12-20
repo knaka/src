@@ -160,7 +160,7 @@ touch_iso() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (d|mtime) datetime_iso="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -206,7 +206,7 @@ touch_epoch() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (d|mtime) mtime_epoch="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

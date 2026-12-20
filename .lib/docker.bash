@@ -73,7 +73,7 @@ run_docker_container() {
       (home) home="$OPTARG";;
       (env) env_args+=(--env="$OPTARG");;
       (persist) persist_dirs+=("$OPTARG");;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

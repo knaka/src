@@ -38,7 +38,7 @@ task_lean__incbuild() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (force) force_opt=--force;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

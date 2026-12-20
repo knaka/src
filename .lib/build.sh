@@ -183,7 +183,7 @@ incbuild() {
       (force|B|always-make) force=true;;
       (handler) handler="$OPTARG";;
       (watch) watch=true;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -271,7 +271,7 @@ incbuilds() {
     case "$OPT" in
       (force) force=true;;
       (watch) watch=true;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

@@ -149,7 +149,7 @@ mput() {
     case "$OPT" in
       (v) var_name_67ed374="$OPTARG";;
       (s|sep|separator) sep_67ed374="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -187,7 +187,7 @@ mget() {
     case "$OPT" in
       (v) var_name_04dcfd8="$OPTARG";;
       (s|sep|separator) sep_04dcfd8="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -224,7 +224,7 @@ mkeys() {
     case "$OPT" in
       (v) var_name_ffb775e="$OPTARG";;
       (s|sep|separator) sep_ffb775e="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

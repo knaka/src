@@ -17,7 +17,7 @@ git_search() {
     case "$OPT" in
       (all) all_opt="--all";;
       (i|regexp-ignore-case) i_opt="-i";;
-      (?) exit 1;;
+      ('?') exit 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; exit 1;;
     esac
   done

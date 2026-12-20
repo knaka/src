@@ -42,7 +42,7 @@ run_worker() {
       (group) group=true;;
       (record-log) record_log=true;;
       (cd|chdir) work_dir="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -188,7 +188,7 @@ tail_worker() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (exec) exec=true;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -277,7 +277,7 @@ stop_worker() {
     case "$OPT" in
       (timeout-sec) timeout_sec="$OPTARG";;
       (no-kill) no_kill=true;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -358,7 +358,7 @@ wait_worker_start() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (timeout-sec) timeout_sec="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -402,7 +402,7 @@ wait_worker() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (timeout-sec) timeout_sec="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -482,7 +482,7 @@ run_periodically() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (interval-sec) interval_sec="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done

@@ -10,6 +10,9 @@ disable=SC2119
 # ShellCheck: SC2120 – foo references arguments, but none are ever passed. https://www.shellcheck.net/wiki/SC2120
 disable=SC2120
 
+# ShellCheck: SC2214 – This case is not specified by getopts. https://www.shellcheck.net/wiki/SC2214
+disable=SC2214
+
 # ShellCheck: SC2329 – This function is never invoked. Check usage (or ignored if invoked indirectly). https://www.shellcheck.net/wiki/SC2329
 disable=SC2329
 

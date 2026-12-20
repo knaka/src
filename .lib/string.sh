@@ -189,7 +189,7 @@ reply_patpos() {
     case "$OPT" in
       # Also return the length of the match in the caller's $length, which must be declared, or -1 if nothing matches.
       (mut-length) mut_length=true;;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
@@ -233,7 +233,7 @@ reply_strsplit() {
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
       (delim|delimiter|result-delim|result-delimiter) delim="$OPTARG";;
-      (?) return 1;;
+      ('?') return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
