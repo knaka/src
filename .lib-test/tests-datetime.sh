@@ -59,6 +59,9 @@ test_datetime() {
   assert_eq "23" "$(datetime_iso_minute "$iso_datetime")"
   assert_eq "34" "$(datetime_iso_second "$iso_datetime")"
   assert_eq "+0000" "$(datetime_iso_timezone "$iso_datetime")"
+  local datetime_year="" datetime_month="" datetime_day="" datetime_minute="" datetime_second="" datetime_timezone=""
+  mut_datetime_components_from_iso "2025-01-02T12:23:34.567-05:30"
+  assert_eq "$datetime_year $datetime_month $datetime_day $datetime_hour $datetime_minute $datetime_second $datetime_timezone" "2025 01 02 12 23 34 -05:30"
 
   # Converts to UTC.
   assert_eq "2025-01-01T00:00:00Z" "$(datetime_iso_to_utc "2025-01-01T09:00:00+0900")"

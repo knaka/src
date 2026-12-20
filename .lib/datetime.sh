@@ -428,6 +428,20 @@ datetime_iso_timezone() {
   printf '%s\n' "$datetime_timezone"
 }
 
+# Set the caller's $datetime_year, $datetime_month, $datetime_day, $datetime_hour, $datetime_minute, $datetime_second and $datetime_timezone to the components of the ISO datetime at once. The caller declares all of them.
+# Usage: mut_datetime_components_from_iso <ISO_datetime>
+# Example: mut_datetime_components_from_iso 2025-01-02T12:23:34+0900  # datetime_year=2025 ... datetime_timezone=+0900
+mut_datetime_components_from_iso() {
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  mut_datetime_year_from_iso "$1"
+  mut_datetime_month_from_iso "$1"
+  mut_datetime_day_from_iso "$1"
+  mut_datetime_hour_from_iso "$1"
+  mut_datetime_minute_from_iso "$1"
+  mut_datetime_second_from_iso "$1"
+  mut_datetime_timezone_from_iso "$1"
+}
+
 #endregion
 
 # ==========================================================================
