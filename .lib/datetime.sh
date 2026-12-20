@@ -7,7 +7,8 @@ set -- __LIB_DATETIME_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return
 #   Output: YYYY-MM-DDThh:mm:ss(Z|+hh:mm), with "Z" for UTC.
 # A datetime without a time zone, which ISO 8601 regards as local time, is rejected as an error, so that every datetime can be normalized unambiguously. The epoch seconds are counted in UTC.
 # [RFC 3339 vs ISO 8601](https://ijmacd.github.io/rfc3339-iso8601/)
-# Each function that outputs a value prints it, or assigns it to the variable given with "-v var" as printf of Bash does. The value is computed by an inner function with a hash-suffixed name, which sets it to result_b20e134 and is free to use any local variables, so that they do not shadow the variable whose name is given by the caller.
+# A mut_<variable>_<verb> function sets or updates the caller's $datetime_iso or $datetime_epoch, which the caller declares with `local` first. It runs no command substitution of its own beyond the external command it needs, and a failure reaches the caller as it is. Each of the other conversions prints the value, and is a wrapper of a mut_ function, for use in a command substitution.
+# The functions that extract a component of an ISO datetime print it, or assign it to the variable given with "-v var" as printf of Bash does. The value is computed by an inner function with a hash-suffixed name, which sets it to result_b20e134 and is free to use any local variables, so that they do not shadow the variable whose name is given by the caller.
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
 . ./utils.sh
@@ -110,62 +111,38 @@ mut_datetime_epoch_from_iso() {
 }
 
 # Output current date and time in ISO-8601 format.
-# Usage: datetime_iso_now [-v var]
+# Usage: datetime_iso_now
 # Example: datetime_iso_now  # => 2024-01-01T12:00:00+09:00
 datetime_iso_now() {
-  local var_name_6b8cd62=
-  test "${1-}" = "-v" && var_name_6b8cd62="$2" && shift 2
-  if test "$var_name_6b8cd62" = datetime_iso
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    mut_datetime_iso_now
-    return
-  fi
   local datetime_iso=
   mut_datetime_iso_now || return
-  print_to "$var_name_6b8cd62" "$datetime_iso"
+  printf '%s\n' "$datetime_iso"
 }
 
 # Convert an ISO-8601 date string to UNIX epoch seconds.
-# Usage: iso_to_epoch [-v var] <ISO_time>
+# Usage: iso_to_epoch <ISO_time>
 # Example: iso_to_epoch 2024-01-01T12:00:00+0900  # => 1704078000
 iso_to_epoch() {
-  local var_name_b273087=
-  test "${1-}" = "-v" && var_name_b273087="$2" && shift 2
   # Return a failure rather than exit, as "${1:?...}" of mut_datetime_epoch_from_iso would.
   if test -z "${1-}"
   then
     echo "No ISO datetime is given." >&2
     return 1
   fi
-  if test "$var_name_b273087" = datetime_epoch
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    mut_datetime_epoch_from_iso "$1"
-    return
-  fi
   local datetime_epoch=
   mut_datetime_epoch_from_iso "$1" || return
-  print_to "$var_name_b273087" "$datetime_epoch"
+  printf '%s\n' "$datetime_epoch"
 }
 
 # Convert UNIX epoch seconds to an ISO-8601 date string.
-# Usage: epoch_to_iso [-v var] <epoch>
+# Usage: epoch_to_iso <epoch>
 # Example: epoch_to_iso 1704078000  # => 2024-01-01T12:00:00+09:00
 epoch_to_iso() {
-  local var_name_9e0e638=
-  test "${1-}" = "-v" && var_name_9e0e638="$2" && shift 2
   # Return a failure rather than exit, as "${1:?...}" of mut_datetime_iso_from_epoch would.
   test -n "${1-}" || return 1
-  if test "$var_name_9e0e638" = datetime_iso
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    mut_datetime_iso_from_epoch "$1"
-    return
-  fi
   local datetime_iso=
   mut_datetime_iso_from_epoch "$1" || return
-  print_to "$var_name_9e0e638" "$datetime_iso"
+  printf '%s\n' "$datetime_iso"
 }
 
 # Touch files, setting their modification time to the given ISO-8601 time.
@@ -261,22 +238,14 @@ mut_datetime_iso_from_mtime() {
 }
 
 # Output last modification time of a file in ISO-8601 format.
-# Usage: last_mod_iso [-v var] <file>
+# Usage: last_mod_iso <file>
 # Example: last_mod_iso file.txt  # => 2024-01-01T12:00:00+09:00
 last_mod_iso() {
-  local var_name_ccb3c5a=
-  test "${1-}" = "-v" && var_name_ccb3c5a="$2" && shift 2
   # Return a failure rather than exit, as "${1:?...}" of mut_datetime_iso_from_mtime would.
   test -n "${1-}" || return 1
-  if test "$var_name_ccb3c5a" = datetime_iso
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    mut_datetime_iso_from_mtime "$1"
-    return
-  fi
   local datetime_iso=
   mut_datetime_iso_from_mtime "$1" || return
-  print_to "$var_name_ccb3c5a" "$datetime_iso"
+  printf '%s\n' "$datetime_iso"
 }
 
 # Set the caller's $datetime_epoch to the last modification time of the file in UNIX epoch seconds.
@@ -298,22 +267,14 @@ mut_datetime_epoch_from_mtime() {
 }
 
 # Output last modification time of a file in UNIX epoch seconds.
-# Usage: last_mod_epoch [-v var] <file>
+# Usage: last_mod_epoch <file>
 # Example: last_mod_epoch file.txt  # => 1704078000
 last_mod_epoch() {
-  local var_name_c1e029a=
-  test "${1-}" = "-v" && var_name_c1e029a="$2" && shift 2
   # Return a failure rather than exit, as "${1:?...}" of mut_datetime_epoch_from_mtime would.
   test -n "${1-}" || return 1
-  if test "$var_name_c1e029a" = datetime_epoch
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    mut_datetime_epoch_from_mtime "$1"
-    return
-  fi
   local datetime_epoch=
   mut_datetime_epoch_from_mtime "$1" || return
-  print_to "$var_name_c1e029a" "$datetime_epoch"
+  printf '%s\n' "$datetime_epoch"
 }
 
 # ==========================================================================
@@ -450,23 +411,14 @@ mut_datetime_iso_to_utc() {
 }
 
 # Convert the ISO datetime with a time zone to UTC.
-# Usage: iso_datetime_to_utc [-v var] <ISO_datetime>
+# Usage: iso_datetime_to_utc <ISO_datetime>
 # Example: iso_datetime_to_utc 2025-01-01T09:00:00+0900  # => 2025-01-01T00:00:00Z
 iso_datetime_to_utc() {
-  local var_name_d364541=
-  test "${1-}" = "-v" && var_name_d364541="$2" && shift 2
   # Return a failure rather than exit, as "${datetime_iso:?...}" of mut_datetime_iso_to_utc would.
   test -n "${1-}" || return 1
-  if test "$var_name_d364541" = datetime_iso
-  then
-    # The local below would hide the caller's variable, so update it directly.
-    datetime_iso="$1"
-    mut_datetime_iso_to_utc
-    return
-  fi
   local datetime_iso="$1"
   mut_datetime_iso_to_utc || return
-  print_to "$var_name_d364541" "$datetime_iso"
+  printf '%s\n' "$datetime_iso"
 }
 
 #endregion

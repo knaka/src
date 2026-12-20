@@ -17,16 +17,17 @@ docker_build_if_outdated() {
   local image="$1"
   local dockerfile="$2"
   local created_at_iso
-  local created_at
-  local mtime
-  last_mod_epoch -v mtime "$dockerfile" || return
+  local created_at=
+  local datetime_epoch=
+  mut_datetime_epoch_from_mtime "$dockerfile" || return
+  local mtime="$datetime_epoch"
   # .Created is an ISO 8601 datetime in UTC.
   # Without a creation time of the image to compare, build it but leave the Dockerfile's modification time as it is.
-  if created_at_iso="$(docker_image_creation_iso "$image")"
+  if created_at_iso="$(docker_image_creation_iso "$image")" && mut_datetime_epoch_from_iso "$created_at_iso"
   then
-    iso_to_epoch -v created_at "$created_at_iso"
+    created_at="$datetime_epoch"
   fi
-  if test -z "$created_at_iso" || test "$created_at" -lt "$mtime"
+  if test -z "$created_at" || test "$created_at" -lt "$mtime"
   then
     echo Building image "$image" from "$dockerfile" ... >&2
     docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2

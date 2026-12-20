@@ -39,8 +39,9 @@ test_datetime() {
   # Converts date to epoch.
   assert_eq 1735732800 "$(iso_to_epoch "2025-01-01T12:00:00Z")"
   assert_eq 1735700400 "$(iso_to_epoch "2025-01-01T12:00:00+0900")"
-  iso_to_epoch -v result "2025-01-01T12:00:00+0900"
-  assert_eq 1735700400 "$result"
+  local datetime_epoch=
+  mut_datetime_epoch_from_iso "2025-01-01T12:00:00+0900"
+  assert_eq 1735700400 "$datetime_epoch"
 
   # Converts epoch to date.
   assert_eq "2025-01-01T12:00:00Z" "$(TZ=UTC0 epoch_to_iso 1735732800)"
@@ -64,8 +65,9 @@ test_datetime() {
   assert_eq "2024-02-29T16:00:00Z" "$(iso_datetime_to_utc "2024-03-01T01:00:00+09:00")"
   assert_eq "2025-01-01T01:30:00Z" "$(iso_datetime_to_utc "2024-12-31T20:00:00.123-05:30")"
   assert_eq "1969-12-31T15:00:00Z" "$(iso_datetime_to_utc "1970-01-01T00:00:00+09")"
-  iso_datetime_to_utc -v result "2024-03-01T01:00:00+09:00"
-  assert_eq "2024-02-29T16:00:00Z" "$result"
+  local datetime_iso="2024-03-01T01:00:00+09:00"
+  mut_datetime_iso_to_utc
+  assert_eq "2024-02-29T16:00:00Z" "$datetime_iso"
   assert_false iso_datetime_to_utc "2025-01-01T09:00:00"
 }
 
