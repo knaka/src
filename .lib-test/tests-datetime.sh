@@ -49,15 +49,16 @@ test_datetime() {
 
   # Extracts each component.
   local iso_datetime="2025-01-02T12:23:34+0000"
-  assert_eq "2025" "$(iso_datetime_year "$iso_datetime")"
-  assert_eq "01" "$(iso_datetime_month "$iso_datetime")"
-  assert_eq "02" "$(iso_datetime_day "$iso_datetime")"
-  assert_eq "12" "$(iso_datetime_hour "$iso_datetime")"
-  iso_datetime_hour -v result "$iso_datetime"
-  assert_eq "$result" 12
-  assert_eq "23" "$(iso_datetime_minute "$iso_datetime")"
-  assert_eq "34" "$(iso_datetime_second "$iso_datetime")"
-  assert_eq "+0000" "$(iso_datetime_timezone "$iso_datetime")"
+  assert_eq "2025" "$(datetime_iso_year "$iso_datetime")"
+  assert_eq "01" "$(datetime_iso_month "$iso_datetime")"
+  assert_eq "02" "$(datetime_iso_day "$iso_datetime")"
+  assert_eq "12" "$(datetime_iso_hour "$iso_datetime")"
+  local datetime_hour=
+  mut_datetime_hour_from_iso "$iso_datetime"
+  assert_eq "$datetime_hour" 12
+  assert_eq "23" "$(datetime_iso_minute "$iso_datetime")"
+  assert_eq "34" "$(datetime_iso_second "$iso_datetime")"
+  assert_eq "+0000" "$(datetime_iso_timezone "$iso_datetime")"
 
   # Converts to UTC.
   assert_eq "2025-01-01T00:00:00Z" "$(iso_datetime_to_utc "2025-01-01T09:00:00+0900")"
@@ -77,5 +78,5 @@ test_timezone() {
   assert_eq 0 "$(iso_to_epoch "1970-01-01T09:00:00+0900")"
   local local_datetime
   local_datetime="$(TZ=UTC+3 epoch_to_iso "$(iso_to_epoch "1970-01-01T00:00:00Z")")"
-  assert_eq -- "-03:00" "$(iso_datetime_timezone "$local_datetime")"
+  assert_eq -- "-03:00" "$(datetime_iso_timezone "$local_datetime")"
 }

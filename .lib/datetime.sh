@@ -8,7 +8,7 @@ set -- __LIB_DATETIME_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return
 # A datetime without a time zone, which ISO 8601 regards as local time, is rejected as an error, so that every datetime can be normalized unambiguously. The epoch seconds are counted in UTC.
 # [RFC 3339 vs ISO 8601](https://ijmacd.github.io/rfc3339-iso8601/)
 # A mut_<variable>_<verb> function sets or updates the caller's $datetime_iso or $datetime_epoch, which the caller declares with `local` first. It runs no command substitution of its own beyond the external command it needs, and a failure reaches the caller as it is. Each of the other conversions prints the value, and is a wrapper of a mut_ function, for use in a command substitution.
-# The functions that extract a component of an ISO datetime print it, or assign it to the variable given with "-v var" as printf of Bash does. The value is computed by an inner function with a hash-suffixed name, which sets it to result_b20e134 and is free to use any local variables, so that they do not shadow the variable whose name is given by the caller.
+# The components of an ISO datetime are extracted into $datetime_year, $datetime_month, $datetime_day, $datetime_hour, $datetime_minute, $datetime_second and $datetime_timezone, in the same way.
 
 if test "${BASH_VERSION+set}"; then eval 'cd "${BASH_SOURCE%[/\\]*}"' || cd .; elif test "${1-}" = _SCRDIR; then cd "$2" || exit; else cd "${0%[/\\]*}" || cd .; fi 2>/dev/null; set -- _SCRDIR . "$OLDPWD" "$@" # shpp:sources
 . ./utils.sh
@@ -17,7 +17,10 @@ cd "$3" || exit; shift 3 # /shpp:sources
 readonly DATETIME_ISO_FORMAT='%Y-%m-%dT%H:%M:%S%z'
 readonly DATETIME_ISO_FORMAT_UTC='%Y-%m-%dT%H:%M:%SZ'
 
-result_b20e134=
+# Messages for "${1:?...}" in a function that takes an ISO datetime, epoch seconds or a file as its argument. The shell prints them after "1:", and exits.
+readonly MSG_DATETIME_ISO_NOT_GIVEN="the ISO datetime must be given"
+readonly MSG_DATETIME_EPOCH_NOT_GIVEN="the epoch seconds must be given"
+readonly MSG_FILE_NOT_GIVEN="the file must be given"
 
 # Normalize the time zone at the end of the caller's $datetime_iso, which date(1) writes as "+0900" or "+09:00": "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
 # Usage: mut_datetime_iso_normalize_timezone
@@ -59,7 +62,7 @@ mut_datetime_iso_now() {
 # Example: mut_datetime_iso_from_epoch 1704078000  # datetime_iso=2024-01-01T12:00:00+09:00
 mut_datetime_iso_from_epoch() {
   : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
-  local epoch="${1:?the epoch seconds must be given}"
+  local epoch="${1:?$MSG_DATETIME_EPOCH_NOT_GIVEN}"
   if is_macos
   then
     # -j: Do not try to set the dates. -r: Use the given epoch seconds.
@@ -83,9 +86,10 @@ mut_datetime_epoch_now() {
 # Example: mut_datetime_epoch_from_iso 2024-01-01T12:00:00+09:00  # datetime_epoch=1704078000
 mut_datetime_epoch_from_iso() {
   : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
-  local iso="${1:?the ISO datetime must be given}"
-  local zone
-  datetime_iso_timezone_8324622 "$iso"; zone="$result_b20e134"
+  local iso="${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  local datetime_timezone=
+  mut_datetime_timezone_from_iso "$iso"
+  local zone="$datetime_timezone"
   if test -z "$zone"
   then
     echo "No time zone in \"$iso\"." >&2
@@ -166,9 +170,9 @@ touch_iso() {
     echo "Usage: $(arg0_basename) --mtime=<ISO_time> <file>..." >&2
     return 1
   fi
-  local zone
-  datetime_iso_timezone_8324622 "$datetime_iso"; zone="$result_b20e134"
-  if test -z "$zone"
+  local datetime_timezone=
+  mut_datetime_timezone_from_iso "$datetime_iso"
+  if test -z "$datetime_timezone"
   then
     echo "No time zone in \"$datetime_iso\"." >&2
     return 1
@@ -220,7 +224,7 @@ touch_epoch() {
 # Usage: mut_datetime_iso_from_mtime <file>
 mut_datetime_iso_from_mtime() {
   : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
-  local file="${1:?the file must be given}"
+  local file="${1:?$MSG_FILE_NOT_GIVEN}"
   if is_macos
   then
     # S: String
@@ -252,7 +256,7 @@ last_mod_iso() {
 # Usage: mut_datetime_epoch_from_mtime <file>
 mut_datetime_epoch_from_mtime() {
   : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
-  local file="${1:?the file must be given}"
+  local file="${1:?$MSG_FILE_NOT_GIVEN}"
   if is_macos
   then
     # m: Last modified, as epoch seconds without -t
@@ -280,114 +284,148 @@ last_mod_epoch() {
 # ==========================================================================
 #region Extract ISO datetime components.
 
-iso_datetime_year_25dd9ce() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime%%-*}"
+# Set the caller's $datetime_year to the year of the ISO datetime.
+# Usage: mut_datetime_year_from_iso <ISO_datetime>
+# Example: mut_datetime_year_from_iso 2025-01-02T12:23:34+0900  # datetime_year=2025
+mut_datetime_year_from_iso() {
+  : "${datetime_year?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_year="${1%%-*}"
 }
 
-# Extract the year of the ISO datetime.
-# Usage: iso_datetime_year [-v var] <ISO_datetime>
-iso_datetime_year() {
-  local var_name_2d11c00=
-  test "${1-}" = "-v" && var_name_2d11c00="$2" && shift 2
-  iso_datetime_year_25dd9ce "$@" || return $?
-  print_to "$var_name_2d11c00" "$result_b20e134"
+# Output the year of the ISO datetime.
+# Usage: datetime_iso_year <ISO_datetime>
+datetime_iso_year() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_year_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_year=
+  mut_datetime_year_from_iso "$1"
+  printf '%s\n' "$datetime_year"
 }
 
-iso_datetime_month_ec3e4f1() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*-}"
-  result_b20e134="${result_b20e134%%-*}"
+# Set the caller's $datetime_month to the month of the ISO datetime.
+# Usage: mut_datetime_month_from_iso <ISO_datetime>
+# Example: mut_datetime_month_from_iso 2025-01-02T12:23:34+0900  # datetime_month=01
+mut_datetime_month_from_iso() {
+  : "${datetime_month?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_month="${1#*-}"
+  datetime_month="${datetime_month%%-*}"
 }
 
-# Extract the month of the ISO datetime.
-# Usage: iso_datetime_month [-v var] <ISO_datetime>
-iso_datetime_month() {
-  local var_name_ee105db=
-  test "${1-}" = "-v" && var_name_ee105db="$2" && shift 2
-  iso_datetime_month_ec3e4f1 "$@" || return $?
-  print_to "$var_name_ee105db" "$result_b20e134"
+# Output the month of the ISO datetime.
+# Usage: datetime_iso_month <ISO_datetime>
+datetime_iso_month() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_month_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_month=
+  mut_datetime_month_from_iso "$1"
+  printf '%s\n' "$datetime_month"
 }
 
-iso_datetime_day_bc6befe() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*-}"
-  result_b20e134="${result_b20e134#*-}"
-  result_b20e134="${result_b20e134%%T*}"
+# Set the caller's $datetime_day to the day of the ISO datetime.
+# Usage: mut_datetime_day_from_iso <ISO_datetime>
+# Example: mut_datetime_day_from_iso 2025-01-02T12:23:34+0900  # datetime_day=02
+mut_datetime_day_from_iso() {
+  : "${datetime_day?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_day="${1#*-}"
+  datetime_day="${datetime_day#*-}"
+  datetime_day="${datetime_day%%T*}"
 }
 
-# Extract the day of the ISO datetime.
-# Usage: iso_datetime_day [-v var] <ISO_datetime>
-iso_datetime_day() {
-  local var_name_f0b630f=
-  test "${1-}" = "-v" && var_name_f0b630f="$2" && shift 2
-  iso_datetime_day_bc6befe "$@" || return $?
-  print_to "$var_name_f0b630f" "$result_b20e134"
+# Output the day of the ISO datetime.
+# Usage: datetime_iso_day <ISO_datetime>
+datetime_iso_day() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_day_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_day=
+  mut_datetime_day_from_iso "$1"
+  printf '%s\n' "$datetime_day"
 }
 
-iso_datetime_hour_2d32609() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*T}"
-  result_b20e134="${result_b20e134%%:*}"
+# Set the caller's $datetime_hour to the hour of the ISO datetime.
+# Usage: mut_datetime_hour_from_iso <ISO_datetime>
+# Example: mut_datetime_hour_from_iso 2025-01-02T12:23:34+0900  # datetime_hour=12
+mut_datetime_hour_from_iso() {
+  : "${datetime_hour?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_hour="${1#*T}"
+  datetime_hour="${datetime_hour%%:*}"
 }
 
-# Extract the hour of the ISO datetime.
-# Usage: iso_datetime_hour [-v var] <ISO_datetime>
-iso_datetime_hour() {
-  local var_name_8915ff5=
-  test "${1-}" = "-v" && var_name_8915ff5="$2" && shift 2
-  iso_datetime_hour_2d32609 "$@" || return $?
-  print_to "$var_name_8915ff5" "$result_b20e134"
+# Output the hour of the ISO datetime.
+# Usage: datetime_iso_hour <ISO_datetime>
+datetime_iso_hour() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_hour_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_hour=
+  mut_datetime_hour_from_iso "$1"
+  printf '%s\n' "$datetime_hour"
 }
 
-iso_datetime_minute_cbdb6d5() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*T}"
-  result_b20e134="${result_b20e134#*:}"
-  result_b20e134="${result_b20e134%%:*}"
+# Set the caller's $datetime_minute to the minute of the ISO datetime.
+# Usage: mut_datetime_minute_from_iso <ISO_datetime>
+# Example: mut_datetime_minute_from_iso 2025-01-02T12:23:34+0900  # datetime_minute=23
+mut_datetime_minute_from_iso() {
+  : "${datetime_minute?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_minute="${1#*T}"
+  datetime_minute="${datetime_minute#*:}"
+  datetime_minute="${datetime_minute%%:*}"
 }
 
-# Extract the minute of the ISO datetime.
-# Usage: iso_datetime_minute [-v var] <ISO_datetime>
-iso_datetime_minute() {
-  local var_name_6d1af76=
-  test "${1-}" = "-v" && var_name_6d1af76="$2" && shift 2
-  iso_datetime_minute_cbdb6d5 "$@" || return $?
-  print_to "$var_name_6d1af76" "$result_b20e134"
+# Output the minute of the ISO datetime.
+# Usage: datetime_iso_minute <ISO_datetime>
+datetime_iso_minute() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_minute_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_minute=
+  mut_datetime_minute_from_iso "$1"
+  printf '%s\n' "$datetime_minute"
 }
 
-iso_datetime_second_a08d944() {
-  local iso_datetime="$1"
-  result_b20e134="${iso_datetime#*T}"
-  result_b20e134="${result_b20e134#*:}"
-  result_b20e134="${result_b20e134#*:}"
+# Set the caller's $datetime_second to the second of the ISO datetime.
+# Usage: mut_datetime_second_from_iso <ISO_datetime>
+# Example: mut_datetime_second_from_iso 2025-01-02T12:23:34+0900  # datetime_second=34
+mut_datetime_second_from_iso() {
+  : "${datetime_second?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_second="${1#*T}"
+  datetime_second="${datetime_second#*:}"
+  datetime_second="${datetime_second#*:}"
   # Drop what follows the digits, such as the fraction of a second and the time zone ("Z" or "+0900").
-  result_b20e134="${result_b20e134%%[!0-9]*}"
+  datetime_second="${datetime_second%%[!0-9]*}"
 }
 
-# Extract the second of the ISO datetime.
-# Usage: iso_datetime_second [-v var] <ISO_datetime>
-iso_datetime_second() {
-  local var_name_2c8d9a8=
-  test "${1-}" = "-v" && var_name_2c8d9a8="$2" && shift 2
-  iso_datetime_second_a08d944 "$@" || return $?
-  print_to "$var_name_2c8d9a8" "$result_b20e134"
+# Output the second of the ISO datetime.
+# Usage: datetime_iso_second <ISO_datetime>
+datetime_iso_second() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_second_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_second=
+  mut_datetime_second_from_iso "$1"
+  printf '%s\n' "$datetime_second"
 }
 
-# The time zone is what follows the time, starting with "Z", "+" or "-", such as "Z", "+0900" or "-05:00". It is empty if not given.
-datetime_iso_timezone_8324622() {
-  local datetime_iso="$1"
-  result_b20e134="${datetime_iso#*T}"
-  result_b20e134="${result_b20e134#"${result_b20e134%%[Zz+-]*}"}"
+# Set the caller's $datetime_timezone to the time zone of the ISO datetime. The time zone is what follows the time, starting with "Z", "+" or "-", such as "Z", "+0900" or "-05:00". It is empty if not given.
+# Usage: mut_datetime_timezone_from_iso <ISO_datetime>
+# Example: mut_datetime_timezone_from_iso 2025-01-02T12:23:34+0900  # datetime_timezone=+0900
+mut_datetime_timezone_from_iso() {
+  : "${datetime_timezone?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ISO_NOT_GIVEN}"
+  datetime_timezone="${1#*T}"
+  datetime_timezone="${datetime_timezone#"${datetime_timezone%%[Zz+-]*}"}"
 }
 
-# Extract the time zone of the ISO datetime.
-# Usage: iso_datetime_timezone [-v var] <ISO_datetime>
-iso_datetime_timezone() {
-  local var_name_ad4f11f=
-  test "${1-}" = "-v" && var_name_ad4f11f="$2" && shift 2
-  datetime_iso_timezone_8324622 "$@" || return $?
-  print_to "$var_name_ad4f11f" "$result_b20e134"
+# Output the time zone of the ISO datetime.
+# Usage: datetime_iso_timezone <ISO_datetime>
+datetime_iso_timezone() {
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_timezone_from_iso would.
+  test -n "${1-}" || return 1
+  local datetime_timezone=
+  mut_datetime_timezone_from_iso "$1"
+  printf '%s\n' "$datetime_timezone"
 }
 
 #endregion
