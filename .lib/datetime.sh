@@ -421,11 +421,19 @@ iso_datetime_timezone() {
 # ==========================================================================
 #region Convert ISO datetime.
 
-iso_datetime_to_utc_a8c54bd() {
-  local epoch_seconds
-  iso_to_epoch -v epoch_seconds "$1" || return $?
-  # Set TZ in the subshell, as an assignment before a function call may remain after it on some shells, such as Bash in POSIX mode.
-  result_b20e134="$(TZ=UTC0 epoch_to_iso "$epoch_seconds")"
+# Convert the caller's $datetime_iso, which has a time zone, to UTC.
+# Usage: mut_datetime_iso_to_utc
+# Example: datetime_iso=2025-01-01T09:00:00+0900; mut_datetime_iso_to_utc  # datetime_iso=2025-01-01T00:00:00Z
+mut_datetime_iso_to_utc() {
+  local datetime_epoch=
+  mut_datetime_epoch_from_iso "${datetime_iso:?$MSG_MUT_VAR_EMPTY}" || return
+  # -u: Use UTC, rather than TZ=UTC0, which could remain set after a function call on some shells.
+  if is_macos
+  then
+    datetime_iso="$(date -j -u -r "$datetime_epoch" +"$DATETIME_ISO_FORMAT_UTC")"
+  else
+    datetime_iso="$(date -u -d @"$datetime_epoch" +"$DATETIME_ISO_FORMAT_UTC")"
+  fi
 }
 
 # Convert the ISO datetime with a time zone to UTC.
@@ -434,8 +442,18 @@ iso_datetime_to_utc_a8c54bd() {
 iso_datetime_to_utc() {
   local var_name_d364541=
   test "${1-}" = "-v" && var_name_d364541="$2" && shift 2
-  iso_datetime_to_utc_a8c54bd "$@" || return $?
-  print_to "$var_name_d364541" "$result_b20e134"
+  # Return a failure rather than exit, as "${datetime_iso:?...}" of mut_datetime_iso_to_utc would.
+  test -n "${1-}" || return 1
+  if test "$var_name_d364541" = datetime_iso
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    datetime_iso="$1"
+    mut_datetime_iso_to_utc
+    return
+  fi
+  local datetime_iso="$1"
+  mut_datetime_iso_to_utc || return
+  print_to "$var_name_d364541" "$datetime_iso"
 }
 
 #endregion
