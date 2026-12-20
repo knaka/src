@@ -6,9 +6,14 @@ pushd "${BASH_SOURCE[0]%[/\\]*}" &>/dev/null || pushd . >/dev/null
 . ./datetime.sh
 popd >/dev/null || exit
 
-docker_image_creation_iso() {
-  local created_at
-  docker image inspect --format '{{.Created}}' "$1" 2>/dev/null
+readonly MSG_DOCKER_IMAGE_NOT_GIVEN="the image must be given"
+
+# Set the caller's $docker_image_created_at_iso to the creation time of the image, an ISO 8601 datetime in UTC. Fail if the image is missing.
+# Usage: mut_docker_image_created_at_iso_from_name <image>
+mut_docker_image_created_at_iso_from_name() {
+  : "${docker_image_created_at_iso?$MSG_MUT_VAR_UNDECLARED}"
+  docker_image_created_at_iso="$(docker image inspect --format '{{.Created}}' \
+    "${1:?$MSG_DOCKER_IMAGE_NOT_GIVEN}" 2>/dev/null )"
 }
 
 # Build the image from the Dockerfile and tag it with the name, only when the image is missing or older than the Dockerfile, as `docker build` of dkl takes long even when every step is cached. The build context is the current directory, but only the Dockerfile is compared: changes of the files that it copies from the context do not trigger a build. The build output goes to stderr so that it does not mix with the caller's output.
@@ -16,24 +21,26 @@ docker_image_creation_iso() {
 docker_build_if_outdated() {
   local image="$1"
   local dockerfile="$2"
-  local created_at_iso
-  local created_at=
-  local datetime_epoch=
-  mut_datetime_epoch_from_mtime "$dockerfile" || return
-  local mtime="$datetime_epoch"
-  # .Created is an ISO 8601 datetime in UTC.
-  # Without a creation time of the image to compare, build it but leave the Dockerfile's modification time as it is.
-  if created_at_iso="$(docker_image_creation_iso "$image")" && mut_datetime_epoch_from_iso "$created_at_iso"
+  if ! test -f "$dockerfile"
   then
-    created_at="$datetime_epoch"
+    echo "No Dockerfile \"$dockerfile\"." >&2
+    return 1
   fi
-  if test -z "$created_at" || test "$created_at" -lt "$mtime"
+  # Prefix a relative path with "./", so that datetime_test does not take it for an ISO datetime or epoch seconds.
+  case "$dockerfile" in
+    (/*) ;;
+    (*) dockerfile="./$dockerfile";;
+  esac
+  local docker_image_created_at_iso=
+  # Build the image if it is missing or older than the Dockerfile. If its creation time cannot be read, datetime_test fails with 2, and the image is built in the same way.
+  if ! mut_docker_image_created_at_iso_from_name "$image" \
+    || ! datetime_test "$docker_image_created_at_iso" -ge "$dockerfile" 2>/dev/null
   then
     echo Building image "$image" from "$dockerfile" ... >&2
     docker buildx build --load --quiet --tag "$image" --file "$dockerfile" . >&2
     echo Done. >&2
-    created_at_iso="$(docker_image_creation_iso "$image")" || return
-    touch_iso --mtime="$created_at_iso" "$dockerfile"
+    mut_docker_image_created_at_iso_from_name "$image" || return
+    touch_iso --mtime="$docker_image_created_at_iso" "$dockerfile"
   fi
 }
 
