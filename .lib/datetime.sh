@@ -126,48 +126,27 @@ datetime_iso_now() {
   print_to "$var_name_6b8cd62" "$datetime_iso"
 }
 
-iso_to_epoch_print_1d6235e() {
-  local iso_date="$1"
-  # Reject a datetime without a time zone on every platform, rather than regarding it as local.
-  local zone
-  datetime_iso_timezone_8324622 "$iso_date"; zone="$result_b20e134"
-  if test -z "$zone"
-  then
-    echo "No time zone in \"$iso_date\"." >&2
-    return 1
-  fi
-  if is_macos
-  then
-    # BSD date(1) reads the time zone with "%z" only as "+0900". Normalize "Z", "+09:00" and "+09" into that form, and drop the fraction of a second, which it cannot read either.
-    local time="${iso_date#*T}"
-    time="${time%%[.,Zz+-]*}"
-    local datetime="${iso_date%%T*}T$time"
-    case "$zone" in
-      ([Zz]) zone=+0000;;
-      ([+-][0-9][0-9]:[0-9][0-9]) zone="${zone%:*}${zone##*:}";;
-      ([+-][0-9][0-9]) zone="${zone}00";;
-    esac
-    date -j -f "$DATETIME_ISO_FORMAT" "$datetime$zone" +%s
-  elif is_windows
-  then
-    pwsh.exe -NoProfile -Command "Get-Date \"$iso_date\" -UFormat %s"
-  else
-    date -d "$iso_date" +%s
-  fi
-}
-
-iso_to_epoch_7e83daf() {
-  result_b20e134="$(iso_to_epoch_print_1d6235e "$@")"
-}
-
 # Convert an ISO-8601 date string to UNIX epoch seconds.
 # Usage: iso_to_epoch [-v var] <ISO_time>
 # Example: iso_to_epoch 2024-01-01T12:00:00+0900  # => 1704078000
 iso_to_epoch() {
   local var_name_b273087=
   test "${1-}" = "-v" && var_name_b273087="$2" && shift 2
-  iso_to_epoch_7e83daf "$@" || return $?
-  print_to "$var_name_b273087" "$result_b20e134"
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_epoch_from_iso would.
+  if test -z "${1-}"
+  then
+    echo "No ISO datetime is given." >&2
+    return 1
+  fi
+  if test "$var_name_b273087" = datetime_epoch
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    mut_datetime_epoch_from_iso "$1"
+    return
+  fi
+  local datetime_epoch=
+  mut_datetime_epoch_from_iso "$1" || return
+  print_to "$var_name_b273087" "$datetime_epoch"
 }
 
 epoch_to_iso_print_22ee245() {
