@@ -240,9 +240,11 @@ touch_epoch() {
   fi
 }
 
-last_mod_iso_print_bb54c05() {
-  local file="$1"
-  local datetime_iso=
+# Set the caller's $datetime_iso to the last modification time of the file, in the local time zone, or in UTC with TZ=UTC0.
+# Usage: mut_datetime_iso_from_mtime <file>
+mut_datetime_iso_from_mtime() {
+  : "${datetime_iso?$MSG_MUT_VAR_UNDECLARED}"
+  local file="${1:?the file must be given}"
   if is_macos
   then
     # S: String
@@ -257,11 +259,6 @@ last_mod_iso_print_bb54c05() {
     datetime_iso="$(date --date "$(stat --format "%y" "$file")" +"$DATETIME_ISO_FORMAT")"
   fi || return
   mut_datetime_iso_normalize_timezone
-  printf '%s\n' "$datetime_iso"
-}
-
-last_mod_iso_2622fbe() {
-  result_b20e134="$(last_mod_iso_print_bb54c05 "$@")"
 }
 
 # Output last modification time of a file in ISO-8601 format.
@@ -270,27 +267,35 @@ last_mod_iso_2622fbe() {
 last_mod_iso() {
   local var_name_ccb3c5a=
   test "${1-}" = "-v" && var_name_ccb3c5a="$2" && shift 2
-  last_mod_iso_2622fbe "$@" || return $?
-  print_to "$var_name_ccb3c5a" "$result_b20e134"
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_iso_from_mtime would.
+  test -n "${1-}" || return 1
+  if test "$var_name_ccb3c5a" = datetime_iso
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    mut_datetime_iso_from_mtime "$1"
+    return
+  fi
+  local datetime_iso=
+  mut_datetime_iso_from_mtime "$1" || return
+  print_to "$var_name_ccb3c5a" "$datetime_iso"
 }
 
-last_mod_epoch_print_76abfda() {
-  local file="$1"
+# Set the caller's $datetime_epoch to the last modification time of the file in UNIX epoch seconds.
+# Usage: mut_datetime_epoch_from_mtime <file>
+mut_datetime_epoch_from_mtime() {
+  : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
+  local file="${1:?the file must be given}"
   if is_macos
   then
     # m: Last modified, as epoch seconds without -t
-    stat -f "%m" "$file"
+    datetime_epoch="$(stat -f "%m" "$file")"
   elif is_bbwin
   then
     # BusyBox stat(1) has no long options.
-    stat -c "%Y" "$file"
+    datetime_epoch="$(stat -c "%Y" "$file")"
   else
-    stat --format "%Y" "$file"
+    datetime_epoch="$(stat --format "%Y" "$file")"
   fi
-}
-
-last_mod_epoch_4137e7e() {
-  result_b20e134="$(last_mod_epoch_print_76abfda "$@")"
 }
 
 # Output last modification time of a file in UNIX epoch seconds.
@@ -299,8 +304,17 @@ last_mod_epoch_4137e7e() {
 last_mod_epoch() {
   local var_name_c1e029a=
   test "${1-}" = "-v" && var_name_c1e029a="$2" && shift 2
-  last_mod_epoch_4137e7e "$@" || return $?
-  print_to "$var_name_c1e029a" "$result_b20e134"
+  # Return a failure rather than exit, as "${1:?...}" of mut_datetime_epoch_from_mtime would.
+  test -n "${1-}" || return 1
+  if test "$var_name_c1e029a" = datetime_epoch
+  then
+    # The local below would hide the caller's variable, so update it directly.
+    mut_datetime_epoch_from_mtime "$1"
+    return
+  fi
+  local datetime_epoch=
+  mut_datetime_epoch_from_mtime "$1" || return
+  print_to "$var_name_c1e029a" "$datetime_epoch"
 }
 
 # ==========================================================================
