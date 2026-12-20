@@ -172,28 +172,28 @@ epoch_to_iso() {
 # Usage: touch_iso --mtime=<ISO_time> <file>...
 # Example: touch_iso --mtime=2024-01-01T12:00:00Z file.txt
 touch_iso() {
-  local mtime=
+  local datetime_iso=
   OPTIND=1; while getopts _-:d: OPT
   do
     test "$OPT" = - && OPT="${OPTARG%%=*}" && OPTARG="${OPTARG#"$OPT"=}"
     case "$OPT" in
-      (d|mtime) mtime="$OPTARG";;
+      (d|mtime) datetime_iso="$OPTARG";;
       (?) return 1;;
       (*) echo "$0: illegal option -- $OPT" >&2; return 1;;
     esac
   done
   shift $((OPTIND-1))
 
-  if test -z "$mtime"
+  if test -z "$datetime_iso"
   then
     echo "Usage: $(arg0_basename) --mtime=<ISO_time> <file>..." >&2
     return 1
   fi
   local zone
-  datetime_iso_timezone_8324622 "$mtime"; zone="$result_b20e134"
+  datetime_iso_timezone_8324622 "$datetime_iso"; zone="$result_b20e134"
   if test -z "$zone"
   then
-    echo "No time zone in \"$mtime\"." >&2
+    echo "No time zone in \"$datetime_iso\"." >&2
     return 1
   fi
   if is_bbwin
@@ -202,18 +202,16 @@ touch_iso() {
     local file
     for file in "$@"
     do
-      pwsh.exe -NoProfile -Command "Set-ItemProperty \"$file\" -Name LastWriteTime -Value \"$mtime\""
+      pwsh.exe -NoProfile -Command "Set-ItemProperty \"$file\" -Name LastWriteTime -Value \"$datetime_iso\""
     done
     return
   fi
   if is_macos
   then
-    # BSD touch(1) accepts no time zone other than "Z". Convert to UTC, so that any form that mut_datetime_epoch_from_iso accepts can be given.
-    local datetime_iso="$mtime"
+    # BSD touch(1) accepts no time zone other than "Z". Convert to UTC.
     mut_datetime_iso_to_utc || return
-    mtime="$datetime_iso"
   fi
-  touch -d "$mtime" "$@"
+  touch -d "$datetime_iso" "$@"
 }
 
 # Touch files, setting their modification time to the given UNIX epoch seconds.
