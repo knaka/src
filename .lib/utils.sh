@@ -194,51 +194,82 @@ fi
 # The caller declares the variable with a value, as in `local variable=`, since `local variable` alone leaves it unset on Dash and Zsh. Zsh does not expand the word of these forms, and prints the name of the constant instead.
 readonly MSG_MUT_VAR_UNDECLARED="must be declared by the caller with a value, even an empty one"
 readonly MSG_MUT_VAR_EMPTY="must be set to a non-empty value by the caller"
+readonly MSG_SHELLSTATE_IFS_NOT_GIVEN="the value of IFS must be given, even an empty one"
 
-# Functions that set or unset a shell option (shell attribute) and add the command to change it back to the caller's $shellattrs, only when they change it. They are named after the options of `set -o`. shellattrs_restore runs the commands to restore all of them at once. What $shellattrs holds is up to these functions.
-# Usage: local shellattrs=; mut_shellattrs_set_noglob; mut_shellattrs_unset_errexit; ...; shellattrs_restore
+# Functions that change the state of the shell, such as a shell option (shell attribute) or IFS, and add the command to change it back to the caller's $shellstate. Those of the options are named after the options of `set -o`, and add the command only when they change the option. shellstate_restore runs the commands to restore all of them at once. What $shellstate holds is up to these functions.
+# Usage: local shellstate=; mut_shellstate_set_noglob; mut_shellstate_set_ifs "$CH_US"; ...; shellstate_restore
 
 # Set the option of the given flag letter of `set`.
-# Usage: mut_shellattrs_set_flag_3c3d4c7 <letter>
-mut_shellattrs_set_flag_3c3d4c7() {
-  : "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
+# Usage: mut_shellstate_set_flag_3c3d4c7 <letter>
+mut_shellstate_set_flag_3c3d4c7() {
+  : "${shellstate?$MSG_MUT_VAR_UNDECLARED}"
   case "$-" in
     (*"$1"*) ;;
-    (*) set -"$1"; shellattrs="${shellattrs}set +$1;";;
+    (*) set -"$1"; shellstate="${shellstate}set +$1;";;
   esac
 }
 
 # Unset the option of the given flag letter of `set`.
-# Usage: mut_shellattrs_unset_flag_9110333 <letter>
-mut_shellattrs_unset_flag_9110333() {
-  : "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
+# Usage: mut_shellstate_unset_flag_9110333 <letter>
+mut_shellstate_unset_flag_9110333() {
+  : "${shellstate?$MSG_MUT_VAR_UNDECLARED}"
   case "$-" in
-    (*"$1"*) set +"$1"; shellattrs="${shellattrs}set -$1;";;
+    (*"$1"*) set +"$1"; shellstate="${shellstate}set -$1;";;
   esac
 }
 
 # Set noglob (-f), which stops the shell from expanding the glob patterns in unquoted words into file names.
-# Usage: mut_shellattrs_set_noglob
-mut_shellattrs_set_noglob() {
-  mut_shellattrs_set_flag_3c3d4c7 f
+# Usage: mut_shellstate_set_noglob
+mut_shellstate_set_noglob() {
+  mut_shellstate_set_flag_3c3d4c7 f
 }
 
 # Set monitor (-m), which enables job control and runs each background job in a process group of its own.
-# Usage: mut_shellattrs_set_monitor
-mut_shellattrs_set_monitor() {
-  mut_shellattrs_set_flag_3c3d4c7 m
+# Usage: mut_shellstate_set_monitor
+mut_shellstate_set_monitor() {
+  mut_shellstate_set_flag_3c3d4c7 m
 }
 
 # Unset errexit (-e), so that a failing command does not make the shell exit.
-# Usage: mut_shellattrs_unset_errexit
-mut_shellattrs_unset_errexit() {
-  mut_shellattrs_unset_flag_9110333 e
+# Usage: mut_shellstate_unset_errexit
+mut_shellstate_unset_errexit() {
+  mut_shellstate_unset_flag_9110333 e
 }
 
-# Restore the shell options that the mut_shellattrs_set_* and mut_shellattrs_unset_* functions have changed. It can be called more than once.
-# Usage: shellattrs_restore
-shellattrs_restore() {
-  eval "${shellattrs?$MSG_MUT_VAR_UNDECLARED}"
+# Set IFS to the value, which may be empty. The command to restore IFS, which may have been unset, is put before the others, so that the state of the shell is restored in the reverse order of the changes, even when IFS is changed more than once.
+# Usage: mut_shellstate_set_ifs <value>
+mut_shellstate_set_ifs() {
+  : "${shellstate?$MSG_MUT_VAR_UNDECLARED}"
+  local value="${1?$MSG_SHELLSTATE_IFS_NOT_GIVEN}"
+  if test "${IFS+set}"
+  then
+    # Quote the current value in single quotes for eval, replacing each "'" with "'\''".
+    local rest="$IFS"
+    local quoted=
+    while :
+    do
+      case "$rest" in
+        (*"'"*)
+          quoted="$quoted${rest%%"'"*}'\\''"
+          rest="${rest#*"'"}"
+          ;;
+        (*)
+          quoted="$quoted$rest"
+          break
+          ;;
+      esac
+    done
+    shellstate="IFS='$quoted';$shellstate"
+  else
+    shellstate="unset IFS;$shellstate"
+  fi
+  IFS="$value"
+}
+
+# Restore the state of the shell that the mut_shellstate_* functions have changed. It can be called more than once.
+# Usage: shellstate_restore
+shellstate_restore() {
+  eval "${shellstate?$MSG_MUT_VAR_UNDECLARED}"
 }
 
 # The EXIT handler runs when the script runs to the end, or when the `exit`

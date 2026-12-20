@@ -13,13 +13,13 @@ popd >/dev/null || exit
 task_shpp() {
   if test $# -eq 0
   then
-    # shellcheck disable=SC2034 # shellattrs_restore reads it.
-    local shellattrs=
-    mut_shellattrs_set_noglob
+    # shellcheck disable=SC2034 # shellstate_restore reads it.
+    local shellstate=
+    mut_shellstate_set_noglob
     local IFS="|"
     # shellcheck disable=SC2086
     set -- $PSV_SHPP_TARGETS
-    shellattrs_restore
+    shellstate_restore
     unset IFS
     # shellcheck disable=SC2046
     set -- $(extglob "$@")

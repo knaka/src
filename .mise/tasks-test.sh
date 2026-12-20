@@ -98,16 +98,15 @@ run_tests() {
   local log_file_path="$TEMP_DIR/296ef1c"
   local some_failed=false
   # Split $tests into the test names without expanding the glob patterns in it, and run each with IFS and globbing as they were.
-  # shellcheck disable=SC2034 # shellattrs_restore reads it.
-  local shellattrs=
-  mut_shellattrs_set_noglob
-  local IFS="$CH_US"
+  # shellcheck disable=SC2034 # shellstate_restore reads it.
+  local shellstate=
+  mut_shellstate_set_noglob
+  mut_shellstate_set_ifs "$CH_US"
   local test
   # shellcheck disable=SC2086 # Split it with IFS.
   for test in $tests
   do
-    unset IFS
-    shellattrs_restore
+    shellstate_restore
     local map_value=
     if ! mut_map_value_get "$test"
     then
@@ -163,8 +162,7 @@ run_tests() {
       some_failed=true
     fi
   done
-  unset IFS
-  shellattrs_restore
+  shellstate_restore
   "$some_failed" && return 1
   return 0
 }

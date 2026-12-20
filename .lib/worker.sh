@@ -58,9 +58,9 @@ run_worker() {
     if is_bash_bin && ! is_brush
     then
       # Bash provides rich job control feature even on MSYS2.
-      # shellcheck disable=SC2034 # shellattrs_restore reads it.
-      local shellattrs=
-      mut_shellattrs_set_monitor
+      # shellcheck disable=SC2034 # shellstate_restore reads it.
+      local shellstate=
+      mut_shellstate_set_monitor
       push_dir "$work_dir" || return 1
       # Run the background job and detach from the shell's job table so this
       # worker (though in its own process group via `set -m`) isn't reaped/awaited
@@ -74,7 +74,7 @@ run_worker() {
       fi
       pid=$!
       pop_dir
-      shellattrs_restore
+      shellstate_restore
       # shellcheck disable=SC3044
       disown %+
     elif is_linux || is_macos
