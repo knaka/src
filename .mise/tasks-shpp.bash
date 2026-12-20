@@ -13,12 +13,12 @@ popd >/dev/null || exit
 task_shpp() {
   if test $# -eq 0
   then
-    local disable_noglob=false
-    case $- in (*f*) ;; (*) set -o noglob; disable_noglob=true;; esac
+    local glob_was_enabled=false
+    case $- in (*f*) ;; (*) set -o noglob; glob_was_enabled=true;; esac
     local IFS="|"
     # shellcheck disable=SC2086
     set -- $PSV_SHPP_TARGETS
-    "$disable_noglob" && set +o noglob
+    "$glob_was_enabled" && set +o noglob
     unset IFS
     # shellcheck disable=SC2046
     set -- $(extglob "$@")

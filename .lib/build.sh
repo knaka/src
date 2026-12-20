@@ -236,19 +236,19 @@ incbuild() {
       IFS="$CH_US"; set -- $usv_handler; unset IFS
       IFS="$CH_LF"; "$@" $(cat "$modified_file_list"); unset IFS
       sleep 1
-      local disable_noglob=false
-      case $- in (*f*) ;; (*) set -o noglob; disable_noglob=true;; esac
+      local glob_was_enabled=false
+      case $- in (*f*) ;; (*) set -o noglob; glob_was_enabled=true;; esac
       IFS="$CH_US"; set -- $usv_sources; unset IFS
-      "$disable_noglob" && set +o noglob
+      "$glob_was_enabled" && set +o noglob
       wait_for_change "$@" >"$modified_file_list"
     done
     echo "Must be unreachable (a7a6f8e)." >&2
     return 1
   else
-    local disable_noglob=false
-    case $- in (*f*) ;; (*) set -o noglob; disable_noglob=true;; esac
+    local glob_was_enabled=false
+    case $- in (*f*) ;; (*) set -o noglob; glob_was_enabled=true;; esac
     IFS="$CH_US"; set -- $usv_sources; unset IFS
-    "$disable_noglob" && set +o noglob
+    "$glob_was_enabled" && set +o noglob
     # IFS=; set -- $@; unset IFS # Normal glob
     IFS="$CH_LF"; set -- $(extglob "$@"); unset IFS
     if "$force" || updated "$@" --after "$target"

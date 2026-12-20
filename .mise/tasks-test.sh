@@ -82,22 +82,31 @@ run_tests() {
   fi
   
   # The tests to run.
-  local vec=
+  local tests=
   if test $# -gt 0
   then
+    local vec=
     mut_vec_new "$@"
+    tests="$vec"
   else
     local map_keys=
     mut_map_keys_get
-    # shellcheck disable=SC2034 # vec_each reads $vec.
-    vec="$map_keys"
+    tests="$map_keys"
   fi
 
   init_temp_dir
   local log_file_path="$TEMP_DIR/296ef1c"
   local some_failed=false
-  _() {
-    local test="$1"
+  # Split $vec into the tests without expanding the glob patterns in it, and run each with IFS and globbing as they were.
+  local glob_was_enabled=false
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
+  local IFS="$CH_US"
+  local test
+  # shellcheck disable=SC2086 # Split it with IFS.
+  for test in $tests
+  do
+    unset IFS
+    "$glob_was_enabled" && set +f
     local map_value=
     if ! mut_map_value_get "$test"
     then
@@ -114,7 +123,7 @@ run_tests() {
       then
         printf "%sTest \"%s\" is not defined\n" "$RED" "$test" >&2
         some_failed=true
-        return
+        continue
       fi
     fi
     local file="$map_value"
@@ -152,8 +161,9 @@ run_tests() {
       test -r "$log_file_path" && sed -e 's/^/  /' <"$log_file_path" >&2
       some_failed=true
     fi
-  }
-  vec_each _
+  done
+  unset IFS
+  "$glob_was_enabled" && set +f
   "$some_failed" && return 1
   return 0
 }

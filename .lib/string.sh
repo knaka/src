@@ -15,10 +15,10 @@ set -- __LIB_STRING_SH "$@"; eval "shift; \${$1-false} || ! $1=true" && return #
 toupper() {
   # Rather than going through the string character by character, which takes time proportional to the square of its length, split it at each letter with IFS and join the fields with the converted letter, as "$*" joins them with the first character of IFS. This does not work on Zsh, which does not split an unquoted variable.
   local s="$*"
-  local pair from noglob=true
+  local pair from glob_was_enabled=false
   local IFS
   # Keep the fields from being expanded as file names.
-  case "$-" in (*f*) ;; (*) noglob=false; set -f;; esac
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
   for pair in aA bB cC dD eE fF gG hH iI jJ kK lL mM nN oO pP qQ rR sS tT uU vV wW xX yY zZ
   do
     from="${pair%?}"
@@ -31,7 +31,7 @@ toupper() {
     s="$*"
     s="${s%.}"
   done
-  "$noglob" || set +f
+  "$glob_was_enabled" && set +f
   REPLY="$s"
 }
 
@@ -40,10 +40,10 @@ toupper() {
 tolower() {
   # See toupper for how this works.
   local s="$*"
-  local pair from noglob=true
+  local pair from glob_was_enabled=false
   local IFS
   # Keep the fields from being expanded as file names.
-  case "$-" in (*f*) ;; (*) noglob=false; set -f;; esac
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
   for pair in Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz
   do
     from="${pair%?}"
@@ -56,7 +56,7 @@ tolower() {
     s="$*"
     s="${s%.}"
   done
-  "$noglob" || set +f
+  "$glob_was_enabled" && set +f
   REPLY="$s"
 }
 

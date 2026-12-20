@@ -54,16 +54,16 @@ vec_each() {
   local cmd_4c1e2a7="${1-_}"
   local item_4c1e2a7
   # Split the vector without expanding the glob patterns in it, and run the command as the shell was.
-  local glob_4c1e2a7=false
-  case "$-" in (*f*) ;; (*) glob_4c1e2a7=true; set -f;; esac
+  local glob_was_enabled_4c1e2a7=false
+  case "$-" in (*f*) ;; (*) glob_was_enabled_4c1e2a7=true; set -f;; esac
   local IFS="$CH_US"
   for item_4c1e2a7 in ${vec?$MSG_MUT_VAR_UNDECLARED}
   do
     unset IFS
-    "$glob_4c1e2a7" && set +f
+    "$glob_was_enabled_4c1e2a7" && set +f
     "$cmd_4c1e2a7" "$item_4c1e2a7"
   done
-  "$glob_4c1e2a7" && set +f
+  "$glob_was_enabled_4c1e2a7" && set +f
 }
 
 #endregion
@@ -112,8 +112,8 @@ mut_map_put() {
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
   local value="${2?$MSG_MAP_VALUE_NOT_GIVEN}"
   # Split the map without expanding the glob patterns in it.
-  local glob=false
-  case "$-" in (*f*) ;; (*) glob=true; set -f;; esac
+  local glob_was_enabled=false
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
   local IFS="$sep"
   local new=
   local item k=""
@@ -130,7 +130,7 @@ mut_map_put() {
       is_key=true
     fi
   done
-  "$glob" && set +f
+  "$glob_was_enabled" && set +f
   map="$new$key$sep$value$sep"
 }
 
@@ -150,8 +150,8 @@ mut_map_value_get() {
   done
   shift $((OPTIND-1))
   local key="${1?$MSG_MAP_KEY_NOT_GIVEN}"
-  local glob=false
-  case "$-" in (*f*) ;; (*) glob=true; set -f;; esac
+  local glob_was_enabled=false
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
   local IFS="$sep"
   local item k=""
   local is_key=true found=false
@@ -171,7 +171,7 @@ mut_map_value_get() {
       is_key=true
     fi
   done
-  "$glob" && set +f
+  "$glob_was_enabled" && set +f
   "$found"
 }
 
@@ -198,8 +198,8 @@ mut_map_keys_get() {
     esac
   done
   shift $((OPTIND-1))
-  local glob=false
-  case "$-" in (*f*) ;; (*) glob=true; set -f;; esac
+  local glob_was_enabled=false
+  case "$-" in (*f*) ;; (*) glob_was_enabled=true; set -f;; esac
   local IFS="$sep"
   local item k=""
   local is_key=true
@@ -215,7 +215,7 @@ mut_map_keys_get() {
       is_key=true
     fi
   done
-  "$glob" && set +f
+  "$glob_was_enabled" && set +f
 }
 
 # Output the keys of the caller's $map, as a vector separated by the same separator.
