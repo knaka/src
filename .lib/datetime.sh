@@ -234,7 +234,8 @@ touch_epoch() {
 
   if is_macos
   then
-    touch_iso --mtime="$(epoch_to_iso "$mtime_epoch")" "$@"
+    # BSD touch(1) takes no epoch seconds, and no time zone but "Z" in -d. -u: Format in UTC.
+    touch -d "$(date -u -r "$mtime_epoch" +"$DATETIME_ISO_FORMAT_UTC")" "$@"
   else
     touch -d @"$mtime_epoch" "$@"
   fi
