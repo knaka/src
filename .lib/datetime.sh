@@ -21,6 +21,7 @@ readonly DATETIME_ISO_FORMAT_UTC='%Y-%m-%dT%H:%M:%SZ'
 readonly MSG_DATETIME_ISO_NOT_GIVEN="the ISO datetime must be given"
 readonly MSG_DATETIME_EPOCH_NOT_GIVEN="the epoch seconds must be given"
 readonly MSG_DATETIME_FILE_NOT_GIVEN="the file must be given"
+readonly MSG_DATETIME_ANY_NOT_GIVEN="the ISO datetime, the epoch seconds or the file must be given"
 
 # Normalize the time zone at the end of the caller's $datetime_iso, which date(1) writes as "+0900" or "+09:00": "+0000", "-00:00" and so on into "Z", and "+0900" into "+09:00". Any other datetime is left as it is.
 # Usage: mut_datetime_iso_normalize_timezone
@@ -471,6 +472,71 @@ datetime_iso_to_utc() {
   local datetime_iso="$1"
   mut_datetime_iso_to_utc || return
   printf '%s\n' "$datetime_iso"
+}
+
+#endregion
+
+# ==========================================================================
+#region Compare datetimes, each given as an ISO datetime, epoch seconds or a file.
+
+# Check if the argument is an ISO datetime, which starts with "YYYY-MM-DDT". The rest is not checked.
+# Usage: datetime_is_iso <arg>
+datetime_is_iso() {
+  case "${1-}" in
+    ([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*) return 0;;
+    (*) return 1;;
+  esac
+}
+
+# Check if the argument is epoch seconds, which consist only of digits, with "-" before them if negative.
+# Usage: datetime_is_epoch <arg>
+datetime_is_epoch() {
+  case "${1#-}" in
+    (""|*[!0-9]*) return 1;;
+    (*) return 0;;
+  esac
+}
+
+# Set the caller's $datetime_epoch to the UNIX epoch seconds of the argument: an ISO datetime, epoch seconds as they are, or otherwise the last modification time of the file. A file whose name looks like epoch seconds, such as "1704078000", is given as "./1704078000".
+# Usage: mut_datetime_epoch_from <ISO_datetime|epoch|file>
+# Example: mut_datetime_epoch_from 2024-01-01T12:00:00+09:00  # datetime_epoch=1704078000
+mut_datetime_epoch_from() {
+  : "${datetime_epoch?$MSG_MUT_VAR_UNDECLARED}"
+  : "${1:?$MSG_DATETIME_ANY_NOT_GIVEN}"
+  if datetime_is_iso "$1"
+  then
+    mut_datetime_epoch_from_iso "$1"
+  elif datetime_is_epoch "$1"
+  then
+    datetime_epoch="$1"
+  else
+    mut_datetime_epoch_from_mtime "$1"
+  fi
+}
+
+# Compare two datetimes with the operator of test(1), each given as an ISO datetime, epoch seconds or a file, in seconds. The exit status is 0 if true, 1 if false, and 2 on an error, as that of test(1).
+# Usage: datetime_test <datetime> (-lt|-le|-eq|-ne|-ge|-gt) <datetime>
+# Example: datetime_test file.txt -lt 2024-01-01T12:00:00+09:00
+datetime_test() {
+  if test $# -ne 3 || test -z "$1" || test -z "$3"
+  then
+    echo "Usage: datetime_test <datetime> (-lt|-le|-eq|-ne|-ge|-gt) <datetime>" >&2
+    return 2
+  fi
+  case "$2" in
+    (-lt|-le|-eq|-ne|-ge|-gt) ;;
+    (*)
+      echo "Unknown operator: $2" >&2
+      return 2
+      ;;
+  esac
+  local datetime_epoch=
+  mut_datetime_epoch_from "$1" || return 2
+  local lhs="$datetime_epoch"
+  mut_datetime_epoch_from "$3" || return 2
+  local rhs="$datetime_epoch"
+  # Compare as decimal numbers with test(1), rather than in $((...)), which reads a number with a leading "0" as octal.
+  test "$lhs" "$2" "$rhs"
 }
 
 #endregion

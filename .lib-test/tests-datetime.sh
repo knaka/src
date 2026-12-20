@@ -75,6 +75,49 @@ test_datetime() {
   assert_false datetime_iso_to_utc "2025-01-01T09:00:00"
 }
 
+test_datetime_compare() {
+  skip_if is_bbwin
+
+  init_temp_dir
+
+  # Tells the kinds of the arguments.
+  assert datetime_is_iso 2024-01-01T12:00:00+09:00
+  assert_false datetime_is_iso 1704078000
+  assert_false datetime_is_iso 2024-01-01
+  assert datetime_is_epoch 1704078000
+  assert datetime_is_epoch -1
+  assert_false datetime_is_epoch ""
+  assert_false datetime_is_epoch -
+  assert_false datetime_is_epoch 12a
+  assert_false datetime_is_epoch ./1704078000
+
+  # Converts each kind to epoch.
+  local file="$TEMP_DIR"/file
+  touch_epoch --mtime=1704078000 "$file"
+  local datetime_epoch=
+  mut_datetime_epoch_from 2024-01-01T12:00:00+09:00
+  assert_eq 1704078000 "$datetime_epoch"
+  mut_datetime_epoch_from 1704078001
+  assert_eq 1704078001 "$datetime_epoch"
+  mut_datetime_epoch_from "$file"
+  assert_eq 1704078000 "$datetime_epoch"
+
+  # Compares any combination of the kinds.
+  assert datetime_test 2024-01-01T12:00:00+09:00 -eq 2024-01-01T03:00:00Z
+  assert datetime_test "$file" -eq 2024-01-01T12:00:00+09:00
+  assert datetime_test "$file" -lt 1704078001
+  assert datetime_test 1704078001 -gt "$file"
+  assert_false datetime_test "$file" -gt 2024-01-01T12:00:00+09:00
+  assert datetime_test "$file" -le "$file"
+  # An unknown operator, or a datetime that cannot be read, is an error.
+  local rc=0
+  datetime_test "$file" -foo "$file" 2>/dev/null || rc=$?
+  assert_eq 2 "$rc"
+  rc=0
+  datetime_test "$TEMP_DIR"/none -eq "$file" 2>/dev/null || rc=$?
+  assert_eq 2 "$rc"
+}
+
 test_timezone() {
   # Epoch is in UTC.
   assert_eq 0 "$(iso_to_epoch "1970-01-01T00:00:00Z")"
