@@ -150,7 +150,8 @@ do_getopts5() {
   local y=
   local config_path=
   local verbose=false
-  OPTIND=1; mut_vars_getopts xy: config-path: verbose -- "$@" || return
+  local OPTIND=1
+  mut_vars_getopts xy: config-path: verbose -- "$@" || return
   shift "$((OPTIND-1))"
   echo "c0b6b60 $x, $y, $config_path, $verbose - $*"
 }
