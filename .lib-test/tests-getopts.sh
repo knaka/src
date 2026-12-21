@@ -92,3 +92,21 @@ test_mut_getopts_append() {
   parse_append_args_d3a9e61 -f 1 --include=2 -f 3
   assert_eq -m e9d1a57 "$result" "f=1${CH_US}3${CH_US} include=2${CH_US} x=false rest="
 }
+
+# Parse the arguments with an appending option, using the separator given as the first argument.
+parse_append_sep_args_47c0e2b() {
+  local GETOPTS_APPEND_SEPARATOR="$1"
+  shift
+  local include="" OPTIND=1
+  mut_vars_getopts '' include+ -- "$@" || return
+  result="$include"
+}
+
+test_mut_getopts_append_separator() {
+  local result=
+  # The caller overrides the separator with a local variable.
+  parse_append_sep_args_47c0e2b , --include=a --include=b
+  assert_eq -m 6f1b9d3 "$result" "a,b,"
+  # The default separator is back after the caller returns.
+  assert_eq -m b0e8c47 "$GETOPTS_APPEND_SEPARATOR" "$CH_US"
+}
