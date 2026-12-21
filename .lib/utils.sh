@@ -327,6 +327,110 @@ arg0_basename() {
   echo "${0##*[/\\]}"
 }
 
+# Split a long option "--name=value", which getopts gives as OPT="-" and OPTARG="name=value", into OPT="name" and OPTARG="value", so that it can be handled like a short option. The arguments list the accepted long option names, each followed by ":" if it takes a value, as in an optstring (e.g. `getopts_long foobar: verbose`). Errors are reported the way getopts does in silent mode: OPT becomes "?" for an unknown name, ":" for a missing value and "=" for a value given to an option that takes none, with OPTARG holding the name. An option without a value gets an empty OPTARG. Does nothing when OPT is not "-".
+getopts_long() {
+  test "$OPT" = "-" || return 0
+  local name="${OPTARG%%=*}" spec
+  for spec in "$@"
+  do
+    case "$spec" in
+      ("$name:")
+        case "$OPTARG" in
+          (*=*) OPT="$name"; OPTARG="${OPTARG#*=}";;
+          (*) OPT=":"; OPTARG="$name";;
+        esac
+        return 0;;
+      ("$name")
+        case "$OPTARG" in
+          (*=*) OPT="="; OPTARG="$name";;
+          (*) OPT="$name"; OPTARG=;;
+        esac
+        return 0;;
+    esac
+  done
+  OPT="?"
+  OPTARG="$name"
+}
+
+# Print the error message for the option getopts rejected, judging from $OPT and $OPTARG, and return 1. Meant for the catch-all branch of the case in a getopts loop whose optstring starts with ":".
+getopts_error() {
+  case "$OPT" in
+    (":") echo "$0: option requires an argument -- $OPTARG" >&2;;
+    ("?") echo "$0: illegal option -- $OPTARG" >&2;;
+    ("=") echo "$0: option doesn't allow an argument -- $OPTARG" >&2;;
+    (*) echo "$0: illegal option -- $OPT" >&2;;
+  esac
+  return 1
+}
+
+# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring. The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, and one that takes none sets it to "true". The caller declares each variable with its default value, and sets OPTIND to 1 before the call, then shifts the options away with `shift "$((OPTIND-1))"`.
+# Usage: local x=false y= config_path= verbose=false; OPTIND=1; mut_vars_getopts xy: config-path: verbose -- "$@" || return; shift "$((OPTIND-1))"
+mut_vars_getopts() {
+  local OPT OPTARG
+  # Hash-suffixed, so that they do not shadow the caller's variables named by the options.
+  local short_3f9a6d2="${1?the optstring of the short options must be given, even an empty one}" specs_3f9a6d2=" " longs_3f9a6d2="" rest_3f9a6d2 char_3f9a6d2 name_3f9a6d2
+  shift
+  # Turn the short optstring into specs, such as "xy:" into "x y:".
+  rest_3f9a6d2="$short_3f9a6d2"
+  while test -n "$rest_3f9a6d2"
+  do
+    char_3f9a6d2="${rest_3f9a6d2%"${rest_3f9a6d2#?}"}"
+    rest_3f9a6d2="${rest_3f9a6d2#?}"
+    case "$char_3f9a6d2" in
+      ([!A-Za-z]) echo "mut_vars_getopts: invalid short option: $char_3f9a6d2" >&2; return 1;;
+    esac
+    case "$rest_3f9a6d2" in
+      (:*) specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2: "; rest_3f9a6d2="${rest_3f9a6d2#:}";;
+      (*) specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2 ";;
+    esac
+  done
+  # Take the long option specs up to "--". They are checked here, as they make variable names for eval and are split into words below.
+  while :
+  do
+    case "${1?the arguments to parse must follow \"--\"}" in
+      (--) shift; break;;
+      ([!A-Za-z]*|*[!A-Za-z0-9:-]*|*:?*|*-:|*-) echo "mut_vars_getopts: invalid long option spec: $1" >&2; return 1;;
+    esac
+    specs_3f9a6d2="$specs_3f9a6d2$1 "
+    longs_3f9a6d2="$longs_3f9a6d2 $1"
+    shift
+  done
+  while getopts ":-:$short_3f9a6d2" OPT "$@"
+  do
+    # shellcheck disable=SC2086 # The specs, checked above, are split into words.
+    getopts_long $longs_3f9a6d2
+    case "$specs_3f9a6d2" in
+      (*" $OPT: "*|*" $OPT "*) ;;
+      (*) getopts_error; return;;
+    esac
+    # The variable name is the option name with each "-" replaced by "_".
+    rest_3f9a6d2="$OPT"
+    name_3f9a6d2=
+    while :
+    do
+      case "$rest_3f9a6d2" in
+        (*-*)
+          name_3f9a6d2="$name_3f9a6d2${rest_3f9a6d2%%-*}_"
+          rest_3f9a6d2="${rest_3f9a6d2#*-}"
+          ;;
+        (*)
+          name_3f9a6d2="$name_3f9a6d2$rest_3f9a6d2"
+          break
+          ;;
+      esac
+    done
+    if ! eval "test \"\${$name_3f9a6d2+set}\""
+    then
+      echo "mut_vars_getopts: \$$name_3f9a6d2 $MSG_MUT_VAR_UNDECLARED" >&2
+      return 1
+    fi
+    case "$specs_3f9a6d2" in
+      (*" $OPT: "*) eval "$name_3f9a6d2=\$OPTARG";;
+      (*) eval "$name_3f9a6d2=true";;
+    esac
+  done
+}
+
 #endregion
 
 # ==========================================================================
