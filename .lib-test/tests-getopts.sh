@@ -68,3 +68,27 @@ test_mut_getopts_count() {
   parse_count_args_b84f2d1 -v -xv -v a
   assert_eq -m 9f2c6e4 "$result" "v=3 x=true rest=a"
 }
+
+# Parse the arguments with appending options, and put the results in $result.
+parse_append_args_d3a9e61() {
+  local f="" include="" x=false OPTIND=1
+  mut_vars_getopts 'xf+' include+ -- "$@" || return
+  shift "$((OPTIND-1))"
+  result="f=$f include=$include x=$x rest=$*"
+}
+
+test_mut_getopts_append() {
+  local result=
+  # Not given, the variable stays empty.
+  parse_append_args_d3a9e61 a
+  assert_eq -m 5c2f8b1 "$result" "f= include= x=false rest=a"
+  # Short: values given separately, attached, and grouped with another option, each followed by the separator.
+  parse_append_args_d3a9e61 -f a -fb -xf "c d" r
+  assert_eq -m a7e3d90 "$result" "f=a${CH_US}b${CH_US}c d${CH_US} include= x=true rest=r"
+  # Long: a value that contains "=", and an empty one.
+  parse_append_args_d3a9e61 --include=p --include=q=r --include= s
+  assert_eq -m 2b6f4c8 "$result" "f= include=p${CH_US}q=r${CH_US}${CH_US} x=false rest=s"
+  # Short and long options mixed, each appending to its own variable.
+  parse_append_args_d3a9e61 -f 1 --include=2 -f 3
+  assert_eq -m e9d1a57 "$result" "f=1${CH_US}3${CH_US} include=2${CH_US} x=false rest="
+}
