@@ -366,7 +366,7 @@ getopts_error() {
 # The separator that mut_vars_getopts puts after each value of an appending option. A caller that wants another one overrides it for its call with `local GETOPTS_APPEND_SEPARATOR=...`, which goes back when the caller returns.
 GETOPTS_APPEND_SEPARATOR="$CH_US"
 
-# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, in which a letter followed by "#" counts how many times the option is given, as in "v#" for -vvv, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring. A short or long option followed by "+", as in "f+" or "file+", takes a value and appends it to the variable each time it is given. The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, an appending one adds the value followed by $GETOPTS_APPEND_SEPARATOR to the variable, which holds an empty string for no values, as in "a${CH_US}b${CH_US}" for two, a counting one adds 1 to the variable, which must hold a number, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
+# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, in which a letter followed by "#" counts how many times the option is given, as in "v#" for -vvv, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring, which is given as "--name=value" or "--name value". A short or long option followed by "+", as in "f+" or "file+", takes a value and appends it to the variable each time it is given. The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, an appending one adds the value followed by $GETOPTS_APPEND_SEPARATOR to the variable, which holds an empty string for no values, as in "a${CH_US}b${CH_US}" for two, a counting one adds 1 to the variable, which must hold a number, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
 # Usage: local x=false y= v=0 f= config_path= include= verbose=false OPTIND=1; mut_vars_getopts xy:v#f+ config-path: include+ verbose -- "$@" || return; shift "$((OPTIND-1))"
 mut_vars_getopts() {
   local OPT OPTARG
@@ -426,6 +426,17 @@ mut_vars_getopts() {
   do
     # shellcheck disable=SC2086 # The specs, checked above, are split into words.
     getopts_long $longs_3f9a6d2
+    # A long option that takes a value can also have it in the next argument, as in "--file path", which is taken as it is even if it starts with "-". OPTIND is moved over it, which is safe here, as a long option takes up a whole argument.
+    if test "$OPT" = ":" && test "$OPTIND" -le $#
+    then
+      case "$longs_3f9a6d2 " in
+        (*" $OPTARG: "*)
+          OPT="$OPTARG"
+          eval "OPTARG=\"\${$OPTIND}\""
+          OPTIND=$((OPTIND+1))
+          ;;
+      esac
+    fi
     case "$specs_3f9a6d2" in
       (*" $OPT: "*|*" $OPT# "*|*" $OPT+ "*|*" $OPT "*) ;;
       (*) getopts_error; return;;

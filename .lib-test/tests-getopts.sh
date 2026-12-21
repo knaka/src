@@ -42,6 +42,14 @@ test_mut_getopts() {
   # The options end at the first argument that is not an option.
   parse_args_6c1e4a7 -x a -y 5
   assert_eq -m 6a3f8e2 "$result" "x=true y= config_path= verbose=false rest=a -y 5"
+  # A long option value in the next argument, followed by grouped short options.
+  parse_args_6c1e4a7 --config-path /d -xy7 a
+  assert_eq -m 3e7c1a5 "$result" "x=true y=7 config_path=/d verbose=false rest=a"
+  # A value in the next argument is taken as it is, even if it starts with "-" or holds spaces.
+  parse_args_6c1e4a7 --config-path -x a
+  assert_eq -m 8b4d2f6 "$result" "x=false y= config_path=-x verbose=false rest=a"
+  parse_args_6c1e4a7 --config-path "e f" a
+  assert_eq -m c5a9e30 "$result" "x=false y= config_path=e f verbose=false rest=a"
   # The caller's OPTIND, kept by `local OPTIND=1` in the parser, is left unchanged.
   OPTIND=7
   parse_args_6c1e4a7 -x -y 6 a
@@ -88,6 +96,9 @@ test_mut_getopts_append() {
   # Long: a value that contains "=", and an empty one.
   parse_append_args_d3a9e61 --include=p --include=q=r --include= s
   assert_eq -m 2b6f4c8 "$result" "f= include=p${CH_US}q=r${CH_US}${CH_US} x=false rest=s"
+  # Long values given in the next argument, and after "=".
+  parse_append_args_d3a9e61 --include p --include=q --include r s
+  assert_eq -m 7d3b0e8 "$result" "f= include=p${CH_US}q${CH_US}r${CH_US} x=false rest=s"
   # Short and long options mixed, each appending to its own variable.
   parse_append_args_d3a9e61 -f 1 --include=2 -f 3
   assert_eq -m e9d1a57 "$result" "f=1${CH_US}3${CH_US} include=2${CH_US} x=false rest="
