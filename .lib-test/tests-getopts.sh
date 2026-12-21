@@ -121,3 +121,26 @@ test_mut_getopts_append_separator() {
   # The default separator is back after the caller returns.
   assert_eq -m b0e8c47 "$GETOPTS_APPEND_SEPARATOR" "$CH_US"
 }
+
+# Parse the arguments with a negatable flag, and put the results in $result.
+parse_negate_args_92e5b7f() {
+  local color=true verbose=false OPTIND=1
+  mut_vars_getopts '' color! verbose -- "$@" || return
+  shift "$((OPTIND-1))"
+  result="color=$color verbose=$verbose rest=$*"
+}
+
+test_mut_getopts_negate() {
+  local result=
+  # Not given, the flag stays at the default.
+  parse_negate_args_92e5b7f a
+  assert_eq -m 4a8e1c6 "$result" "color=true verbose=false rest=a"
+  # "--no-" turns the flag off.
+  parse_negate_args_92e5b7f --no-color a
+  assert_eq -m d2f7b93 "$result" "color=false verbose=false rest=a"
+  # The last one given wins.
+  parse_negate_args_92e5b7f --no-color --color a
+  assert_eq -m 6c0a5e2 "$result" "color=true verbose=false rest=a"
+  parse_negate_args_92e5b7f --color --no-color --verbose a
+  assert_eq -m b9e3d14 "$result" "color=false verbose=true rest=a"
+}
