@@ -47,3 +47,24 @@ test_mut_getopts() {
   parse_args_6c1e4a7 -x -y 6 a
   assert_eq -m 0d5e7a9 "$OPTIND" 7
 }
+
+# Parse the arguments with a counting option, and put the results in $result.
+parse_count_args_b84f2d1() {
+  local v=0 x=false OPTIND=1
+  mut_vars_getopts 'xv#' -- "$@" || return
+  shift "$((OPTIND-1))"
+  result="v=$v x=$x rest=$*"
+}
+
+test_mut_getopts_count() {
+  local result=
+  # Not given, the count stays at the default.
+  parse_count_args_b84f2d1 a
+  assert_eq -m e1a7c30 "$result" "v=0 x=false rest=a"
+  # Grouped.
+  parse_count_args_b84f2d1 -vvv a
+  assert_eq -m 3b8d5f2 "$result" "v=3 x=false rest=a"
+  # Given separately, and grouped with another option.
+  parse_count_args_b84f2d1 -v -xv -v a
+  assert_eq -m 9f2c6e4 "$result" "v=3 x=true rest=a"
+}

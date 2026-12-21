@@ -363,14 +363,14 @@ getopts_error() {
   return 1
 }
 
-# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring. The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
-# Usage: local x=false y= config_path= verbose=false OPTIND=1; mut_vars_getopts xy: config-path: verbose -- "$@" || return; shift "$((OPTIND-1))"
+# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, in which a letter followed by "#" counts how many times the option is given, as in "v#" for -vvv, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring. The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, a counting one adds 1 to the variable, which must hold a number, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
+# Usage: local x=false y= v=0 config_path= verbose=false OPTIND=1; mut_vars_getopts xy:v# config-path: verbose -- "$@" || return; shift "$((OPTIND-1))"
 mut_vars_getopts() {
   local OPT OPTARG
   # Hash-suffixed, so that they do not shadow the caller's variables named by the options.
-  local short_3f9a6d2="${1?the optstring of the short options must be given, even an empty one}" specs_3f9a6d2=" " longs_3f9a6d2="" rest_3f9a6d2 char_3f9a6d2 name_3f9a6d2
+  local short_3f9a6d2="${1?the optstring of the short options must be given, even an empty one}" specs_3f9a6d2=" " optstring_3f9a6d2="" longs_3f9a6d2="" rest_3f9a6d2 char_3f9a6d2 name_3f9a6d2
   shift
-  # Turn the short optstring into specs, such as "xy:" into "x y:".
+  # Turn the short optstring into specs, such as "xy:v#" into "x y: v#", and into the optstring for getopts, which does not know "#", such as "xy:v".
   rest_3f9a6d2="$short_3f9a6d2"
   while test -n "$rest_3f9a6d2"
   do
@@ -380,8 +380,20 @@ mut_vars_getopts() {
       ([!A-Za-z]) echo "mut_vars_getopts: invalid short option: $char_3f9a6d2" >&2; return 1;;
     esac
     case "$rest_3f9a6d2" in
-      (:*) specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2: "; rest_3f9a6d2="${rest_3f9a6d2#:}";;
-      (*) specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2 ";;
+      (:*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2: "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2:"
+        rest_3f9a6d2="${rest_3f9a6d2#:}"
+        ;;
+      ('#'*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2# "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
+        rest_3f9a6d2="${rest_3f9a6d2#?}"
+        ;;
+      (*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2 "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
+        ;;
     esac
   done
   # Take the long option specs up to "--". They are checked here, as they make variable names for eval and are split into words below.
@@ -395,12 +407,12 @@ mut_vars_getopts() {
     longs_3f9a6d2="$longs_3f9a6d2 $1"
     shift
   done
-  while getopts ":-:$short_3f9a6d2" OPT "$@"
+  while getopts ":-:$optstring_3f9a6d2" OPT "$@"
   do
     # shellcheck disable=SC2086 # The specs, checked above, are split into words.
     getopts_long $longs_3f9a6d2
     case "$specs_3f9a6d2" in
-      (*" $OPT: "*|*" $OPT "*) ;;
+      (*" $OPT: "*|*" $OPT# "*|*" $OPT "*) ;;
       (*) getopts_error; return;;
     esac
     # The variable name is the option name with each "-" replaced by "_".
@@ -426,6 +438,7 @@ mut_vars_getopts() {
     fi
     case "$specs_3f9a6d2" in
       (*" $OPT: "*) eval "$name_3f9a6d2=\$OPTARG";;
+      (*" $OPT# "*) eval "$name_3f9a6d2=\$(($name_3f9a6d2+1))";;
       (*) eval "$name_3f9a6d2=true";;
     esac
   done
