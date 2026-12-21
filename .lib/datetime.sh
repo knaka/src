@@ -168,7 +168,7 @@ touch_iso() {
 
   if test -z "$datetime_iso"
   then
-    echo "Usage: $(arg0_basename) --mtime=<ISO_time> <file>..." >&2
+    echo "Usage: ${0##*[/\\]} --mtime=<ISO_time> <file>..." >&2
     return 1
   fi
   local datetime_timezone=

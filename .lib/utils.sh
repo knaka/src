@@ -14,12 +14,7 @@ test -z "$INITIAL_DIR" && unset INITIAL_DIR
 : "${PROJECT_DIR:=${MISE_PROJECT_ROOT-}}"
 test -z "$PROJECT_DIR" && unset PROJECT_DIR
 
-# The project directory where the task is defined.
-: "${TASK_PROJECT_DIR:=${MISE_CONFIG_ROOT-}}"
-: "${TASK_PROJECT_DIR:=${_APPDIR-}}"
-test -z "$TASK_PROJECT_DIR" && unset TASK_PROJECT_DIR
-
-# Verbosity.
+# Verbosity. Use it as `"${VERBOSE-false}" && ...`, because it may be unset.
 : "${VERBOSE-}"
 
 # Parameter that holds a temporary value or a function's return value, as Ksh, Bash and especially Zsh do with read(1) and other builtins.
@@ -45,10 +40,12 @@ is_bbwin() {
   test -d \\ -a ! -d /proc -a "${BB_GLOBBING+set}"
 }
 
+# macOS
 is_macos() {
   test -f /System/Library/CoreServices/SystemVersion.plist
 }
 
+# BSD operating system
 is_bsd() {
   is_macos || test -r /etc/rc.subr
 }
@@ -63,21 +60,8 @@ is_mise() {
 }
 
 is_linux() {
+  # See ./docs/design.md for the checks that were tried and dropped.
   test -f /proc/sys/kernel/ostype
-  # local line
-  # Some Linux environments in Docker containers lack /sys/kernel, so this check is not used.
-  # test -d /proc -a -d /sys/kernel
-  # MSYS2 (Cygwin) also has /proc, but its /proc/version starts with "MSYS_NT-" or "CYGWIN_NT-", not "Linux version".
-  # read -r line 2>/dev/null </proc/version || return 1
-  # case "$line" in
-  #   ("Linux version "*) ;;
-  #   (*) return 1;;
-  # esac
-  # return 0
-  # Strict check
-  # test -r /proc/sys/kernel/ostype \
-  #   && read -r REPLY </proc/sys/kernel/ostype \
-  #   && test "$REPLY" = Linux
 }
 
 is_debian() {
@@ -194,7 +178,6 @@ fi
 # The caller declares the variable with a value, as in `local variable=`, since `local variable` alone leaves it unset on Dash and Zsh. Zsh does not expand the word of these forms, and prints the name of the constant instead.
 readonly MSG_MUT_VAR_UNDECLARED="must be declared by the caller with a value, even an empty one"
 readonly MSG_MUT_VAR_EMPTY="must be set to a non-empty value by the caller"
-readonly MSG_SHELLSTATE_IFS_NOT_GIVEN="the value of IFS must be given, even an empty one"
 
 # Functions that change the state of the shell, such as a shell option (shell attribute) or IFS, and add the command to change it back to the caller's $shellstate. Those of the options are named after the options of `set -o`, and add the command only when they change the option. shellstate_restore runs the commands to restore all of them at once. What $shellstate holds is up to these functions.
 # Usage: local shellstate=; mut_shellstate_set_noglob; mut_shellstate_set_ifs "$CH_US"; ...; shellstate_restore
@@ -240,7 +223,7 @@ mut_shellstate_unset_errexit() {
 # Usage: mut_shellstate_set_ifs <value>
 mut_shellstate_set_ifs() {
   : "${shellstate?$MSG_MUT_VAR_UNDECLARED}"
-  local value="${1?$MSG_SHELLSTATE_IFS_NOT_GIVEN}"
+  local value="${1?the value of IFS must be given, even an empty one}"
   if test "${IFS+set}"
   then
     # Quote the current value in single quotes for eval, replacing each "'" with "'\''".
@@ -323,10 +306,6 @@ readonly FD_FLOCK=9
 readonly FD_MEMOIZE_STDOUT=8
 readonly FD_WATCH_EVENTS=7
 
-arg0_basename() {
-  echo "${0##*[/\\]}"
-}
-
 # Split a long option "--name=value", which getopts gives as OPT="-" and OPTARG="name=value", into OPT="name" and OPTARG="value", so that it can be handled like a short option. The arguments list the accepted long option names, each followed by ":" if it takes a value, as in an optstring (e.g. `getopts_long foobar: verbose`). Errors are reported the way getopts does in silent mode: OPT becomes "?" for an unknown name, ":" for a missing value and "=" for a value given to an option that takes none, with OPTARG holding the name. An option without a value gets an empty OPTARG. Does nothing when OPT is not "-".
 getopts_long() {
   test "$OPT" = "-" || return 0
@@ -361,125 +340,6 @@ getopts_error() {
     (*) echo "$0: illegal option -- $OPT" >&2;;
   esac
   return 1
-}
-
-# The separator that mut_vars_getopts puts after each value of an appending option. A caller that wants another one overrides it for its call with `local GETOPTS_APPEND_SEPARATOR=...`, which goes back when the caller returns.
-GETOPTS_APPEND_SEPARATOR="$CH_US"
-
-# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, in which a letter followed by "#" counts how many times the option is given, as in "v#" for -vvv, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring, which is given as "--name=value" or "--name value". A short or long option followed by "+", as in "f+" or "file+", takes a value and appends it to the variable each time it is given. A long option followed by "!", as in "verbose!", is a flag that can also be turned off with "--no-" put before its name, as in --no-verbose, which sets the variable to "false". The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, an appending one adds the value followed by $GETOPTS_APPEND_SEPARATOR to the variable, which holds an empty string for no values, as in "a${CH_US}b${CH_US}" for two, a counting one adds 1 to the variable, which must hold a number, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
-# Usage: local x=false y= v=0 f= config_path= include= verbose=false color=true OPTIND=1; mut_vars_getopts xy:v#f+ config-path: include+ verbose color! -- "$@" || return; shift "$((OPTIND-1))"
-mut_vars_getopts() {
-  local OPT OPTARG
-  # Hash-suffixed, so that they do not shadow the caller's variables named by the options.
-  local short_3f9a6d2="${1?the optstring of the short options must be given, even an empty one}" specs_3f9a6d2=" " optstring_3f9a6d2="" longs_3f9a6d2="" rest_3f9a6d2 char_3f9a6d2 name_3f9a6d2 spec_name_3f9a6d2 flag_3f9a6d2
-  shift
-  # Turn the short optstring into specs, such as "xy:v#f+" into "x y: v# f+", and into the optstring for getopts, which does not know "#" or "+", such as "xy:vf:".
-  rest_3f9a6d2="$short_3f9a6d2"
-  while test -n "$rest_3f9a6d2"
-  do
-    char_3f9a6d2="${rest_3f9a6d2%"${rest_3f9a6d2#?}"}"
-    rest_3f9a6d2="${rest_3f9a6d2#?}"
-    case "$char_3f9a6d2" in
-      ([!A-Za-z]) echo "mut_vars_getopts: invalid short option: $char_3f9a6d2" >&2; return 1;;
-    esac
-    case "$rest_3f9a6d2" in
-      (:*)
-        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2: "
-        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2:"
-        rest_3f9a6d2="${rest_3f9a6d2#:}"
-        ;;
-      ('#'*)
-        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2# "
-        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
-        rest_3f9a6d2="${rest_3f9a6d2#?}"
-        ;;
-      (+*)
-        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2+ "
-        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2:"
-        rest_3f9a6d2="${rest_3f9a6d2#?}"
-        ;;
-      (*)
-        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2 "
-        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
-        ;;
-    esac
-  done
-  # Take the long option specs up to "--". They are checked here, as they make variable names for eval and are split into words below.
-  while :
-  do
-    case "${1?the arguments to parse must follow \"--\"}" in
-      (--) shift; break;;
-    esac
-    spec_name_3f9a6d2="${1%[:+!]}"
-    case "$spec_name_3f9a6d2" in
-      (""|[!A-Za-z]*|*[!A-Za-z0-9-]*|*-) echo "mut_vars_getopts: invalid long option spec: $1" >&2; return 1;;
-    esac
-    specs_3f9a6d2="$specs_3f9a6d2$1 "
-    # An appending option takes a value, which getopts_long knows by ":". A negatable flag is accepted with and without "no-".
-    case "$1" in
-      (*+) longs_3f9a6d2="$longs_3f9a6d2 $spec_name_3f9a6d2:";;
-      (*!) longs_3f9a6d2="$longs_3f9a6d2 $spec_name_3f9a6d2 no-$spec_name_3f9a6d2";;
-      (*) longs_3f9a6d2="$longs_3f9a6d2 $1";;
-    esac
-    shift
-  done
-  while getopts ":-:$optstring_3f9a6d2" OPT "$@"
-  do
-    # shellcheck disable=SC2086 # The specs, checked above, are split into words.
-    getopts_long $longs_3f9a6d2
-    # A long option that takes a value can also have it in the next argument, as in "--file path", which is taken as it is even if it starts with "-". OPTIND is moved over it, which is safe here, as a long option takes up a whole argument.
-    if test "$OPT" = ":" && test "$OPTIND" -le $#
-    then
-      case "$longs_3f9a6d2 " in
-        (*" $OPTARG: "*)
-          OPT="$OPTARG"
-          eval "OPTARG=\"\${$OPTIND}\""
-          OPTIND=$((OPTIND+1))
-          ;;
-      esac
-    fi
-    # A negatable flag given with "no-" turns the flag off.
-    flag_3f9a6d2=true
-    case "$OPT" in
-      (no-*)
-        case "$specs_3f9a6d2" in
-          (*" ${OPT#no-}! "*) OPT="${OPT#no-}"; flag_3f9a6d2=false;;
-        esac
-        ;;
-    esac
-    case "$specs_3f9a6d2" in
-      (*" $OPT: "*|*" $OPT# "*|*" $OPT+ "*|*" $OPT! "*|*" $OPT "*) ;;
-      (*) getopts_error; return;;
-    esac
-    # The variable name is the option name with each "-" replaced by "_".
-    rest_3f9a6d2="$OPT"
-    name_3f9a6d2=
-    while :
-    do
-      case "$rest_3f9a6d2" in
-        (*-*)
-          name_3f9a6d2="$name_3f9a6d2${rest_3f9a6d2%%-*}_"
-          rest_3f9a6d2="${rest_3f9a6d2#*-}"
-          ;;
-        (*)
-          name_3f9a6d2="$name_3f9a6d2$rest_3f9a6d2"
-          break
-          ;;
-      esac
-    done
-    if ! eval "test \"\${$name_3f9a6d2+set}\""
-    then
-      echo "mut_vars_getopts: \$$name_3f9a6d2 $MSG_MUT_VAR_UNDECLARED" >&2
-      return 1
-    fi
-    case "$specs_3f9a6d2" in
-      (*" $OPT: "*) eval "$name_3f9a6d2=\$OPTARG";;
-      (*" $OPT# "*) eval "$name_3f9a6d2=\$(($name_3f9a6d2+1))";;
-      (*" $OPT+ "*) eval "$name_3f9a6d2=\"\$$name_3f9a6d2\$OPTARG\$GETOPTS_APPEND_SEPARATOR\"";;
-      (*" $OPT! "*) eval "$name_3f9a6d2=\$flag_3f9a6d2";;
-      (*) eval "$name_3f9a6d2=true";;
-    esac
-  done
 }
 
 #endregion
@@ -666,6 +526,130 @@ remove_term_handler() {
 #endregion
 
 # ==========================================================================
+#region Helper functions for getopts(1).
+
+# The separator that mut_vars_getopts puts after each value of an appending option. A caller that wants another one overrides it for its call with `local GETOPTS_APPEND_SEPARATOR=...`, which goes back when the caller returns.
+GETOPTS_APPEND_SEPARATOR="$CH_US"
+
+# Parse the options in the arguments after "--" by the specs before it, and set the caller's variables named after the options. The first argument is the optstring of the short options, in which a letter followed by "#" counts how many times the option is given, as in "v#" for -vvv, and the others before "--" are the long option names, each followed by ":" if it takes a value, as in an optstring, which is given as "--name=value" or "--name value". A short or long option followed by "+", as in "f+" or "file+", takes a value and appends it to the variable each time it is given. A long option followed by "!", as in "verbose!", is a flag that can also be turned off with "--no-" put before its name, as in --no-verbose, which sets the variable to "false". The variable of a short option is named by its letter, and that of a long option by its name with each "-" replaced by "_", as in --config-path for $config_path. An option that takes a value sets the variable to it, an appending one adds the value followed by $GETOPTS_APPEND_SEPARATOR to the variable, which holds an empty string for no values, as in "a${CH_US}b${CH_US}" for two, a counting one adds 1 to the variable, which must hold a number, and one that takes none sets it to "true". The caller declares each variable with its default value, and OPTIND with `local OPTIND=1`, which this function advances, so that the caller can shift the options away with `shift "$((OPTIND-1))"` after the call without changing the OPTIND of its own caller.
+# Usage: local x=false y= v=0 f= config_path= include= verbose=false color=true OPTIND=1; mut_vars_getopts xy:v#f+ config-path: include+ verbose color! -- "$@" || return; shift "$((OPTIND-1))"
+mut_vars_getopts() {
+  local OPT OPTARG
+  # Hash-suffixed, so that they do not shadow the caller's variables named by the options.
+  local short_3f9a6d2="${1?the optstring of the short options must be given, even an empty one}" specs_3f9a6d2=" " optstring_3f9a6d2="" longs_3f9a6d2="" rest_3f9a6d2 char_3f9a6d2 name_3f9a6d2 spec_name_3f9a6d2 flag_3f9a6d2
+  shift
+  # Turn the short optstring into specs, such as "xy:v#f+" into "x y: v# f+", and into the optstring for getopts, which does not know "#" or "+", such as "xy:vf:".
+  rest_3f9a6d2="$short_3f9a6d2"
+  while test -n "$rest_3f9a6d2"
+  do
+    char_3f9a6d2="${rest_3f9a6d2%"${rest_3f9a6d2#?}"}"
+    rest_3f9a6d2="${rest_3f9a6d2#?}"
+    case "$char_3f9a6d2" in
+      ([!A-Za-z]) echo "mut_vars_getopts: invalid short option: $char_3f9a6d2" >&2; return 1;;
+    esac
+    case "$rest_3f9a6d2" in
+      (:*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2: "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2:"
+        rest_3f9a6d2="${rest_3f9a6d2#:}"
+        ;;
+      ('#'*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2# "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
+        rest_3f9a6d2="${rest_3f9a6d2#?}"
+        ;;
+      (+*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2+ "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2:"
+        rest_3f9a6d2="${rest_3f9a6d2#?}"
+        ;;
+      (*)
+        specs_3f9a6d2="$specs_3f9a6d2$char_3f9a6d2 "
+        optstring_3f9a6d2="$optstring_3f9a6d2$char_3f9a6d2"
+        ;;
+    esac
+  done
+  # Take the long option specs up to "--". They are checked here, as they make variable names for eval and are split into words below.
+  while :
+  do
+    case "${1?the arguments to parse must follow \"--\"}" in
+      (--) shift; break;;
+    esac
+    spec_name_3f9a6d2="${1%[:+!]}"
+    case "$spec_name_3f9a6d2" in
+      (""|[!A-Za-z]*|*[!A-Za-z0-9-]*|*-) echo "mut_vars_getopts: invalid long option spec: $1" >&2; return 1;;
+    esac
+    specs_3f9a6d2="$specs_3f9a6d2$1 "
+    # An appending option takes a value, which getopts_long knows by ":". A negatable flag is accepted with and without "no-".
+    case "$1" in
+      (*+) longs_3f9a6d2="$longs_3f9a6d2 $spec_name_3f9a6d2:";;
+      (*!) longs_3f9a6d2="$longs_3f9a6d2 $spec_name_3f9a6d2 no-$spec_name_3f9a6d2";;
+      (*) longs_3f9a6d2="$longs_3f9a6d2 $1";;
+    esac
+    shift
+  done
+  while getopts ":-:$optstring_3f9a6d2" OPT "$@"
+  do
+    # shellcheck disable=SC2086 # The specs, checked above, are split into words.
+    getopts_long $longs_3f9a6d2
+    # A long option that takes a value can also have it in the next argument, as in "--file path", which is taken as it is even if it starts with "-". OPTIND is moved over it, which is safe here, as a long option takes up a whole argument.
+    if test "$OPT" = ":" && test "$OPTIND" -le $#
+    then
+      case "$longs_3f9a6d2 " in
+        (*" $OPTARG: "*)
+          OPT="$OPTARG"
+          eval "OPTARG=\"\${$OPTIND}\""
+          OPTIND=$((OPTIND+1))
+          ;;
+      esac
+    fi
+    # A negatable flag given with "no-" turns the flag off.
+    flag_3f9a6d2=true
+    case "$OPT" in
+      (no-*)
+        case "$specs_3f9a6d2" in
+          (*" ${OPT#no-}! "*) OPT="${OPT#no-}"; flag_3f9a6d2=false;;
+        esac
+        ;;
+    esac
+    case "$specs_3f9a6d2" in
+      (*" $OPT: "*|*" $OPT# "*|*" $OPT+ "*|*" $OPT! "*|*" $OPT "*) ;;
+      (*) getopts_error; return;;
+    esac
+    # The variable name is the option name with each "-" replaced by "_".
+    rest_3f9a6d2="$OPT"
+    name_3f9a6d2=
+    while :
+    do
+      case "$rest_3f9a6d2" in
+        (*-*)
+          name_3f9a6d2="$name_3f9a6d2${rest_3f9a6d2%%-*}_"
+          rest_3f9a6d2="${rest_3f9a6d2#*-}"
+          ;;
+        (*)
+          name_3f9a6d2="$name_3f9a6d2$rest_3f9a6d2"
+          break
+          ;;
+      esac
+    done
+    if ! eval "test \"\${$name_3f9a6d2+set}\""
+    then
+      echo "mut_vars_getopts: \$$name_3f9a6d2 $MSG_MUT_VAR_UNDECLARED" >&2
+      return 1
+    fi
+    case "$specs_3f9a6d2" in
+      (*" $OPT: "*) eval "$name_3f9a6d2=\$OPTARG";;
+      (*" $OPT# "*) eval "$name_3f9a6d2=\$(($name_3f9a6d2+1))";;
+      (*" $OPT+ "*) eval "$name_3f9a6d2=\"\$$name_3f9a6d2\$OPTARG\$GETOPTS_APPEND_SEPARATOR\"";;
+      (*" $OPT! "*) eval "$name_3f9a6d2=\$flag_3f9a6d2";;
+      (*) eval "$name_3f9a6d2=true";;
+    esac
+  done
+}
+
+#endregion
+
+# ==========================================================================
 #region Directory stack.
 
 psv_dirs_4c15d80=""
@@ -751,10 +735,17 @@ print_call_stack() {
 
 # Check if external command exists in $PATH.
 has_external_command() {
-  # test -x "$(command -v "$1" 2>/dev/null)"
-  # command which "$1" >/dev/null # `command` does not ignore builtins
-  # env which "$1" >/dev/null
-  which "$1" >/dev/null 2>&1
+  # See ./docs/design.md for why this walks $PATH by itself.
+  local d
+  local p="$PATH:"
+  case "$1" in (*/*) test -f "$1" && test -x "$1"; return;; esac
+  while test -n "$p"
+  do
+    d="${p%%:*}"
+    p="${p#*:}"
+    test -f "${d:-.}/$1" && test -x "${d:-.}/$1" && return 0
+  done
+  return 1
 }
 
 # Assign stdin input stream to variable, preserving whether the input ends with
@@ -845,67 +836,6 @@ prepend_path() {
     esac
     shift
   done
-}
-
-# The file descriptor of the lock held by this shell, or empty if none.
-flock_fd_dcfe4c8=
-
-# Release the lock taken by `try_flock` or `wait_flock`.
-release_flock() {
-  if test -z "$flock_fd_dcfe4c8"
-  then
-    echo "No lock is held." >&2
-    return 1
-  fi
-  eval "exec $flock_fd_dcfe4c8<&-"
-  flock_fd_dcfe4c8=
-}
-
-# Take an exclusive lock on the file $1, releasing the one this shell already holds. $2 is `LOCK_NB` not to block, or empty to block.
-flock_d17fb3c() {
-  local nb="$2"
-  test -n "$flock_fd_dcfe4c8" && release_flock
-  local lock_fd
-  if is_bash_bin 4
-  then
-    eval 'exec {lock_fd}<"$1"'
-  else
-    lock_fd="$FD_FLOCK"
-    eval "exec $lock_fd<\"\$1\""
-  fi
-  flock_fd_dcfe4c8="$lock_fd"
-  local rc=0
-  if has_external_command flock
-  then
-    flock ${nb:+-n} "$lock_fd"
-  elif has_external_command perl
-  then
-    perl -mFcntl=:flock -e "open(LOCK,'<&=$lock_fd');exit(!flock(LOCK,LOCK_EX${nb:+|$nb}))"
-  elif has_external_command python3
-  then
-    python3 -c "from fcntl import *;flock($lock_fd,LOCK_EX${nb:+|$nb})" 2>/dev/null
-  elif has_external_command ruby
-  then
-    ruby -e "exit(File.open($lock_fd).flock(File::LOCK_EX${nb:+|File::$nb}))"
-  elif has_external_command php
-  then
-    php -r "exit(flock(fopen('php://fd/$lock_fd','r'),LOCK_EX${nb:+|$nb})?0:1);"
-  else
-    echo "No command available to take a file lock." >&2
-    exit 1
-  fi || rc=$?
-  test "$rc" -ne 0 && release_flock
-  return "$rc"
-}
-
-# Try to take an exclusive lock on a file without blocking. Fails if another process holds the lock. A shell holds one lock at a time. The lock is held until `release_flock` is called, or until this shell exits, and also while a child process that inherited the file descriptor is running.
-try_flock() {
-  flock_d17fb3c "$1" LOCK_NB
-}
-
-# Take an exclusive lock on a file, blocking until it becomes available. See `try_flock` for how long the lock is held.
-wait_flock() {
-  flock_d17fb3c "$1" ""
 }
 
 if is_macos
