@@ -150,14 +150,16 @@ do_getopts5() {
   local y=
   local config_path=
   local verbose=false
+  local my_file=
+  local v=0
   local OPTIND=1
-  mut_vars_getopts xy: config-path: verbose -- "$@" || return
+  GETOPTS_APPEND_SEPARATOR=',' mut_vars_getopts xy:v# config-path: verbose my-file+ -- "$@" || return
   shift "$((OPTIND-1))"
-  echo "c0b6b60 $x, $y, $config_path, $verbose - $*"
+  echo "c0b6b60 $x, $y, v: $v, $config_path, $verbose, my_file: <$my_file> - $*"
 }
 
 if eval 'test "$0" = "${BASH_SOURCE-}"' || case "${0##*[/\\]}." in (getopts.*) ;; (*) false;; esac # shpp:main_guard
 then
   set -o nounset -o errexit
-  do_getopts4 "$@"
+  do_getopts5 "$@"
 fi
